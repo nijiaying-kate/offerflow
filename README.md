@@ -6,7 +6,7 @@ Status: In Development
 
 OfferFlow is a local-first personal job search web app for importing job leads, screening opportunities, tracking applications, organizing career materials, managing resume workspaces, and reviewing weekly progress.
 
-Current application version **v2.0.0** · Optional R-Agent Chrome extension **v1.4.6**
+Current application version **[v2.0.0](https://github.com/nijiaying-kate/offerflow/tree/v2.0.0)** | [Browse 1.0](https://github.com/nijiaying-kate/offerflow/tree/v1.0.0) | Optional R-Agent Chrome extension **v1.4.6**
 
 ## Why OfferFlow 2.0
 
