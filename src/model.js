@@ -105,6 +105,14 @@ const jobSchema = z.object({
   notes: text,
   is_archived: z.boolean(),
   import_batch_id: text,
+  r_agent: z.object({
+    platform_id: text,
+    observed: text,review_note:z.string().optional(),
+    salary: text,
+    description: text,
+    analysis_hash: text,
+    analysis: z.any().nullable().default(null),
+  }).optional(),
   events: z.array(
     z.object({ status: z.enum(STATUSES), at: z.string().datetime() }),
   ),

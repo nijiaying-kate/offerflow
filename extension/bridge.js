@@ -1,0 +1,75 @@
+if (location.origin === "http://127.0.0.1:5174") {
+  const emit = (name, detail) =>
+    window.dispatchEvent(new CustomEvent(name, { detail }));
+  window.addEventListener("offerflow-poll", async (e) => {
+    if (!["status","refresh","refresh-new"].includes(e.detail?.type)) return;
+    try {
+      emit("offerflow-result", await chrome.runtime.sendMessage(e.detail));
+    } catch {
+      emit("offerflow-result", { error: "请重新加载扩展并刷新页面" });
+    }
+  });
+  window.addEventListener("offerflow-manual-v2", (e) => {
+    const send = (detail) => emit("offerflow-manual-result", detail);
+    if (
+      !navigator.userActivation.isActive ||
+      !Array.isArray(e.detail) ||
+      !e.detail.length
+    )
+      return;
+    const rows = e.detail;
+    if (
+      !window.confirm(
+        "确认同意 R-Agent、リクルートID、Indeed 使用条款、隐私政策及向应募企业提供注册信息，并用官网当前简历提交 " +
+          rows.length +
+          " 份真实申请？扩展会代你点击官网最终确认。",
+      )
+    ) {
+      send({ done: true, cancel: true });
+      return;
+    }
+    try {
+      const port = chrome.runtime.connect({ name: "manual-apply-v2" });
+      send({ started: true });
+      port.onMessage.addListener(send);
+      port.onDisconnect.addListener(() =>
+        send({ done: true, error: chrome.runtime.lastError?.message }),
+      );
+      port.postMessage(rows);
+    } catch {
+      send({ done: true, error: "扩展未连接" });
+    }
+  });
+}
+
+if (location.origin === "http://127.0.0.1:5174") {
+  let running=false;
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest?.("button[data-interest-id],button[data-interest-batch]");
+    if (!event.isTrusted || !button || button.disabled || running) return;
+    const batch=button.hasAttribute("data-interest-batch");
+    const mode=button.dataset.interestBatch;
+    if(batch && !["selected","grade-s"].includes(mode)) return;
+    const targets=batch?[...document.querySelectorAll(".ragent tbody tr")].filter(r=>mode==="grade-s" ? r.dataset.favoriteGrade==="S" : r.querySelector('input[type="checkbox"]:checked')).map(r=>r.querySelector("button[data-interest-id]:enabled")).filter(Boolean):[button];
+    const jobs=new Map(targets.map(b=>[b.dataset.interestId,b.dataset.group]));
+    if (!jobs.size || [...jobs.keys()].some(id=>!/^\d+$/.test(id)))return;
+    const emit=detail=>window.dispatchEvent(new CustomEvent("offerflow-interest",{detail}));
+    running=true;
+    let saved=0;
+    try {
+      for(const [id,group] of jobs){
+        emit({id,pending:true});
+        try {
+          const result=await chrome.runtime.sendMessage({type:"save-interest",id,group});
+          emit({id,...result});
+          if(result?.saved)saved++;
+          else if(result?.error?.includes("当前任务"))break;
+        } catch { emit({id,error:"请重载扩展并刷新页面"});break; }
+      }
+    } finally {
+      running=false;
+      if(batch)emit({summary:"已确认收藏 "+saved+" 个，未确认或未处理 "+(jobs.size-saved)+" 个"});
+    }
+  },true);
+  document.documentElement.dataset.offerflowInterest = "3";
+}

@@ -49,7 +49,7 @@ OfferFlow solves job search information management and action planning. It does 
 
 ## 4. Target User
 
-The first target user is Jiaying Ni.
+The first target user is the project owner.
 
 User characteristics:
 

@@ -20,4 +20,5 @@ playwright-report/
 *.sqlite3-wal
 *.sqlite3-shm
 backups/
+config/candidate_profile.json
 exports/

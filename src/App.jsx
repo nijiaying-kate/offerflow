@@ -74,8 +74,10 @@ import {
 import Editor from "./editors";
 import ImportJobs from "./ImportJobs";
 import OverviewTable from "./OverviewTable";
+import RAgent from "./RecruitAgent";
 
 const NAV = [
+  ["r_agent", "R-Agent", Search],
   ["tracker", "Applications", Table2],
   ["dashboard", "Overview", LayoutDashboard],
   ["import", "Import jobs", FileInput],
@@ -114,7 +116,7 @@ function Deadline({ job }) {
 export default function App() {
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState("");
-  const [page, setPage] = useState("tracker");
+  const [page, setPage] = useState(window.location.hash === "#r-agent" ? "r_agent" : "tracker");
   const [sidebar, setSidebar] = useState(false);
   const [editor, setEditor] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
@@ -871,6 +873,7 @@ export default function App() {
               openTracker={() => filterTracker("to_apply")}
             />
           </div>
+          {page === "r_agent" && <RAgent state={state} mutate={mutate} notify={notify} />}
           {["materials", "resumes", "reviews"].includes(page) && (
             <CollectionPage
               page={page}

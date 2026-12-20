@@ -1,0 +1,27 @@
+.ragent { padding: 24px; color: #253047; }
+.ragent h1 { margin-bottom: 8px; }
+.ragent details,.ragent-detail { background:#fff; border:1px solid #d9e0e9; border-radius:8px; padding:14px; margin:14px 0; }
+.ragent summary { cursor:pointer; font-weight:600; }
+.ragent textarea { width:100%; display:block; margin:12px 0; font:13px monospace; }
+.ragent button,.ragent select { margin:4px; padding:7px 10px; cursor:pointer; }
+.ragent-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:20px 0; }
+.ragent-scroll { overflow-x:auto; }
+.ragent table { border-collapse:collapse; width:100%; min-width:1050px; background:white; }
+.ragent th,.ragent td { border-bottom:1px solid #e5e9ef; text-align:left; padding:8px; vertical-align:top; }
+.ragent td:last-child { min-width:180px; }
+.ragent td button { font-size:12px; padding:4px; }
+.ragent-detail pre { white-space:pre-wrap; max-height:350px; overflow:auto; }
+.ragent-modal { position:fixed; inset:0; background:#0008; display:grid; place-items:center; z-index:100; }
+.ragent-modal>div { background:white; padding:24px; border-radius:10px; max-width:650px; max-height:80vh; overflow:auto; }
+.ragent-bottom { position:sticky; bottom:0; background:#fff; border-top:1px solid #d9e0e9; padding:12px; display:flex; justify-content:flex-end; gap:10px; }
+.ragent-bottom button:first-child { background:#315ca8; color:white; border:0; border-radius:5px; }
+.ragent-bottom button:disabled { opacity:.5; cursor:not-allowed; }
+.ragent .ragent-star {display:block;width:100%;background:#edf4ff;color:#1659d6;border:1px solid #3874ef;border-radius:7px;margin:6px 0;padding:6px;font-weight:600}
+.ragent .ragent-star:hover:not(:disabled){background:#deebff}
+.ragent .ragent-star:disabled{cursor:default;opacity:.75}
+.ragent-bottom {flex-wrap:wrap;align-items:center;box-shadow:0 -3px 12px #2036550d}
+.ragent-bottom button.ragent-star-batch {background:#edf4ff;color:#1659d6;border:1px solid #3874ef;border-radius:7px;margin-right:auto}
+.ragent-bottom button:last-child {background:#315ca8;color:white;border:0;border-radius:5px}
+.ragent-bottom button.ragent-star-batch:first-child {margin-right:0}
+.ragent-bottom .ragent-abc {background:#155d58;color:white;border:1px solid #155d58;border-radius:7px}
+.ragent-bottom button {white-space:nowrap;margin:0;font-size:13px}

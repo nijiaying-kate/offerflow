@@ -103,3 +103,10 @@ Browser tests use an isolated Chrome profile and a separate local server on port
 OfferFlow stores sensitive job search information, including real applications, resumes, essays, interview notes, and personal reflections. Real user data must remain local and must not be committed to GitHub.
 
 Only code, documentation, project structure, and fictional or anonymized demo data should be stored in this repository.
+
+### Chrome extension (local development)
+Run `npm run dev -- --port 5174` and load the unpacked `extension/` directory in Chrome developer mode. Open http://127.0.0.1:5174/ in the same profile. This port has separate browser storage. Reload the extension and page after updates.
+
+Searches run on request and can change MyPage history. New and full searches use the same 30 groups and salary filters. Saving favorites changes the connected account. A separate manual confirmation can submit real applications using the current resume. Check unresolved tabs before retrying.
+
+The example profile uses fictional values. Keep personal settings in the ignored `config/candidate_profile.json`. Only the two experience counts are read as development defaults. Browser preferences take precedence. Shortlist membership stays local in `private/` and browser storage.
