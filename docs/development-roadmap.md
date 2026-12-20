@@ -2,6 +2,10 @@
 
 ## Current Implementation
 
+OfferFlow 2.0 adds on-demand discovery, duplicate handling, explainable ranking, and review through the optional R-Agent extension. The [design rationale](../README.md#why-offerflow-20) describes how the applicant controls external actions.
+
+## Historical 1.0 Plan
+
 Version 0.1.0 is implemented as a local web app with tracking, CSV/TSV/XLSX and paste imports, personal materials, resume workspaces, weekly reviews, overview, and backup/restore. See [MVP Implementation Notes](mvp-implementation.md) for shipped scope and limits. The phases and estimates below are the original planning baseline, not a claim that later polish or integrations are complete.
 
 ### Latest Progress
@@ -114,7 +118,7 @@ Exit criteria:
 
 ## 6. Phase 4: Personal MVP v0.3
 
-Status: Implemented in the current v0.1.0 package. The phase version labels below are historical planning labels, not separate published releases.
+Status: Delivered in the 1.0 baseline. Phase labels reflect the original plan.
 
 Estimated time: 3 to 4 weeks
 

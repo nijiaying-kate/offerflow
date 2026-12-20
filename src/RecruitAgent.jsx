@@ -316,7 +316,7 @@ export default function RAgent({ state, mutate, notify }) {
         receive({
           detail: {
             done: true,
-            error: "请在 Chrome 扩展管理页重新加载 OfferFlow 1.4.6，再刷新本页",
+            error: "请在 Chrome 扩展管理页重新加载 OfferFlow R-Agent Extension v1.4.6，再刷新本页",
           },
         }),
       6000,
@@ -417,7 +417,7 @@ export default function RAgent({ state, mutate, notify }) {
     document.documentElement.dataset.offerflowInterest === "3";
   function checkCollector() {
     if (document.documentElement.dataset.offerflowInterest !== "3")
-      setMessage("请重载 OfferFlow 1.4.6 扩展并刷新页面");
+      setMessage("请重载 OfferFlow R-Agent Extension v1.4.6 扩展并刷新页面");
   }
   async function queueBatch() {
     const ids = new Set(batch.map((j) => j.id));
@@ -520,7 +520,7 @@ export default function RAgent({ state, mutate, notify }) {
       {legacy ? (
         <p>
           当前仍连接旧版扩展，正在显示本地记录。请在 Chrome 扩展管理页重新加载
-          OfferFlow 1.4.6，再刷新本页以启用手动搜索。
+          OfferFlow R-Agent Extension v1.4.6，再刷新本页以启用手动搜索。
         </p>
       ) : (
         message &&

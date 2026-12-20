@@ -1,4 +1,4 @@
-# OfferFlow
+# OfferFlow 2.0
 
 ## A Local-First Job Search Management System
 
@@ -6,9 +6,25 @@ Status: In Development
 
 OfferFlow is a local-first personal job search web app for importing job leads, screening opportunities, tracking applications, organizing career materials, managing resume workspaces, and reviewing weekly progress.
 
-Current phase: Usable Local MVP (v0.1.0)
+Current application version **v2.0.0** · Optional R-Agent Chrome extension **v1.4.6**
 
-The first version is intentionally scoped as a local web app with no login, no cloud sync, no multi-user collaboration, no automatic crawling, and no automatic job applications.
+## Why OfferFlow 2.0
+
+OfferFlow 1.0 started with a spreadsheet question: Where did I apply, and what do I need to do next? It brought deadlines, application status, reusable stories, resume drafts, and weekly reviews together on one device.
+
+A second problem showed up earlier in the day. A new search could return jobs already reviewed yesterday, the same role under different keywords, and listings with unclear requirements. Before writing a single application, the job seeker had to decide which descriptions deserved a closer read.
+
+**OfferFlow 2.0 helps decide where to spend that preparation time.** The optional R-Agent workflow brings new and previously seen listings into the same workspace. It groups repeated results, ranks roles against explicit criteria, and shows reasons and uncertainties alongside the score. The original tracker remains available for any job source.
+
+- **Make the ranking explainable.** A relevant role can still have an experience gap. Show the evidence so the applicant can check the original listing before tailoring a resume.
+- **Keep decisions separate.** A local shortlist is private to the workspace. Saving a favorite on R-Agent can signal interest to a recruiter. Submitting an application requires a separate confirmation and uses the resume on the external account.
+- **Keep the daily workflow local.** Tracking and drafting work without an OfferFlow account. Searches run only when requested through the browser extension and interact with the signed-in R-Agent site.
+
+See the [version history](CHANGELOG.md) for the 1.0 baseline and 2.0 changes.
+
+## Using OfferFlow without the extension
+
+The tracker, spreadsheet imports, materials, resume workspaces, and weekly reviews work independently of R-Agent.
 
 ## Run Locally
 

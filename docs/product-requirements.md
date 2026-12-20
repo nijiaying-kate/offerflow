@@ -1,5 +1,7 @@
 # OfferFlow Product Requirements
 
+The requirements below describe the 1.0 baseline. [OfferFlow 2.0](../README.md#why-offerflow-20) adds optional, user-initiated R-Agent searches, ranking, shortlists, and explicitly confirmed external actions. See the [version history](../CHANGELOG.md) for the scope change.
+
 ## 1. Product Summary
 
 OfferFlow is a local-first personal job search web app. It helps an individual job seeker import job leads from external tables, screen opportunities, track application progress, organize reusable career materials, manage resume versions, and review job search progress.

@@ -74,6 +74,7 @@ import {
 import Editor from "./editors";
 import ImportJobs from "./ImportJobs";
 import OverviewTable from "./OverviewTable";
+import { version } from "../package.json";
 import RAgent from "./RecruitAgent";
 
 const NAV = [
@@ -892,7 +893,7 @@ export default function App() {
                   <div className="eyebrow">YOUR WORKSPACE</div>
                   <h1>Settings & data</h1>
                 </div>
-                <span className="version">v0.1.0</span>
+                <span className="version">v{version}</span>
               </div>
               <div className="settings-layout">
                 <section className="settings-section">
