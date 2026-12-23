@@ -96,6 +96,8 @@ const jobSchema = z.object({
   priority: z.enum(PRIORITIES),
   role_category: text,
   location: text,
+  applied_date: date.optional(),
+  requested_at: z.string().datetime().optional(),
   open_date: date,
   deadline: date,
   source: text,
@@ -107,6 +109,10 @@ const jobSchema = z.object({
   import_batch_id: text,
   r_agent: z.object({
     platform_id: text,
+    searchGroups: z.array(z.number().int().min(1).max(30)).optional(),
+    holidayDays: z.number().optional(),
+    evidence: z.string().optional(),
+    verifiedAt: z.string().optional(),
     observed: text,review_note:z.string().optional(),
     salary: text,
     description: text,
@@ -139,6 +145,9 @@ const resumeSchema = z.object({
   job_description: text,
   job_description_keywords: text,
   matched_material_ids: z.array(z.string()),
+  pdf_snapshot: z.string().max(1500000).regex(/^JVBERi0[A-Za-z0-9+/=]+$/).optional(),
+  tailored: z.boolean().optional(),
+  captured_at: z.string().datetime().optional(),
   resume_draft: text,
   resume_file_path: text,
   revision_notes: text,
@@ -303,6 +312,8 @@ export const newReview = (jobs) => ({
 export function upsert(state, collection, entry) {
   const previous = state[collection].find((x) => x.id === entry.id);
   const next = { ...entry, updated_at: new Date().toISOString() };
+  if(collection==="jobs" && !previous && next.status==="applied" && !next.events.some(e=>e.status==="applied"))
+    next.events=[...next.events,{status:"applied",at:next.updated_at}];
   if (collection === "jobs" && previous)
     next.events =
       previous.status === next.status
@@ -345,6 +356,7 @@ export function parseBackup(raw) {
   if (wrapper.app !== "OfferFlow")
     throw new Error("This is not an OfferFlow backup.");
   const state = stateSchema.parse(wrapper.data);
+  if(wrapper.data.daily_usage!==undefined)state.daily_usage=z.record(z.string().refine(validDate),z.number().int().nonnegative().max(172800000)).parse(wrapper.data.daily_usage);
   for (const collection of [
     "jobs",
     "materials",

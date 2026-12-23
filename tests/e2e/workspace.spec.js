@@ -37,20 +37,11 @@ test("complete personal workflow survives reload and exports a valid backup", as
     "applied",
   );
   await openPage(page, "Personal materials");
-  await page
-    .getByRole("button", { name: "Add material", exact: true })
-    .first()
-    .click();
-  let dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Title *").fill("Research story");
-  await dialog
-    .getByLabel("Experience / story *")
-    .fill("A fictional project with measurable results.");
-  await dialog
-    .getByLabel("Resume phrasing", { exact: true })
-    .fill("Analyzed 120 fictional survey responses.");
-  await dialog.getByRole("button", { name: "Save changes" }).click();
-  await expect(dialog).not.toBeVisible();
+  await page.getByRole("button", {name:"新增一段"}).click();
+  await page.getByLabel("材料标题").fill("Research story");
+  await page.getByLabel("Research story 正文").fill("Analyzed 120 fictional survey responses.");
+  await expect(page.getByText("编辑中",{exact:true})).toHaveCount(0);
+  let dialog;
   await openPage(page, "Applications");
   await page
     .getByRole("button", { name: "E2E Example Product Analyst" })
@@ -58,22 +49,9 @@ test("complete personal workflow survives reload and exports a valid backup", as
   await page
     .getByRole("button", { name: "Save & create resume workspace" })
     .click();
-  dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Workspace name *")).toHaveValue(
-    "E2E Example - Product Analyst",
-  );
-  await dialog
-    .getByLabel("Job description", { exact: true })
-    .fill("Fictional analyst role requiring research skills.");
-  await dialog.getByLabel("Research story").check();
-  await dialog.getByRole("button", { name: "Add to draft" }).click();
-  await expect(dialog.getByLabel("Resume draft", { exact: true })).toHaveValue(
-    "Analyzed 120 fictional survey responses.",
-  );
-  await dialog.getByLabel("Final version", { exact: true }).check();
-  await dialog.getByRole("button", { name: "Save changes" }).click();
-  await openPage(page, "Resume workspaces");
-  await expect(page.getByText("Final version", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("简历名称")).toHaveValue("E2E Example - Product Analyst");
+  await page.getByLabel("简历正文").fill("Analyzed 120 fictional survey responses.");
+  await expect(page.getByText("已保存",{exact:true})).toBeVisible();
   await openPage(page, "Weekly review");
   await page
     .getByRole("button", { name: "Review this week", exact: true })

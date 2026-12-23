@@ -1,16 +1,14 @@
 import { useState } from "react";
-import { Save, Download, Plus, Copy } from "lucide-react";
-import { Button, Field, Select, Modal, ExternalLink } from "./components";
+import { Save, Plus } from "lucide-react";
+import { Button, Field, Select, Modal } from "./components";
 import {
   STATUSES,
   PRIORITIES,
   MATERIAL_STATUSES,
   MATERIAL_TYPES,
   label,
-  weeklyCounts,
-  download,
   today,
-  meta,
+  weeklyCounts,
 } from "./model";
 
 export default function Editor({
@@ -33,7 +31,7 @@ export default function Editor({
   const input = (key, title, options = {}) => (
     <Field key={key} title={title} wide={options.wide}>
       <input
-        value={value[key]}
+        value={value[key] ?? ""}
         onChange={(e) =>
           set(
             key,
@@ -48,7 +46,7 @@ export default function Editor({
   const area = (key, title, rows = 4) => (
     <Field key={key} title={title} wide>
       <textarea
-        value={value[key]}
+        value={value[key] ?? ""}
         rows={rows}
         onChange={(e) => set(key, e.target.value)}
       />
@@ -57,7 +55,7 @@ export default function Editor({
   const select = (key, title, options) => (
     <Field title={title}>
       <Select
-        value={value[key]}
+        value={value[key] ?? ""}
         options={options}
         onChange={(e) => set(key, e.target.value)}
       />
@@ -80,14 +78,12 @@ export default function Editor({
   const noun = {
     jobs: "opportunity",
     materials: "material",
-    resumes: "resume workspace",
     reviews: "weekly review",
   }[kind];
   return (
     <Modal
       title={`${exists ? "Edit" : "New"} ${noun}`}
       onClose={close}
-      wide={kind === "resumes"}
     >
       <form onSubmit={save}>
         <fieldset disabled={busy} className="editor-body">
@@ -103,6 +99,7 @@ export default function Editor({
                 {select("priority", "Priority", PRIORITIES)}
                 {input("role_category", "Role category")}
                 {input("location", "Location")}
+                {(value.status==="applied"||value.applied_date||value.requested_at||value.r_agent?.observed==="requested"||value.events?.some(e=>e.status==="applied"))&&input("applied_date","实际投递日期（可补填或更正）",{type:"date",max:today(),wide:true})}
                 {input("open_date", "Open date", { type: "date" })}
                 {input("deadline", "Deadline", {
                   type: "date",
@@ -141,7 +138,7 @@ export default function Editor({
                         setBusy(true);
                         try {
                           await onSave(kind, value);
-                          onResume(value);
+                          await onResume(value);
                         } catch (e) {
                           setError(e.message);
                         } finally {
@@ -174,156 +171,6 @@ export default function Editor({
                 {area("quantified_results", "Results & metrics", 3)}
                 {area("resume_phrasing", "Resume phrasing")}
                 {area("interview_phrasing", "Interview phrasing")}
-              </>
-            )}
-            {kind === "resumes" && (
-              <>
-                {input("name", "Workspace name *", {
-                  required: true,
-                  autoFocus: true,
-                  wide: true,
-                })}
-                <Field title="Linked opportunity">
-                  <Select
-                    empty="No linked opportunity"
-                    value={value.job_id}
-                    options={state.jobs.map((j) => ({
-                      value: j.id,
-                      label: `${j.company} / ${j.role}`,
-                    }))}
-                    onChange={(e) => {
-                      const job = state.jobs.find(
-                        (j) => j.id === e.target.value,
-                      );
-                      setValue((v) => ({
-                        ...v,
-                        job_id: e.target.value,
-                        ...(job
-                          ? {
-                              target_company: job.company,
-                              target_role: job.role,
-                              role_category: job.role_category,
-                              job_link: job.job_link,
-                            }
-                          : {}),
-                      }));
-                    }}
-                  />
-                </Field>
-                {input("role_category", "Role category")}
-                {input("target_company", "Target company")}
-                {input("target_role", "Target role")}
-                {input("job_link", "Job link", { type: "url", wide: true })}
-                {area("job_description", "Job description", 6)}
-                {input("job_description_keywords", "JD keywords", {
-                  wide: true,
-                })}
-                <div className="wide linked-section">
-                  <h3>Personal materials</h3>
-                  {!state.materials.length && (
-                    <p className="muted">No materials yet.</p>
-                  )}
-                  {state.materials.map((m) => (
-                    <div key={m.id} className="material-picker">
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          checked={value.matched_material_ids.includes(m.id)}
-                          onChange={(e) =>
-                            set(
-                              "matched_material_ids",
-                              e.target.checked
-                                ? [...value.matched_material_ids, m.id]
-                                : value.matched_material_ids.filter(
-                                    (id) => id !== m.id,
-                                  ),
-                            )
-                          }
-                        />
-                        {m.title}
-                        <span className="muted">{label(m.type)}</span>
-                      </label>
-                      {value.matched_material_ids.includes(m.id) && (
-                        <div className="material-excerpt">
-                          <p>{m.resume_phrasing || m.body}</p>
-                          <Button
-                            type="button"
-                            icon={Plus}
-                            variant="small"
-                            onClick={() =>
-                              set(
-                                "resume_draft",
-                                [
-                                  value.resume_draft,
-                                  m.resume_phrasing || m.body,
-                                ]
-                                  .filter(Boolean)
-                                  .join("\n\n"),
-                              )
-                            }
-                          >
-                            Add to draft
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                {area("resume_draft", "Resume draft", 14)}
-                {input("resume_file_path", "Local document reference", {
-                  wide: true,
-                  placeholder: "Optional file path or filename",
-                })}
-                {area("revision_notes", "Revision notes")}
-                <label className="check wide">
-                  <input
-                    type="checkbox"
-                    checked={value.is_final_version}
-                    onChange={(e) => set("is_final_version", e.target.checked)}
-                  />
-                  Final version
-                </label>
-                <div className="wide inline-actions">
-                  <Button
-                    type="button"
-                    icon={Download}
-                    disabled={!value.resume_draft.trim()}
-                    onClick={() =>
-                      download(
-                        value.resume_draft,
-                        `offerflow-resume-${today()}.txt`,
-                        "text/plain;charset=utf-8",
-                      )
-                    }
-                  >
-                    Export draft
-                  </Button>
-                  {exists && (
-                    <Button
-                      type="button"
-                      icon={Copy}
-                      onClick={async () => {
-                        setBusy(true);
-                        try {
-                          await onSave("resumes", {
-                            ...value,
-                            ...meta(),
-                            name: `${value.name} (copy)`,
-                            is_final_version: false,
-                          });
-                          onClose();
-                        } catch (e) {
-                          setError(e.message);
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
-                    >
-                      Save as new version
-                    </Button>
-                  )}
-                  <ExternalLink url={value.job_link} />
-                </div>
               </>
             )}
             {kind === "reviews" && (

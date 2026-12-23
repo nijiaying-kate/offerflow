@@ -1,0 +1,148 @@
+.activity {
+  max-width: 1360px;
+  margin: auto;
+  color: #203e34;
+}
+.act-row,
+.act-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.act-row {
+  justify-content: space-between;
+  font-size: 14px;
+}
+.activity button,
+.activity input {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border-radius: 8px;
+  padding: 8px 12px;
+  border: 1px solid #d7e3dd;
+  cursor: pointer;
+}
+.activity input {
+  width: auto;
+}
+.activity button:hover:not(:disabled) {
+  background: #edf6f0;
+}
+.activity button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.act-week,
+.act-detail {
+  margin-top: 22px;
+  border: 1px solid #dde6e1;
+  border-radius: 15px;
+  background: white;
+  padding: 22px;
+}
+.act-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 18px;
+}
+.activity .act-days button {
+  text-align: left;
+  display: grid;
+  gap: 10px;
+  padding: 14px 12px;
+  font-size: 13px;
+}
+.activity .act-days button[aria-pressed="true"] {
+  background: #195a47;
+  color: white;
+  border-color: #195a47;
+}
+.act-days strong {
+  font-size: 26px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.act-days i {
+  height: 4px;
+  background: #95ada547;
+  border-radius: 6px;
+  display: block;
+}
+.act-days i i {
+  background: #53ba94;
+}
+.act-days small {
+  font-size: 12px;
+  opacity: 0.88;
+}
+.act-detail h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.act-scroll {
+  overflow: auto;
+  margin-top: 18px;
+}
+.act-detail table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.act-detail td,
+.act-detail th {
+  padding: 13px 10px;
+  border-bottom: 1px solid #e4eee8;
+  text-align: left;
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.act-detail td:first-child,
+.act-detail th {
+  white-space: nowrap;
+}
+.act-detail td:nth-child(2) {
+  width: 44%;
+}
+.activity td button {
+  border: none;
+  text-align: left;
+  padding: 0;
+  line-height: 1.65;
+}
+.activity td button:hover {
+  text-decoration: underline;
+}
+.act-detail p,
+.act-help {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #597269;
+  margin: 18px 0 0;
+}
+@media (max-width: 1170px) {
+  .act-days {
+    grid-template-columns: repeat(7, minmax(110px, 1fr));
+    overflow: auto;
+  }
+  .act-week,
+  .act-detail {
+    padding: 13px;
+  }
+}
+
+.activity summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.activity .act-undated {
+  display: block;
+  margin-top: 5px;
+  text-align: left;
+  border: 0;
+  font-size: 14px;
+}

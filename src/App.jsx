@@ -1,3 +1,8 @@
+import DailyActivity from "./DailyActivity";
+import {monitor} from "./daily";
+import {readUsage,recordUsage} from "./storage";
+import ResumeStudio from "./ResumeStudio";
+import InlineMaterials from "./InlineMaterials";
 import { useEffect, useRef, useState } from "react";
 import { liveQuery } from "dexie";
 import {
@@ -81,6 +86,7 @@ const NAV = [
   ["r_agent", "R-Agent", Search],
   ["tracker", "Applications", Table2],
   ["dashboard", "Overview", LayoutDashboard],
+  ["daily", "Daily activity", Clock3],
   ["import", "Import jobs", FileInput],
   ["materials", "Personal materials", BookOpen],
   ["resumes", "Resume workspaces", Files],
@@ -117,6 +123,7 @@ function Deadline({ job }) {
 export default function App() {
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState("");
+  const [resumeId,setResumeId]=useState("");
   const [page, setPage] = useState(window.location.hash === "#r-agent" ? "r_agent" : "tracker");
   const [sidebar, setSidebar] = useState(false);
   const [editor, setEditor] = useState(null);
@@ -132,6 +139,15 @@ export default function App() {
   const [location, setLocation] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
   const [dueOnly, setDueOnly] = useState(false);
+  const ready=!!state;
+  useEffect(()=>{
+    if(!ready)return
+    let warned=false
+    return monitor((start,end)=>recordUsage(start,end).catch(()=>{
+      if(!warned)setToast({message:"使用时长未能保存，请检查本地存储。",error:true})
+      warned=true
+    }))
+  },[ready])
   const [writing, setWriting] = useState(0);
   const [importKey, setImportKey] = useState(0);
   const overviewTable = useRef(null);
@@ -152,10 +168,10 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toast]);
   const notify = (message, error = false) => setToast({ message, error });
-  const mutate = async (transform) => {
+  const mutate = async (transform, options) => {
     setWriting((n) => n + 1);
     try {
-      const next = await changeState(transform);
+      const next = await changeState(transform, options);
       setState(next);
       return next;
     } catch (e) {
@@ -269,9 +285,7 @@ export default function App() {
     },
   ];
   const addCurrent = () => {
-    if (page === "materials") open("materials", newMaterial());
-    else if (page === "resumes") open("resumes", newResume());
-    else if (page === "reviews") {
+    if (page === "reviews") {
       const existing = state.reviews.find(
         (r) => r.week_start_date === monday(),
       );
@@ -319,7 +333,7 @@ export default function App() {
         body: `Replace this device's workspace with ${restored.jobs.length} jobs, ${restored.materials.length} materials, ${restored.resumes.length} resumes, and ${restored.reviews.length} reviews. Export your current backup first if needed.`,
         action: "Replace & restore",
         onConfirm: async () => {
-          await mutate(() => restored);
+          await mutate(() => restored,{replaceUsage:restored.daily_usage || {}});
           setImportKey((key) => key + 1);
           notify("Backup restored");
         },
@@ -362,7 +376,7 @@ export default function App() {
         <nav>
           {NAV.map(([key, name, Icon], index) => (
             <button
-              className={`${page === key ? "selected" : ""} ${index === 3 ? "nav-divider" : ""}`}
+              className={`${page === key ? "selected" : ""} ${index === 4 ? "nav-divider" : ""}`}
               key={key}
               aria-label={name}
               aria-current={page === key ? "page" : undefined}
@@ -424,6 +438,7 @@ export default function App() {
           </div>
         </header>
         <main>
+          {page==="daily" && <DailyActivity jobs={state.jobs} open={open}/>}
           {["tracker", "dashboard"].includes(page) && (
             <>
               <div className="page-heading">
@@ -875,7 +890,9 @@ export default function App() {
             />
           </div>
           {page === "r_agent" && <RAgent state={state} mutate={mutate} notify={notify} />}
-          {["materials", "resumes", "reviews"].includes(page) && (
+          {page==="materials" && <InlineMaterials items={state.materials} mutate={mutate} deleteItem={deleteItem} notify={notify}/>}
+          {page==="resumes" && <ResumeStudio state={state} mutate={mutate} notify={notify} deleteItem={deleteItem} selected={resumeId} select={setResumeId}/>}
+          {page==="reviews" && (
             <CollectionPage
               page={page}
               state={state}
@@ -948,20 +965,20 @@ export default function App() {
                     <h2>Backup & restore</h2>
                     <p>
                       A backup includes your applications, materials, resume
-                      drafts, reviews, and import preferences. Backup files
+                      drafts, reviews, daily usage, and import preferences. Backup files
                       contain private information.
                     </p>
                     <div className="inline-actions">
                       <Button
                         icon={ArrowDownToLine}
                         variant="primary"
-                        onClick={() =>
+                        onClick={async () =>
                           download(
                             JSON.stringify(
                               {
                                 app: "OfferFlow",
                                 exported_at: new Date().toISOString(),
-                                data: state,
+                                data: {...state,daily_usage:await readUsage()},
                               },
                               null,
                               2,
@@ -1051,10 +1068,10 @@ export default function App() {
                       onClick={() =>
                         setConfirmation({
                           title: "Clear all local data?",
-                          body: "All applications, materials, resumes, reviews, and preferences in this browser will be deleted. This cannot be undone without a backup.",
+                          body: "All applications, materials, resumes, reviews, usage history, and preferences in this browser will be deleted. This cannot be undone without a backup.",
                           action: "Delete all local data",
                           onConfirm: async () => {
-                            await mutate(() => blankState());
+                            await mutate(() => blankState(),{replaceUsage:{}});
                             setImportKey((key) => key + 1);
                             notify("Local workspace cleared");
                           },
@@ -1081,9 +1098,10 @@ export default function App() {
           state={state}
           onSave={save}
           onClose={() => setEditor(null)}
-          onResume={(job) =>
-            setEditor({ kind: "resumes", initial: newResume(job) })
-          }
+          onResume={async(job)=>{
+ const r={...newResume(job),tailored:true};
+ await save("resumes",r);setEditor(null);setResumeId(r.id);navigate("resumes")
+ }}
         />
       )}
       {confirmation && (
@@ -1126,66 +1144,8 @@ function CollectionPage({
   open,
   deleteItem,
 }) {
-  const [type, setType] = useState("");
-  const [tag, setTag] = useState("");
-  const [finalOnly, setFinalOnly] = useState(false);
-  const [roleCategory, setRoleCategory] = useState("");
-  const [jobStatus, setJobStatus] = useState("");
-  useEffect(() => {
-    setType("");
-    setTag("");
-    setFinalOnly(false);
-    setRoleCategory("");
-    setJobStatus("");
-  }, [page]);
-  const info = {
-    materials: [
-      "Personal materials",
-      "YOUR EXPERIENCE",
-      "Add material",
-      BookOpen,
-    ],
-    resumes: ["Resume workspaces", "MAKE IT RELEVANT", "New workspace", Files],
-    reviews: [
-      "Weekly review",
-      "REFLECT & RESET",
-      "Review this week",
-      CalendarDays,
-    ],
-  }[page];
-  const rows = state[page]
-    .filter(
-      (item) =>
-        JSON.stringify(item).toLowerCase().includes(query.toLowerCase()) &&
-        (page !== "materials" ||
-          ((!type || item.type === type) &&
-            (!tag ||
-              item.tags
-                .split(/[,\uff0c]/)
-                .map((t) => t.trim())
-                .includes(tag)))) &&
-        (page !== "resumes" ||
-          ((!finalOnly || item.is_final_version) &&
-            (!roleCategory || item.role_category === roleCategory) &&
-            (!jobStatus ||
-              state.jobs.find((j) => j.id === item.job_id)?.status ===
-                jobStatus))),
-    )
-    .sort((a, b) =>
-      page === "reviews"
-        ? b.week_start_date.localeCompare(a.week_start_date)
-        : b.updated_at.localeCompare(a.updated_at),
-    );
-  const tags = [
-    ...new Set(
-      state.materials.flatMap((m) =>
-        m.tags
-          .split(/[,\uff0c]/)
-          .map((t) => t.trim())
-          .filter(Boolean),
-      ),
-    ),
-  ];
+  const info=["Weekly review","REFLECT & RESET","Review this week",CalendarDays];
+ const rows=state.reviews.filter(item=>JSON.stringify(item).toLowerCase().includes(query.toLowerCase())).sort((a,b)=>b.week_start_date.localeCompare(a.week_start_date));
   const counts = weeklyCounts(state.jobs, monday());
   return (
     <>
@@ -1193,6 +1153,7 @@ function CollectionPage({
         <div>
           <div className="eyebrow">{info[1]}</div>
           <h1>{info[0]}</h1>
+
         </div>
         <Button icon={Plus} variant="primary" onClick={addCurrent}>
           {info[2]}
@@ -1221,70 +1182,14 @@ function CollectionPage({
         <SearchBox
           value={query}
           onChange={setQuery}
-          placeholder={`Search ${page === "resumes" ? "workspaces" : page}...`}
+          placeholder="Search reviews..."
         />
-        {page === "materials" && (
-          <>
-            <Select
-              aria-label="Filter material type"
-              empty="All types"
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              options={MATERIAL_TYPES}
-            />
-            <Select
-              aria-label="Filter tag"
-              empty="All tags"
-              options={tags.map((t) => ({ value: t, label: t }))}
-              value={tag}
-              onChange={(e) => setTag(e.target.value)}
-            />
-          </>
-        )}
-        {page === "resumes" && (
-          <>
-            <Select
-              aria-label="Filter workspace category"
-              empty="All categories"
-              options={[
-                ...new Set(
-                  state.resumes.map((r) => r.role_category).filter(Boolean),
-                ),
-              ].map((v) => ({ value: v, label: v }))}
-              value={roleCategory}
-              onChange={(e) => setRoleCategory(e.target.value)}
-            />
-            <Select
-              aria-label="Filter linked job status"
-              empty="All job statuses"
-              options={STATUSES}
-              value={jobStatus}
-              onChange={(e) => setJobStatus(e.target.value)}
-            />
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={finalOnly}
-                onChange={(e) => setFinalOnly(e.target.checked)}
-              />
-              Final versions
-            </label>
-          </>
-        )}
         <span className="muted results-count">{rows.length} records</span>
       </div>
       {!rows.length ? (
         <Empty
           icon={info[3]}
-          title={
-            query || type || tag || finalOnly || roleCategory || jobStatus
-              ? "No matching records"
-              : {
-                  materials: "Your experience, ready to reuse",
-                  resumes: "A workspace for every direction",
-                  reviews: "Make room for a little reflection",
-                }[page]
-          }
+          title={query?"No matching records":"Make room for a little reflection"}
           action={
             <Button icon={Plus} onClick={addCurrent}>
               {info[2]}
@@ -1299,17 +1204,7 @@ function CollectionPage({
               key={item.id}
             >
               <div className="record-top">
-                <span
-                  className={`record-type ${page === "resumes" && item.is_final_version ? "final-marker" : ""}`}
-                >
-                  {page === "materials"
-                    ? label(item.type)
-                    : page === "resumes"
-                      ? item.is_final_version
-                        ? "Final version"
-                        : "Draft"
-                      : `Week of ${formatDate(item.week_start_date)}`}
-                </span>
+                <span className="record-type">Week of {formatDate(item.week_start_date)}</span>
                 <div className="row-actions">
                   <IconButton
                     title={`Edit ${item.title || item.name || item.week_start_date}`}
@@ -1320,16 +1215,7 @@ function CollectionPage({
                     title={`Delete ${item.title || item.name || item.week_start_date}`}
                     icon={Trash2}
                     onClick={() =>
-                      deleteItem(
-                        page,
-                        item,
-                        page === "materials"
-                          ? "material"
-                          : page === "resumes"
-                            ? "workspace"
-                            : "review",
-                      )
-                    }
+                      deleteItem(page,item,"review")}
                   />
                 </div>
               </div>
@@ -1339,39 +1225,6 @@ function CollectionPage({
                     item.name ||
                     `${item.jobs_applied} applications. ${item.interviews_received} interviews.`}
                 </h2>
-                {page === "materials" && (
-                  <>
-                    <p className="record-excerpt">{item.body}</p>
-                    <div className="tag-list">
-                      {item.tags
-                        .split(/[,\uff0c]/)
-                        .filter((t) => t.trim())
-                        .map((t, i) => (
-                          <span key={i}>{t.trim()}</span>
-                        ))}
-                    </div>
-                  </>
-                )}
-                {page === "resumes" && (
-                  <>
-                    <p>
-                      {[item.target_company, item.target_role]
-                        .filter(Boolean)
-                        .join(" / ") ||
-                        item.role_category ||
-                        "No target role yet"}
-                    </p>
-                    <p className="record-excerpt">
-                      {item.revision_notes ||
-                        item.job_description ||
-                        "No job description yet."}
-                    </p>
-                    <span className="material-count">
-                      <BookOpen size={13} />
-                      {item.matched_material_ids.length} linked materials
-                    </span>
-                  </>
-                )}
                 {page === "reviews" && (
                   <div className="review-columns">
                     <div>

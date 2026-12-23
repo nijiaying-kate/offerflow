@@ -19,10 +19,10 @@ export function salaryBounds(value) {
   if (m[1] || ["以下", "まで"].includes(m[6])) return { low: null, high: a };
   return { low: a, high: m[6] ? null : a };
 }
-export function salaryEligibility(value, minimum = 4000000) {
+export function salaryEligibility(value, minimum = 0) {
   const b = salaryBounds(value);
   if (!b) return "unknown";
-  if (b.low > 6500000 || (b.high != null && b.high < minimum)) return "exclude";
+  if (b.high != null && b.high < minimum) return "exclude";
   if (b.low == null || (b.high == null && b.low < minimum)) return "unknown";
   return "pass";
 }

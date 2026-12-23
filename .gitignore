@@ -22,3 +22,15 @@ playwright-report/
 backups/
 config/candidate_profile.json
 exports/
+
+# Local workspaces, document exports and private candidate settings
+node_modules
+*.pdf
+*.docx
+*.xlsx
+*.csv
+*.tsv
+*.zip
+offerflow-backup-*.json
+config/*.json
+!config/*.example.json

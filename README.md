@@ -1,30 +1,28 @@
-# OfferFlow 2.0
+# OfferFlow
 
-## A Local-First Job Search Management System
+A local-first job application tracker with live A4 resume previews, English and Japanese templates, and a daily activity log.
 
-Status: In Development
+**[v2.1.0](https://github.com/nijiaying-kate/offerflow/tree/v2.1.0)** · [Release notes](CHANGELOG.md) · [2.0](https://github.com/nijiaying-kate/offerflow/tree/v2.0.0) · [1.0](https://github.com/nijiaying-kate/offerflow/tree/v1.0.0)
 
-OfferFlow is a local-first personal job search web app for importing job leads, screening opportunities, tracking applications, organizing career materials, managing resume workspaces, and reviewing weekly progress.
+## Why this release
 
-Current application version **[v2.0.0](https://github.com/nijiaying-kate/offerflow/tree/v2.0.0)** | [Browse 1.0](https://github.com/nijiaying-kate/offerflow/tree/v1.0.0) | Optional R-Agent Chrome extension **v1.4.6**
+An application starts with a listing, but the work soon moves between a tracker, a resume file and a form. When a sentence changes, does the document still fit on one page? Which version went to each company? What did a day of preparation produce?
 
-## Why OfferFlow 2.0
+OfferFlow 2.1 brings those decisions into the same workspace. Edit a reusable paragraph once, create a role-specific draft, check its layout as you type, then save a read-only copy of the text you submitted. The daily view shows when each application was recorded and where it stands today.
 
-OfferFlow 1.0 started with a spreadsheet question: Where did I apply, and what do I need to do next? It brought deadlines, application status, reusable stories, resume drafts, and weekly reviews together on one device.
+| Task | Where to start |
+| --- | --- |
+| Reuse a project description | Edit it inline in **Personal materials** and copy the paragraph. |
+| Write a resume | In **Resume workspaces**, choose English Resume, 履歴書 or 職務経歴書. Replace every example, including sample dates and contact details. |
+| Tailor a document | Create a role-specific copy, link the opening and save a snapshot when you apply. |
+| Submit through a form | Copy one section or the full text. For attachments, download a DOCX or use **PDF → Save as PDF** in the print dialog. |
+| Review the week | In **Daily activity**, pick a day to see the roles, their current status and recorded usage. |
 
-A second problem showed up earlier in the day. A new search could return jobs already reviewed yesterday, the same role under different keywords, and listings with unclear requirements. Before writing a single application, the job seeker had to decide which descriptions deserved a closer read.
+## How activity is counted
 
-**OfferFlow 2.0 helps decide where to spend that preparation time.** The optional R-Agent workflow brings new and previously seen listings into the same workspace. It groups repeated results, ranks roles against explicit criteria, and shows reasons and uncertainties alongside the score. The original tracker remains available for any job source.
+Each job is counted once, on the first recorded application or confirmation in the local time zone. A corrected application date takes precedence. Older confirmations without a reliable date stay in a separate list until you supply one.
 
-- **Make the ranking explainable.** A relevant role can still have an experience gap. Show the evidence so the applicant can check the original listing before tailoring a resume.
-- **Keep decisions separate.** A local shortlist is private to the workspace. Saving a favorite on R-Agent can signal interest to a recruiter. Submitting an application requires a separate confirmation and uses the resume on the external account.
-- **Keep the daily workflow local.** Tracking and drafting work without an OfferFlow account. Searches run only when requested through the browser extension and interact with the signed-in R-Agent site.
-
-See the [version history](CHANGELOG.md) for the 1.0 baseline and 2.0 changes.
-
-## Using OfferFlow without the extension
-
-The tracker, spreadsheet imports, materials, resume workspaces, and weekly reviews work independently of R-Agent.
+Usage accumulates while the window is visible and focused. The timer pauses after two minutes of inactivity. Daily totals stay in the browser and are included in full backups. The timer cannot reconstruct earlier sessions.
 
 ## Run Locally
 
@@ -43,8 +41,8 @@ The server binds only to `127.0.0.1` and uses a fixed port. If port 5173 is occu
 
 - **Applications:** Add, edit, search, filter, sort, archive, and delete opportunities. Update status and priority directly in the table.
 - **Import jobs:** Import CSV, TSV, or Excel `.xlsx`; paste copied tables or simple labeled text. Review mappings, dates, screening results, and possible duplicates before confirmation. Confirmed jobs start at `To Apply`.
-- **Personal materials:** Organize experiences, achievements, reusable resume phrasing, and interview stories with types and tags.
-- **Resume workspaces:** Keep a target role, job description, linked opportunity, reusable materials, resume draft, and revision notes together. Duplicate drafts into new versions and export plain-text resumes.
+- **Personal materials:** Edit reusable experiences directly on the page, with autosave and one-click copying.
+- **Resume workspaces:** Preview an A4 document beside the editor, manage job-specific copies, and export the current text.
 - **Weekly review:** Capture priorities, reflections, and editable counts based on recorded application status transitions.
 - **Overview:** Create and edit opportunities directly in spreadsheet-style cells. A blank top row is always available; save or cancel each row without opening a dialog. Review the current pipeline below the table.
 - **Settings & data:** Export a complete JSON backup, restore a validated backup, export jobs as CSV, and optionally load fictional demo data into an empty workspace.
@@ -99,9 +97,9 @@ npm run build
 
 Browser tests use an isolated Chrome profile and a separate local server on port 5178. Google Chrome must be installed. Test data is fictional; test output is excluded from Git. Unit tests cover parsing, screening, duplicate detection, dates, history, linked-record cleanup, and backup validation. Browser tests cover editing, imports, reload persistence, resume preparation, reviews, backup restoration, and desktop/mobile layouts.
 
-## First-Version Limits
+## Practical limits
 
-- Resume editing is plain text; document references are stored as text rather than uploaded attachments. There is no Word/PDF layout editor.
+- The editor formats plain text using section headings and spacing. Keep the template title and use four spaces before a date range. Word pagination can vary with fonts. Check the print preview before sharing.
 - Weekly metrics reflect events recorded in OfferFlow, not externally verified application dates. Counts can be corrected manually.
 - Import previews are temporary; confirmed batch metadata and jobs persist locally.
 - Backup and restore are manual. There is no cross-device synchronization.
@@ -123,6 +121,6 @@ Only code, documentation, project structure, and fictional or anonymized demo da
 ### Chrome extension (local development)
 Run `npm run dev -- --port 5174` and load the unpacked `extension/` directory in Chrome developer mode. Open http://127.0.0.1:5174/ in the same profile. This port has separate browser storage. Reload the extension and page after updates.
 
-Searches run on request and can change MyPage history. New and full searches use the same 30 groups and salary filters. Saving favorites changes the connected account. A separate manual confirmation can submit real applications using the current resume. Check unresolved tabs before retrying.
+The optional extension (v1.4.8) runs only on request and uses illustrative search terms. Review them in `extension/search.js` before use. Searches can change site history. Saving a favorite signals interest to the external service. Confirming an application can send the resume associated with the signed-in account. Check the external site before retrying an interrupted action.
 
-The example profile uses fictional values. Keep personal settings in the ignored `config/candidate_profile.json`. Only the two experience counts are read as development defaults. Browser preferences take precedence. Shortlist membership stays local in `private/` and browser storage.
+The public ranking uses keyword overlap and listing completeness. It cannot determine eligibility or predict hiring outcomes. To set your own criteria during development, copy `config/candidate_profile.example.json` to the ignored `config/candidate_profile.json` and edit the local copy. Keep individual searches, private rules, shortlist files and exports out of version control.

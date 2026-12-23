@@ -35,6 +35,7 @@ export function scan(expected) {
         role: parts[i - 1],
         salary: parts.slice(i + 1, k).join(""),
         location: parts[k + 1],
+        holidayDays: Number(parts[parts.indexOf("休日")+1]?.match(/^(\d{2,3})日$/)?.[1]) || undefined,
       });
     }
     return [...rows.values()];
@@ -44,8 +45,19 @@ export function scan(expected) {
   const parts = lines(document.body.innerText);
   const start = parts.indexOf("仕事内容"),
     req = parts.indexOf("求める能力・経験");
-  const head = parts.slice(0, start < 0 ? 35 : start);
-  if (head.includes("応募済み")) return { observed: "requested" };
+  const head = parts.slice(0, start < 0 ? 35 : start)
+    .filter(line=>!["企業スカウト","アドバイザー紹介"].includes(line));
+  const requested = head.includes("応募済み");
+  const i = head.indexOf("年収");
+  const identity = i >= 2 ? {
+    company:head[i-2], title:head[i-1], salary:head[i+1],
+    holidayDays:Number(head[head.indexOf("休日")+1]?.match(/^(\d{2,3})日$/)?.[1]) || undefined,
+  } : {};
+  // Keep only work-condition evidence from the offer, not account content.
+  const evidence = parts.filter(x =>
+    /土曜|日曜|土日|週休|年間休日|正社員|契約社員|派遣社員|休日出勤|休日勤務|^\d{2,3}日$/.test(x)
+  ).join("\n");
+  if (requested && (start < 0 || req <= start)) return {...identity,observed:"requested", evidence};
   if (
     head.some((x) =>
       /^(?:この求人(?:は|の))?(?:すでに|既に)?(?:応募)?(?:受付|募集|掲載)(?:期間)?(?:を|は|が)?終了(?:しました|しています|いたしました)?[。！]?$/.test(
@@ -53,13 +65,15 @@ export function scan(expected) {
       ),
     )
   )
-    return { observed: "closed" };
+    return { ...identity, observed: "closed" };
   if (start < 0 || req <= start || !parts[req + 1]) return null;
   const end = parts.findIndex(
     (x, i) => i > req && /^(学歴|勤務条件|勤務地|給与|その他勤務条件)$/.test(x),
   );
   return {
+    ...identity,
     description: parts.slice(start, end < 0 ? req + 2 : end).join("\n"),
-    observed: head.includes("応募する") ? "open" : "review",
+    evidence,
+    observed: requested ? "requested" : head.includes("応募する") ? "open" : "review",
   };
 }

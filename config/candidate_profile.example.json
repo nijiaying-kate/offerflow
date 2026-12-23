@@ -1,18 +1,1 @@
-{
-  "minimum_salary": 3500000,
-  "preferred_locations": [],
-  "full_time_fintech_years": 0,
-  "academic_ai_research_years": 0,
-  "japanese_level": "Unspecified",
-  "weights": {
-    "relevance": 30,
-    "skills": 20,
-    "requirements": 20,
-    "experience": 15,
-    "finance": 5,
-    "doctorate": 4,
-    "english": 3,
-    "chinese": 1,
-    "japanese": 2
-  }
-}
+{"keywords": [], "exclude": [], "minimum_salary": 0}

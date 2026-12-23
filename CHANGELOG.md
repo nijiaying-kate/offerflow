@@ -1,5 +1,20 @@
 # OfferFlow version history
 
+## 2.1.0 — Live resume editing and daily activity
+
+In 1.0 the focus was remembering the next step for each application. Version 2.0 added a way to screen incoming listings. Version 2.1 focuses on the work between those steps, when an applicant turns a promising lead into a tailored document and records what they sent.
+
+- Write on the left and see the A4 layout update on the right. Start with an English resume or a Japanese 履歴書 or 職務経歴書.
+- Copy a section into an application form, download an editable Word document or print the current draft to PDF.
+- Keep base resumes separate from job-specific copies. Save a read-only submission snapshot before making later edits.
+- Edit personal materials inline with autosave.
+- Review daily applications, correct missing dates and see foreground usage by day and week.
+- Use optional R-Agent extension 1.4.8 with sample searches and opt-in filters. The public build uses neutral scoring and no applicant-specific rules.
+
+### Upgrading
+
+Export a full backup before updating. Reopen the app on the same browser origin to retain local data. Previously recorded applications remain available. Older backups have no usage history. Reload the optional unpacked extension if you use it.
+
 ## 2.0.0
 
 The central question now starts before an application exists. Which opportunities deserve a closer look today?

@@ -1,0 +1,438 @@
+.rs {
+  --ink: #173f38;
+  --rule: #dce5e2;
+  color: var(--ink);
+  max-width: 1860px;
+  margin: auto;
+}
+.rs-header,
+.rs-name,
+.rs-tools,
+.rs-meta,
+.rs button,
+.rs-link summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.rs-header {
+  justify-content: space-between;
+  margin-bottom: 21px;
+}
+.rs button,
+.rs select,
+.rs summary,
+.rs a {
+  background: none;
+  border: 0;
+  color: #48625d;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 7px;
+  padding: 8px;
+  text-decoration: none;
+}
+.rs button:hover,
+.rs summary:hover,
+.rs a:hover,
+.rs button[aria-current],
+.rs button[aria-pressed="true"] {
+  background: #e4f1ec;
+  color: #0c6351;
+}
+.rs button:disabled {
+  opacity: 0.5;
+}
+.rs .rs-header button {
+  background: #165d50;
+  color: #fff;
+  padding: 10px 15px;
+}
+.rs-grid {
+  display: grid;
+  grid-template-columns: clamp(175px, 17%, 250px) minmax(0, 1fr);
+  gap: 24px;
+}
+.rs nav {
+  max-height: 76vh;
+  overflow: auto;
+}
+.rs nav section {
+  margin-bottom: 24px;
+}
+.rs nav h3 {
+  font-size: 12px;
+  color: #647975;
+  margin: 10px;
+  display: flex;
+  justify-content: space-between;
+}
+.rs nav button,
+.rs nav a {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 11px;
+  line-height: 1.5;
+}
+.rs nav a,
+.rs nav small {
+  display: block;
+}
+.rs svg {
+  flex: none;
+}
+.rs-doc {
+  background: white;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-radius: 13px;
+  overflow: hidden;
+  box-shadow: 0 4px 15px #122e2505;
+}
+.rs-name {
+  padding: 12px 16px 6px;
+}
+.rs-name input {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 650;
+  border: 0;
+  color: var(--ink);
+  background: white;
+}
+.rs-tools,
+.rs-meta {
+  flex-wrap: wrap;
+  padding: 4px 16px 8px;
+}
+.rs-tools {
+  border-bottom: 1px solid var(--rule);
+}
+.rs-tools select {
+  width: 102px;
+  height: auto;
+}
+.rs-meta {
+  background: #f7faf9;
+  border-bottom: 1px solid var(--rule);
+}
+.rs-link {
+  width: 100%;
+  max-height: 255px;
+  overflow: auto;
+}
+.rs-link input {
+  width: 100%;
+}
+.rs textarea.rs-editor {
+  display: block;
+  width: 100%;
+  height: max(500px, calc(100vh - 348px));
+  font:
+    15px/1.85 Arial,
+    "Hiragino Sans",
+    sans-serif;
+  padding: 30px clamp(22px, 4vw, 68px);
+  border: 0;
+  border-radius: 0;
+  color: #263943;
+  background: white;
+  resize: vertical;
+  white-space: pre-wrap;
+}
+.rs textarea.rs-editor:focus {
+  outline: none;
+  box-shadow: inset 3px 0 #70af99;
+}
+.rs-notes {
+  padding: 8px 16px;
+  font-size: 13px;
+  border-top: 1px solid var(--rule);
+}
+.rs-preview {
+  background: #e9eeed;
+  overflow: auto;
+  max-height: 76vh;
+  padding: 12px 0;
+  position: relative;
+}
+.rs-paper {
+  width: 210mm;
+  height: 297mm;
+  box-sizing: border-box;
+  background: white;
+  position: relative;
+  margin: 0 auto 14px;
+  padding: 13mm 15mm;
+  color: #203743;
+  box-shadow: 0 1px 7px #20374318;
+  overflow: hidden;
+}
+.rs-measure {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  left: -10000px;
+}
+.rs-paper {
+  --accent: #135d62;
+  --ink: #152f46;
+  padding: 12mm 15mm 13mm;
+  color: #233a48;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.rs-paper p {
+  font:
+    10.5pt/1.39 Arial,
+    "Hiragino Sans",
+    sans-serif;
+  margin: 0;
+  padding: 0 0 4pt;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: inherit;
+}
+.rs-paper:is(.career, .history) p {
+  font-size: 10.5pt;
+  line-height: 1.6;
+  line-break: strict;
+}
+.rs-paper p:is(.rs-title, .rs-role) {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8pt;
+  font-weight: 700;
+  color: var(--ink);
+}
+.rs-paper p.rs-title {
+  font-size: 21pt;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  border-bottom: 2pt solid var(--ink);
+  padding-bottom: 5pt;
+}
+.rs-paper p.rs-title span + span {
+  font-size: 9.5pt;
+  letter-spacing: 0.09em;
+  color: var(--accent);
+  font-weight: 600;
+}
+.rs-paper p.rs-contact {
+  font-size: 8.8pt;
+  color: #445d6d;
+  padding: 5pt 0 6pt;
+  line-height: 1.25;
+}
+.rs-paper p.rs-heading {
+  display: flex;
+  align-items: center;
+  gap: 9pt;
+  color: var(--accent);
+  font-size: 10.7pt;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  line-height: 1.28;
+  margin: 6pt 0 4pt;
+  padding: 0;
+}
+.rs-paper p.rs-heading:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #a7c3c7;
+}
+.rs-paper p.rs-role {
+  font-size: 10.3pt;
+  line-height: 1.35;
+  padding: 4pt 0 2pt;
+}
+.rs-paper p.rs-role span + span {
+  flex: none;
+  color: #455f70;
+  font:
+    600 9pt Arial,
+    "Hiragino Sans",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.rs-paper p.rs-lab {
+  color: var(--accent);
+  font-size: 9.5pt;
+  padding-bottom: 3pt;
+}
+.rs-paper p.rs-topic {
+  font-weight: bold;
+  color: var(--ink);
+  padding: 2pt 0 1pt;
+}
+.rs-paper p.rs-publication {
+  padding-left: 11pt;
+  text-indent: -10pt;
+}
+.rs-paper p.rs-publication:before {
+  content: "•";
+  color: var(--accent);
+  margin-right: 6pt;
+}
+.rs-paper:not(.research) p.rs-heading {
+  border-left: 3pt solid var(--accent);
+  background: #edf4f4;
+  padding: 3pt 7pt;
+  letter-spacing: 0.06em;
+  margin: 7pt 0 5pt;
+}
+.rs-paper:not(.research) p.rs-heading:after {
+  display: none;
+}
+.rs-paper.history p.rs-entry {
+  display: grid;
+  grid-template-columns: 92pt 1fr;
+  padding: 0;
+  border: 1px solid #bccdd2;
+  border-top: 0;
+  font-size: 9.8pt;
+}
+.rs-paper.history .rs-entry span {
+  padding: 5pt 7pt;
+}
+.rs-paper.history .rs-entry span:first-child {
+  background: #f6f9fa;
+  border-right: 1px solid #bccdd2;
+  font-weight: 600;
+  color: #304d60;
+  text-align: center;
+}
+.rs-paper.history .rs-entry span:first-child:empty + span {
+  color: var(--accent);
+  font-size: 9pt;
+}
+.rs-paper.history p.rs-heading:has(+ .rs-entry) {
+  margin-bottom: 0;
+  border-bottom: 1px solid #bccdd2;
+}
+.rs-paper p.rs-end {
+  text-align: right;
+  padding: 3pt 0 0;
+}
+.rs-paper.career p.rs-role {
+  padding: 4pt 0 3pt;
+  font-size: 10.7pt;
+}
+.rs-paper.career p.rs-project span:first-child {
+  color: var(--accent);
+  font-weight: bold;
+}
+.rs-paper.career p.rs-intro {
+  line-height: 1.65;
+}
+@media (max-width: 970px) {
+  .rs-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .rs nav {
+    max-height: 170px;
+  }
+  .rs nav section {
+    display: inline-block;
+    vertical-align: top;
+    width: 32%;
+    margin-bottom: 0;
+  }
+  .rs-header h1 {
+    font-size: 20px;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body:has(.rs-preview)
+    :is(
+      .sidebar,
+      .topbar,
+      .workspace-footer,
+      .rs-header,
+      .rs nav,
+      .rs-name,
+      .rs-tools,
+      .rs-meta,
+      .rs-notes,
+      .rs-measure,
+      [role="status"]
+    ) {
+    display: none !important;
+  }
+  body:has(.rs-preview),
+  body:has(.rs-preview)
+    :is(
+      #root,
+      .app-shell,
+      .workspace,
+      main,
+      .rs,
+      .rs-grid,
+      .rs-doc,
+      .rs-preview,
+      .rs-pages
+    ) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    zoom: 1 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .rs-paper {
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+    height: 296.8mm;
+  }
+  .rs-paper:last-child {
+    break-after: auto;
+  }
+}
+
+.rs-split {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+}
+.rs-split textarea.rs-editor {
+  resize: none;
+  padding: 22px;
+  font-size: 14px;
+}
+.rs-split .rs-preview {
+  height: max(500px, calc(100vh - 348px));
+  max-height: none;
+}
+@media screen and (max-width: 740px) {
+  .rs-split {
+    display: block;
+  }
+  .rs-split textarea.rs-editor,
+  .rs-split .rs-preview {
+    height: 42vh;
+    min-height: 240px;
+  }
+}
+@media print {
+  .rs-split {
+    display: block;
+  }
+  .rs-split .rs-editor {
+    display: none;
+  }
+}

@@ -1,4 +1,11 @@
 if (location.origin === "http://127.0.0.1:5174") {
+  document.documentElement.dataset.offerflowApply = "confirm-v2";
+  window.addEventListener("offerflow-history-check", async ({detail:id}) => {
+    try {
+      const row = await chrome.runtime.sendMessage({type:"history-check",id});
+      emit("offerflow-history-result",row || {error:"offline"});
+    } catch { emit("offerflow-history-result",{error:"offline"}); }
+  });
   const emit = (name, detail) =>
     window.dispatchEvent(new CustomEvent(name, { detail }));
   window.addEventListener("offerflow-poll", async (e) => {

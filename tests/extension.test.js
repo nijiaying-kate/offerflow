@@ -23,7 +23,7 @@ it("reads visible cards, queues only available jobs and never submits", () => {
     page.pathname = "/joboffers/" + row.platform_id;
     body.innerText =
       ["応募する", "応募済み", "募集終了", "追加質問"][i] +
-      "\n仕事内容\n金融 機械学習 研究開発\n求める能力・経験\n博士";
+      "\n仕事内容\n商品企画\n求める能力・経験\n経験不問";
     return { ...row, ...scan(row.platform_id) };
   });
   const { jobs } = importRagent(blankState(), [...rows, ...details], {}).state;
@@ -66,32 +66,13 @@ it("only changes the newest radio on search pages", () => {
 });
 
 import { searches, searchUrl } from "../extension/search";
-it("uses structured nationwide filters and retains both finance occupations", () => {
-  const urls = searches.map((row) => new URL(searchUrl(row)).searchParams);
-  for (const q of urls) {
-    expect(q.get("sort")).toBe("newest");
-    expect(q.get("inc")).toBe("004");
-    expect(q.has("fw")).toBe(true);
-    const i = urls.indexOf(q) + 1;
-    expect(q.getAll("occ_lv1")).toEqual(
-      (i >= 9 && i <= 15 && i !== 13) || (i >= 21 && i <= 24) || i >= 29
-        ? ["110"]
-        : ["110", "120"],
-    );
-    expect(q.getAll("cc")).toEqual(["0101", "0207", "0301", "0506"]);
-    expect(q.has("ind_lv1")).toBe([1, 3, 5, 7, 8].includes(i));
-  }
-  const q = urls.find((x) => x.get("fw") === "金融 データサイエンティスト");
-  expect(q.getAll("occ_lv1")).toEqual(["110", "120"]);
-  expect(q.get("ind_lv1")).toBe("2500");
-  expect(q.get("cc")).toBe("0101");
-  expect(urls.find((x) => x.get("fw") === "AI 博士").has("ind_lv1")).toBe(
-    false,
-  );
-});
-
-it("keeps all 30 conditions and evaluates every unique job above the old limits", () => {
-  expect(new Set(searches.map(searchUrl)).size).toBe(30);
+it("starts without private search filters",()=>{
+ const q=new URL(searchUrl(searches[0])).searchParams
+ expect([...q.keys()]).toEqual(["fw","sort"])
+ expect(new URL(searchUrl(searches[0],{weekend:true})).searchParams.has("cc")).toBe(true)
+})
+it("keeps all configured conditions and evaluates every unique job above the old limits", () => {
+  expect(new Set(searches.map(searchUrl)).size).toBe(searches.length);
   const rows = Array.from({ length: 125 }, (_, i) => ({
     platform_id: String(i),
   }));
@@ -141,7 +122,7 @@ it("manual action checks job, description, closure and ambiguity before clicking
   expect(clickApplication("8", "仕事内容")).toBe(false);
   expect(button.click).toHaveBeenCalledTimes(1);
 });
-it("manual new-only search scans 30 groups without alarms or automatic retries", async () => {
+it("manual new-only search scans configured groups without alarms or automatic retries", async () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date("2026-12-17T01:00:00Z"));
@@ -160,7 +141,7 @@ it("manual new-only search scans 30 groups without alarms or automatic retries",
       job_link: "https://mypage.r-agent.com/joboffers/" + platform_id,
       isNew: true,
     }));
-    cards.push({ platform_id: "5", isNew: true, salary: "651〜900万" });
+    cards.push({ platform_id: "5", job_link:"https://mypage.r-agent.com/joboffers/5", isNew: true, salary: "250〜280万" });
     cards.push({ platform_id: "4", isNew: false });
     vi.stubGlobal("chrome", {
       runtime: {
@@ -225,19 +206,19 @@ it("manual new-only search scans 30 groups without alarms or automatic retries",
     send("refresh-new");
     await vi.runAllTimersAsync();
     expect(cache.snapshot.full).toBe(false);
-    expect(tabs).toHaveLength(33);
-    expect(cache.snapshot.groups).toBe(30);
-    expect(cache.snapshot.salaryExcluded).toBe(1);
+    expect(tabs).toHaveLength(searches.length+4);
+    expect(cache.snapshot.groups).toBe(searches.length);
+    expect(cache.snapshot.salaryExcluded).toBe(0);
     expect(cache.snapshot.rows.map((r) => r.observed)).toEqual([
       "closed",
       "review",
-      "open",
+      "open","open",
     ]);
-    expect(details.at(-1)).toBe("3");
+    expect(details.at(-1)).toBe("5");
     vi.advanceTimersByTime(86400000);
     send("status");
     await vi.runAllTimersAsync();
-    expect(tabs).toHaveLength(33);
+    expect(tabs).toHaveLength(searches.length+4);
   } finally {
     vi.useRealTimers();
   }
@@ -388,7 +369,7 @@ it("full scans continue past old cards, deduplicate across all pages and retain 
                     card("1", tabId === 2),
                     card("2"),
                     ...(expanded.has(tabId)
-                      ? [card("3"), card("4", false, "651〜800万")]
+                      ? [card("3"), card("4", false, "250〜280万")]
                       : []),
                   ],
                 },
@@ -408,14 +389,14 @@ it("full scans continue past old cards, deduplicate across all pages and retain 
     const task = collect(() => {}, true);
     await vi.runAllTimersAsync();
     const data = await task;
-    expect(data.groups, data.errors[0]).toBe(30);
-    expect(expanded.size).toBe(30);
+    expect(data.groups, data.errors[0]).toBe(searches.length);
+    expect(expanded.size).toBe(searches.length);
     expect(data.errors).toEqual([]);
-    expect(details).toEqual(["1", "2", "3"]);
+    expect(details).toEqual(["1", "2", "3","4"]);
     expect(data.rows.filter((r) => r.isNew).map((r) => r.platform_id)).toEqual([
       "1",
     ]);
-    expect(data.salaryExcluded).toBe(1);
+    expect(data.salaryExcluded).toBe(0);
   } finally {
     vi.useRealTimers();
   }

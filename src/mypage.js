@@ -1,4 +1,4 @@
-import { excludesJapanese, salaryEligibility } from "./ragent";
+import { salaryEligibility } from "./ragent";
 export function offerId(link) {
   return /^https:\/\/mypage\.r-agent\.com\/joboffers\/(\d+)\/?(?:\?|$)/.exec(
     link,
@@ -16,6 +16,7 @@ export function card(link, lines) {
     role: lines[i - 1],
     salary: lines.slice(i + 1, k).join(""),
     location: lines[k + 1],
+    holidayDays: Number(lines[lines.indexOf("休日")+1]?.match(/^(\d{2,3})日$/)?.[1]) || undefined,
     description: "",
   };
 }
@@ -48,6 +49,7 @@ export function readPage(data, jobs) {
         job_link: j.job_link,
         platform_id: j.r_agent.platform_id,
         salary: j.r_agent.salary,
+        evidence: lines.filter(x => /土曜|日曜|土日|週休|年間休日|正社員|契約社員|派遣社員|休日出勤|休日勤務|^\d{2,3}日$/.test(x)).join("\n"),
         description: lines.slice(start, end < 0 ? undefined : end).join("\n"),
         observed: pre.includes("応募済み")
           ? "requested"
@@ -87,9 +89,6 @@ export function ready(j) {
   return (
     !!offerId(j.job_link) &&
     salaryEligibility(j.r_agent?.salary) === "pass" &&
-    !excludesJapanese(
-      j.role + "\n" + (j.r_agent?.description || j.notes || ""),
-    ) &&
     j.r_agent?.observed === "open" &&
     !j.is_archived &&
     ["to_review", "to_apply"].includes(j.status) &&
@@ -114,6 +113,7 @@ export function inJobView(job, view, todayIds) {
     job.events.some((event) => event.status === "applied");
   if (applied) return view === "requested";
   if (job.status === "abandoned") return view === "skipped";
+  if (view === "excluded") return job.analysis.eligibility === "exclude" || agent?.observed === "closed" || job.is_archived;
   if (view === "pending")
     return (
       !job.is_archived &&
