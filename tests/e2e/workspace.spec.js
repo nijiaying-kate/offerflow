@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import ExcelJS from "exceljs";
+
 
 const openPage = (page, name) =>
   page
@@ -27,12 +27,14 @@ test("complete personal workflow survives reload and exports a valid backup", as
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   await addJob(page);
   await page.getByLabel("Status for E2E Example").selectOption("applied");
   await expect(page.getByLabel("Status for E2E Example")).toHaveValue(
     "applied",
   );
   await page.reload();
+  await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   await expect(page.getByLabel("Status for E2E Example")).toHaveValue(
     "applied",
   );
@@ -42,7 +44,8 @@ test("complete personal workflow survives reload and exports a valid backup", as
   await page.getByLabel("Research story 正文").fill("Analyzed 120 fictional survey responses.");
   await expect(page.getByText("编辑中",{exact:true})).toHaveCount(0);
   let dialog;
-  await openPage(page, "Applications");
+  await openPage(page, "Application Overview");
+  await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   await page
     .getByRole("button", { name: "E2E Example Product Analyst" })
     .click();
@@ -52,9 +55,10 @@ test("complete personal workflow survives reload and exports a valid backup", as
   await expect(page.getByLabel("简历名称")).toHaveValue("E2E Example - Product Analyst");
   await page.getByLabel("简历正文").fill("Analyzed 120 fictional survey responses.");
   await expect(page.getByText("已保存",{exact:true})).toBeVisible();
-  await openPage(page, "Weekly review");
+  await openPage(page, "Activity & Review");
+  await page.getByRole("button",{name:"每周复盘"}).click();
   await page
-    .getByRole("button", { name: "Review this week", exact: true })
+    .getByRole("button", { name: "填写周报", exact: true })
     .first()
     .click();
   dialog = page.getByRole("dialog");
@@ -94,73 +98,19 @@ test("complete personal workflow survives reload and exports a valid backup", as
   });
   await page.getByRole("button", { name: "Replace & restore" }).click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
-  await openPage(page, "Applications");
+  await openPage(page, "Application Overview");
+  await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   await expect(page.getByLabel("Status for E2E Example")).toHaveValue(
     "applied",
   );
   expect(errors).toEqual([]);
 });
 
-test("CSV, Excel and pasted imports use preview, mapping, and duplicate warnings", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await openPage(page, "Import jobs");
-  await page.getByLabel("Upload job file").setInputFiles({
-    name: "fictional.csv",
-    mimeType: "text/csv",
-    buffer: Buffer.from(
-      "Company,Role,Location\nCSV Example,Researcher,Shanghai",
-    ),
-  });
-  await expect(
-    page.getByRole("cell", { name: "CSV Example", exact: true }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Import 1 opportunities" }).click();
-  await expect(
-    page.getByText("1 opportunities added", { exact: true }).first(),
-  ).toBeVisible();
-  const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("Jobs");
-  ws.addRow(["Company", "Role", "Deadline"]);
-  ws.addRow(["Excel Example", "Analyst", new Date("2099-12-01T00:00:00Z")]);
-  await page.getByLabel("Upload job file").setInputFiles({
-    name: "fictional.xlsx",
-    mimeType:
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    buffer: Buffer.from(await wb.xlsx.writeBuffer()),
-  });
-  await expect(
-    page.getByRole("cell", { name: "Excel Example", exact: true }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Import 1 opportunities" }).click();
-  await page.getByRole("tab", { name: "Paste table" }).click();
-  await page
-    .getByLabel("Job source content")
-    .fill(
-      "Employer\tPosition\tLocation\nCSV Example\tResearcher\tShanghai\nPaste Example\tDesigner\tBeijing",
-    );
-  await page.getByRole("button", { name: "Preview rows" }).click();
-  await page.getByLabel("Map Company", { exact: true }).selectOption("0");
-  await expect(
-    page.getByText("Possible duplicate", { exact: true }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Select recommended" }).click();
-  await expect(
-    page.getByLabel("Select row 1", { exact: true }),
-  ).not.toBeChecked();
-  await expect(page.getByLabel("Select row 2", { exact: true })).toBeChecked();
-  await page.getByRole("button", { name: "Import 1 opportunities" }).click();
-  await page.getByRole("button", { name: "Open tracker" }).click();
-  await expect(page.locator(".tracker-table tbody tr")).toHaveCount(3);
-  await page.reload();
-  await expect(page.locator(".tracker-table tbody tr")).toHaveCount(3);
-});
-
 test("search, archive, delete, and rejected backups preserve the remaining workspace", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   await addJob(page, "Fictional A");
   await addJob(page, "Fictional B");
   await page
@@ -192,7 +142,8 @@ test("search, archive, delete, and rejected backups preserve the remaining works
     buffer: Buffer.from('{"app":"OfferFlow","data":{"version":99}}'),
   });
   await expect(page.getByRole("alert")).toContainText("Invalid");
-  await openPage(page, "Applications");
+  await openPage(page, "Application Overview");
+  await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   await expect(page.locator(".tracker-table tbody tr")).toHaveCount(1);
 });
 
@@ -205,18 +156,19 @@ test("desktop and mobile layouts stay within viewport and are interactive", asyn
     .click();
   await page.getByRole("button", { name: "Load demo data" }).click();
   await expect(page.getByRole("status")).toContainText("Fictional demo loaded");
-  await openPage(page, "Applications");
+  await openPage(page, "Application Overview");
+  await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   await page.screenshot({
     path: testInfo.outputPath("desktop-applications.png"),
     fullPage: true,
   });
   await expect(page.locator(".tracker-table tbody tr")).toHaveCount(5);
   for (const name of [
-    "Overview",
+    "LinkedIn",
     "Personal materials",
     "Resume workspaces",
-    "Weekly review",
-    "Import jobs",
+    "Activity & Review",
+
   ]) {
     await openPage(page, name);
     await expect(page.locator("main h1:visible")).toBeVisible();
@@ -224,7 +176,8 @@ test("desktop and mobile layouts stay within viewport and are interactive", asyn
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await openPage(page, "Applications");
+  await openPage(page, "Application Overview");
+  await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

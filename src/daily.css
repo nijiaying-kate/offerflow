@@ -146,3 +146,45 @@
   border: 0;
   font-size: 14px;
 }
+.act-switch {
+  margin: 18px 0 10px;
+}
+.act-switch button[aria-pressed="true"],
+.activity .act-write {
+  background: #185848;
+  color: white;
+}
+.act-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+  background: #f2f7f5;
+  padding: 16px;
+  border-radius: 10px;
+  color: #49655c;
+  font-size: 13px;
+}
+.act-metrics strong {
+  display: block;
+  font-size: 24px;
+  color: #173c31;
+  margin-top: 5px;
+}
+.act-notes {
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+.act-notes p {
+  white-space: pre-wrap;
+  margin: 6px 0 16px;
+}
+.activity details {
+  border-top: 1px solid #d8e4df;
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.activity summary {
+  cursor: pointer;
+  margin-bottom: 12px;
+}

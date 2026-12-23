@@ -1,5 +1,18 @@
 # OfferFlow version history
 
+## 2.2.0 — Application channels and weekly reviews
+
+The same opportunity can appear on a recruiting platform, a company portal and a calendar. This release connects those views through a single job record.
+
+- Compare channels by region in Application Overview. Track employer deadlines and edit progress inline.
+- Build a LinkedIn queue from links, tables or CSV. The optional Chrome extension 1.5.1 reads search cards and job descriptions on request. Repeated listing IDs preserve application history.
+- Review daily activity and weekly outcomes together. Corrected dates and recorded recruiter requests feed the same weekly totals.
+- Retire the standalone Overview and Import jobs pages. Existing jobs remain accessible through the full tracker. Legacy import history stays in backups.
+
+### Upgrading from 2.1
+
+Export a backup, then use the same browser profile and local origin. Reload the unpacked extension and the app to enable LinkedIn access. Browser tests use fictional listings. Live capture depends on the signed-in site layout.
+
 ## 2.1.0 — Live resume editing and daily activity
 
 In 1.0 the focus was remembering the next step for each application. Version 2.0 added a way to screen incoming listings. Version 2.1 focuses on the work between those steps, when an applicant turns a promising lead into a tailored document and records what they sent.

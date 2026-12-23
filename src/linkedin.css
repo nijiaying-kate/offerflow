@@ -1,0 +1,120 @@
+.li-work {
+  padding: 4px 0;
+  font-size: 14px;
+}
+.li-bar,
+.li-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.li-work button,
+.li-work input,
+.li-work select,
+.li-work textarea {
+  border: 1px solid #dce3ec;
+  background: white;
+  border-radius: 6px;
+  padding: 8px;
+  color: #263853;
+}
+.li-work button:hover,
+.li-work tbody tr:hover {
+  background: #f2f7fb;
+}
+.li-work button.li-main,
+.li-tabs button[aria-pressed="true"] {
+  background: #275fa7;
+  color: white;
+  border-color: #275fa7;
+}
+.li-work button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.li-panel {
+  padding: 16px 20px;
+  border: 1px solid #dce3ec;
+  background: #fff;
+  border-radius: 10px;
+  color: #506078;
+  line-height: 1.7;
+}
+.li-tabs {
+  justify-content: flex-start;
+  margin: 18px 0;
+  gap: 6px;
+}
+.li-tabs button {
+  margin: 0;
+  padding: 9px 14px;
+}
+.li-tabs b {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.li-work table {
+  min-width: 940px;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.li-work th {
+  background: #eef3f9;
+  color: #54647a;
+}
+.li-work th:first-child {
+  width: 38px;
+}
+.li-work th:nth-child(2) {
+  width: 24%;
+}
+.li-work th:last-child {
+  width: 174px;
+}
+.li-work td input:not([type="checkbox"]),
+.li-work td select {
+  margin: 0;
+  display: block;
+  width: 100%;
+  font-size: 13px;
+  background: transparent;
+  border-color: transparent;
+  height: 32px;
+  padding: 4px;
+}
+.li-work td input:hover,
+.li-work td select:hover {
+  border-color: #adc2db;
+}
+.li-work input[aria-label="公司"] {
+  font-weight: 650;
+}
+.li-work input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #275fa7;
+}
+.li-work small {
+  color: #96500d;
+  padding-left: 4px;
+}
+.li-work td a {
+  color: #235da6;
+  font-weight: 600;
+  margin-right: 5px;
+}
+.li-work td button {
+  padding: 5px 7px;
+  margin: 2px;
+}
+.li-work .ragent-bottom {
+  justify-content: flex-start;
+  position: sticky;
+  bottom: 0;
+}
+.li-description{border:0;border-radius:12px;color:#253047;width:min(760px,92vw);max-height:80vh;padding:0}
+.li-description::backdrop{background:#12294466}
+.li-description .li-bar{position:sticky;top:0;background:white;padding:12px 24px;border-bottom:1px solid #dce3ec}
+.li-description article{padding:24px;white-space:pre-wrap;line-height:1.65;overflow-wrap:anywhere}

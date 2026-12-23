@@ -1,22 +1,22 @@
 # OfferFlow
 
-A local-first job application tracker with live A4 resume previews, English and Japanese templates, and a daily activity log.
+A local-first job application tracker with live A4 resume previews, English and Japanese templates, and a shared view of applications across recruiting channels.
 
-**[v2.1.0](https://github.com/nijiaying-kate/offerflow/tree/v2.1.0)** · [Release notes](CHANGELOG.md) · [2.0](https://github.com/nijiaying-kate/offerflow/tree/v2.0.0) · [1.0](https://github.com/nijiaying-kate/offerflow/tree/v1.0.0)
+**[v2.2.0](https://github.com/nijiaying-kate/offerflow/tree/v2.2.0)** · [Release notes](CHANGELOG.md) · [2.1](https://github.com/nijiaying-kate/offerflow/tree/v2.1.0) · [2.0](https://github.com/nijiaying-kate/offerflow/tree/v2.0.0) · [1.0](https://github.com/nijiaying-kate/offerflow/tree/v1.0.0)
 
 ## Why this release
 
-An application starts with a listing, but the work soon moves between a tracker, a resume file and a form. When a sentence changes, does the document still fit on one page? Which version went to each company? What did a day of preparation produce?
-
-OfferFlow 2.1 brings those decisions into the same workspace. Edit a reusable paragraph once, create a role-specific draft, check its layout as you type, then save a read-only copy of the text you submitted. The daily view shows when each application was recorded and where it stands today.
+A job found on LinkedIn may lead to an application on a company website. Tracking those steps in separate lists makes it easy to count the same application twice. OfferFlow 2.2 keeps the original listing, the application route and the resume together on one record.
 
 | Task | Where to start |
 | --- | --- |
+| Collect listings | Paste links into **LinkedIn** or use the optional Chrome extension to read the current results page. |
+| Track applications | Open **Application Overview** to compare channels and update company applications. |
 | Reuse a project description | Edit it inline in **Personal materials** and copy the paragraph. |
 | Write a resume | In **Resume workspaces**, choose English Resume, 履歴書 or 職務経歴書. Replace every example, including sample dates and contact details. |
 | Tailor a document | Create a role-specific copy, link the opening and save a snapshot when you apply. |
 | Submit through a form | Copy one section or the full text. For attachments, download a DOCX or use **PDF → Save as PDF** in the print dialog. |
-| Review the week | In **Daily activity**, pick a day to see the roles, their current status and recorded usage. |
+| Review the week | In **Activity & Review**, pick a day to see the roles, their current status and recorded usage. |
 
 ## How activity is counted
 
@@ -37,37 +37,20 @@ Open [OfferFlow](http://127.0.0.1:5173). Keep the terminal running while using t
 
 The server binds only to `127.0.0.1` and uses a fixed port. If port 5173 is occupied, stop the conflicting service or explicitly select a different port. Browser storage belongs to the exact origin, so changing the hostname, port, or browser creates a separate workspace. Export a backup before moving between origins.
 
-## Available Workflows
+## From a search to a weekly review
 
-- **Applications:** Add, edit, search, filter, sort, archive, and delete opportunities. Update status and priority directly in the table.
-- **Import jobs:** Import CSV, TSV, or Excel `.xlsx`; paste copied tables or simple labeled text. Review mappings, dates, screening results, and possible duplicates before confirmation. Confirmed jobs start at `To Apply`.
-- **Personal materials:** Edit reusable experiences directly on the page, with autosave and one-click copying.
-- **Resume workspaces:** Preview an A4 document beside the editor, manage job-specific copies, and export the current text.
-- **Weekly review:** Capture priorities, reflections, and editable counts based on recorded application status transitions.
-- **Overview:** Create and edit opportunities directly in spreadsheet-style cells. A blank top row is always available; save or cancel each row without opening a dialog. Review the current pipeline below the table.
-- **Settings & data:** Export a complete JSON backup, restore a validated backup, export jobs as CSV, and optionally load fictional demo data into an empty workspace.
+1. Collect opportunities in **R-Agent** or **LinkedIn**. For LinkedIn, choose a region and paste one job URL per line. For CSV or tab-separated data, use the column order below. Only the first column is required.
+2. Check duplicates before applying. LinkedIn listing IDs identify repeat links across searches. Similar company and role names trigger a warning for review.
+3. Use **Personal materials** and **Resume workspaces** to tailor a copy of a template. Opening a job link leaves its status unchanged. Mark it applied after submission.
+4. Check **Application Overview** for channel totals, direct applications and deadlines. Open **全部岗位** for the full tracker. A LinkedIn listing that leads to an employer portal counts once in the overall total. Manually entered channel totals cannot be deduplicated across channels.
+5. Pick a week in **Activity & Review**. Switch between daily details and the weekly review to compare applications, responses and interviews, then record priorities for the next week.
 
-## Imports
-
-Required fields are company and role. English and common Chinese column names are recognized, and mappings can be adjusted manually. Download a CSV template from Import Jobs.
-
-Paste table rows separated by tabs, or use simple labeled text:
-
-```text
-Company: Example Studio
-Role: Product Analyst
-Location: Shanghai
-Link: https://example.com/careers
-
-Company: Sample Works
-Role: Research Associate
+```csv
+url,company,role,location,method,external,deadline
+https://www.linkedin.com/jobs/view/123456789/,Example Studio,Analyst,Tokyo,Easy Apply,,
 ```
 
-Use blank lines between labeled job blocks. Unrecognized text is retained in notes. This is a structured parser, not AI extraction from arbitrary prose.
-
-Dates accept `YYYY-MM-DD`, `YYYY/MM/DD`, and equivalent year-first formats. Ambiguous dates and invalid links block the affected row until the source is corrected or the field is explicitly unmapped. Imports are limited to 10 MB, 10,000 data rows, and 100 columns. Save legacy `.xls` files as `.xlsx` or CSV first. Excel formulas are not evaluated; only cached results are read.
-
-Screening is advisory and uses comma-separated keywords. Company type and eligibility are keyword checks against imported content, not independent verification. Duplicate warnings compare normalized job links or company-and-role pairs, including within one import batch. Selected duplicates require confirmation.
+Use YYYY-MM-DD for deadlines. The LinkedIn page also accepts External Apply and a company application URL. **Settings & data** provides JSON backup and restore, CSV export and optional demo data.
 
 ## Technology
 
@@ -75,7 +58,6 @@ Screening is advisory and uses comma-separated keywords. Company type and eligib
 - IndexedDB through Dexie for browser-local persistence
 - Zod for data and backup validation
 - Papa Parse for CSV and TSV
-- ExcelJS, loaded on demand, for `.xlsx`
 - Lucide for icons
 - Vitest and Playwright for verification
 
@@ -101,7 +83,7 @@ Browser tests use an isolated Chrome profile and a separate local server on port
 
 - The editor formats plain text using section headings and spacing. Keep the template title and use four spaces before a date range. Word pagination can vary with fonts. Check the print preview before sharing.
 - Weekly metrics reflect events recorded in OfferFlow, not externally verified application dates. Counts can be corrected manually.
-- Import previews are temporary; confirmed batch metadata and jobs persist locally.
+- Website layouts can change. Check captured descriptions and fill missing fields in the job editor.
 - Backup and restore are manual. There is no cross-device synchronization.
 
 ## Documentation
@@ -121,6 +103,8 @@ Only code, documentation, project structure, and fictional or anonymized demo da
 ### Chrome extension (local development)
 Run `npm run dev -- --port 5174` and load the unpacked `extension/` directory in Chrome developer mode. Open http://127.0.0.1:5174/ in the same profile. This port has separate browser storage. Reload the extension and page after updates.
 
-The optional extension (v1.4.8) runs only on request and uses illustrative search terms. Review them in `extension/search.js` before use. Searches can change site history. Saving a favorite signals interest to the external service. Confirming an application can send the resume associated with the signed-in account. Check the external site before retrying an interrupted action.
+For LinkedIn, open a signed-in job search in the same Chrome profile, select the matching region in OfferFlow and click **抓取当前搜索页**. The extension reads the most recently viewed search page and opens a background tab to retrieve descriptions. Keep the workspace open until the scan finishes. Repeat for subsequent pages. This workflow never submits a LinkedIn application.
+
+The optional extension (v1.5.1) runs only on request and uses illustrative search terms. Review them in `extension/search.js` before use. Searches can change site history. Saving a favorite signals interest to the external service. Confirming an application can send the resume associated with the signed-in account. Check the external site before retrying an interrupted action.
 
 The public ranking uses keyword overlap and listing completeness. It cannot determine eligibility or predict hiring outcomes. To set your own criteria during development, copy `config/candidate_profile.example.json` to the ignored `config/candidate_profile.json` and edit the local copy. Keep individual searches, private rules, shortlist files and exports out of version control.

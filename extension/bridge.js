@@ -80,3 +80,24 @@ if (location.origin === "http://127.0.0.1:5174") {
   },true);
   document.documentElement.dataset.offerflowInterest = "3";
 }
+
+if(location.origin==="http://127.0.0.1:5174"&&window===window.top){
+ document.documentElement.dataset.offerflowLinkedin='1'
+ let current
+ const emit=detail=>window.dispatchEvent(new CustomEvent('offerflow-li-result',{detail}))
+ window.addEventListener('offerflow-li-stop',()=>{current?.disconnect();current=null})
+ window.addEventListener('offerflow-li-start',e=>{
+ if(!navigator.userActivation.isActive||current)return
+ try{
+ const port=chrome.runtime.connect({name:'linkedin-search'})
+ current=port
+ port.onDisconnect.addListener(()=>{if(current===port){current=null;emit({done:true,error:'插件断开，请重新加载插件并刷新页面'})}})
+ port.onMessage.addListener(data=>{
+ if(current!==port)return
+ if(data.done){current=null;port.disconnect()}
+ emit(data)
+ })
+ port.postMessage({known:e.detail})
+ }catch{current=null;emit({done:true,error:'请刷新插件和页面'})}
+ })
+}

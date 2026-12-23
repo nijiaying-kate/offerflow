@@ -1,9 +1,11 @@
+import LinkedIn from "./LinkedIn";
+import Applications from "./Applications";
 import DailyActivity from "./DailyActivity";
 import {monitor} from "./daily";
 import {readUsage,recordUsage} from "./storage";
 import ResumeStudio from "./ResumeStudio";
 import InlineMaterials from "./InlineMaterials";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { liveQuery } from "dexie";
 import {
   ArrowUpRight,
@@ -14,11 +16,8 @@ import {
   Search,
   SlidersHorizontal,
   Table2,
-  LayoutDashboard,
-  FileInput,
   BookOpen,
   Files,
-  CalendarDays,
   Settings2,
   HardDrive,
   PanelLeftClose,
@@ -53,13 +52,10 @@ import {
   newJob,
   newMaterial,
   newResume,
-  newReview,
   upsert,
   removeEntry,
   download,
   today,
-  monday,
-  weeklyCounts,
   parseBackup,
   blankState,
 } from "./model";
@@ -77,20 +73,16 @@ import {
   Confirm,
 } from "./components";
 import Editor from "./editors";
-import ImportJobs from "./ImportJobs";
-import OverviewTable from "./OverviewTable";
 import { version } from "../package.json";
 import RAgent from "./RecruitAgent";
 
 const NAV = [
   ["r_agent", "R-Agent", Search],
-  ["tracker", "Applications", Table2],
-  ["dashboard", "Overview", LayoutDashboard],
-  ["daily", "Daily activity", Clock3],
-  ["import", "Import jobs", FileInput],
+  ["linkedin","LinkedIn",BriefcaseBusiness],
+  ["applications", "Application Overview", Table2],
+  ["daily", "Activity & Review", Clock3],
   ["materials", "Personal materials", BookOpen],
   ["resumes", "Resume workspaces", Files],
-  ["reviews", "Weekly review", CalendarDays],
 ];
 const CLOSED = ["offer", "rejected", "abandoned"];
 const meaningfulError = (e) =>
@@ -124,7 +116,7 @@ export default function App() {
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [resumeId,setResumeId]=useState("");
-  const [page, setPage] = useState(window.location.hash === "#r-agent" ? "r_agent" : "tracker");
+  const [page, setPage] = useState(window.location.hash === "#linkedin" ? "linkedin" : window.location.hash === "#r-agent" ? "r_agent" : "applications");
   const [sidebar, setSidebar] = useState(false);
   const [editor, setEditor] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
@@ -149,9 +141,6 @@ export default function App() {
     }))
   },[ready])
   const [writing, setWriting] = useState(0);
-  const [importKey, setImportKey] = useState(0);
-  const overviewTable = useRef(null);
-  const [overviewOpened, setOverviewOpened] = useState(false);
   useEffect(() => {
     const subscription = liveQuery(readState).subscribe({
       next: (value) => {
@@ -189,7 +178,6 @@ export default function App() {
     }
   };
   const navigate = (next) => {
-    if (next === "dashboard") setOverviewOpened(true);
     setPage(next);
     setSidebar(false);
     setQuery("");
@@ -284,18 +272,6 @@ export default function App() {
       action: () => filterTracker("", true),
     },
   ];
-  const addCurrent = () => {
-    if (page === "reviews") {
-      const existing = state.reviews.find(
-        (r) => r.week_start_date === monday(),
-      );
-      open("reviews", existing || newReview(state.jobs));
-    } else if (page === "dashboard") {
-      const cell = overviewTable.current?.querySelector("[data-new-company]");
-      cell?.focus();
-      cell?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    } else open("jobs", newJob());
-  };
   const allRows = state.jobs
     .filter(
       (j) =>
@@ -334,7 +310,6 @@ export default function App() {
         action: "Replace & restore",
         onConfirm: async () => {
           await mutate(() => restored,{replaceUsage:restored.daily_usage || {}});
-          setImportKey((key) => key + 1);
           notify("Backup restored");
         },
       });
@@ -362,7 +337,7 @@ export default function App() {
           className="brand"
           onClick={(e) => {
             e.preventDefault();
-            navigate("tracker");
+            navigate("applications");
           }}
         >
           <span className="brand-mark">
@@ -384,9 +359,6 @@ export default function App() {
             >
               <Icon size={18} strokeWidth={1.7} />
               <span>{name}</span>
-              {key === "tracker" && (
-                <span className="nav-count">{active.length}</span>
-              )}
             </button>
           ))}
         </nav>
@@ -421,7 +393,7 @@ export default function App() {
             <span className="muted">Workspace</span>
             <ChevronRight size={14} />
             <span>
-              {NAV.find((n) => n[0] === page)?.[1] || "Settings & data"}
+              {NAV.find((n) => n[0] === page)?.[1] || (page==="tracker"?"全部岗位":"Settings & data")}
             </span>
           </div>
           <div className="topbar-right">
@@ -438,25 +410,22 @@ export default function App() {
           </div>
         </header>
         <main>
-          {page==="daily" && <DailyActivity jobs={state.jobs} open={open}/>}
-          {["tracker", "dashboard"].includes(page) && (
+          {page==="linkedin" && <LinkedIn goResume={id=>{setResumeId(id);navigate("resumes")}} state={state} mutate={mutate} notify={notify} open={open} />}
+          {page==="applications" && <Applications state={state} mutate={mutate} notify={notify} goJobs={()=>filterTracker()} goLinked={()=>navigate("linkedin")} goAgent={()=>navigate("r_agent")} goResume={id=>{setResumeId(id);navigate("resumes")}}/>}
+          {page==="tracker"&&<Button onClick={()=>navigate("applications")}>← Application Overview</Button>}
+          {page==="daily" && <DailyActivity jobs={state.jobs} reviews={state.reviews} open={open} deleteItem={deleteItem} navigate={navigate}/>}
+          {page==="tracker" && (
             <>
               <div className="page-heading">
                 <div>
                   <div className="eyebrow">YOUR NEXT CHAPTER</div>
                   <h1>
-                    {page === "tracker" ? "Applications" : "Your overview"}
+                    全部岗位
                   </h1>
                 </div>
                 <div className="inline-actions">
-                  <Button
-                    icon={ArrowUpFromLine}
-                    onClick={() => navigate("import")}
-                  >
-                    Import jobs
-                  </Button>
-                  <Button icon={Plus} variant="primary" onClick={addCurrent}>
-                    {page === "dashboard" ? "Add row" : "Add opportunity"}
+                  <Button icon={Plus} variant="primary" onClick={()=>open("jobs",newJob())}>
+                    Add opportunity
                   </Button>
                 </div>
               </div>
@@ -819,12 +788,6 @@ export default function App() {
                         >
                           Add opportunity
                         </Button>
-                        <Button
-                          icon={ArrowUpFromLine}
-                          onClick={() => navigate("import")}
-                        >
-                          Import jobs
-                        </Button>
                       </div>
                     }
                   />
@@ -843,66 +806,9 @@ export default function App() {
               </div>
             </>
           )}
-          {overviewOpened && (
-            <div hidden={page !== "dashboard"} ref={overviewTable}>
-              <OverviewTable
-                key={importKey}
-                jobs={active}
-                mutate={mutate}
-                notify={notify}
-              />
-              <section className="overview-pipeline">
-                <div className="section-heading">
-                  <h2>Pipeline</h2>
-                  <span className="muted">{active.length} total</span>
-                </div>
-                <div className="pipeline">
-                  {STATUSES.map((s) => {
-                    const count = active.filter((j) => j.status === s).length;
-                    return (
-                      <button key={s} onClick={() => filterTracker(s)}>
-                        <span>
-                          <StatusBadge status={s} />
-                          <strong>{count}</strong>
-                        </span>
-                        <div className="bar-track">
-                          <i
-                            className={`status-${s}`}
-                            style={{
-                              width: `${active.length ? (count / active.length) * 100 : 0}%`,
-                            }}
-                          />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            </div>
-          )}
-          <div hidden={page !== "import"}>
-            <ImportJobs
-              key={importKey}
-              state={state}
-              mutate={mutate}
-              notify={notify}
-              openTracker={() => filterTracker("to_apply")}
-            />
-          </div>
           {page === "r_agent" && <RAgent state={state} mutate={mutate} notify={notify} />}
           {page==="materials" && <InlineMaterials items={state.materials} mutate={mutate} deleteItem={deleteItem} notify={notify}/>}
           {page==="resumes" && <ResumeStudio state={state} mutate={mutate} notify={notify} deleteItem={deleteItem} selected={resumeId} select={setResumeId}/>}
-          {page==="reviews" && (
-            <CollectionPage
-              page={page}
-              state={state}
-              query={query}
-              setQuery={setQuery}
-              addCurrent={addCurrent}
-              open={open}
-              deleteItem={deleteItem}
-            />
-          )}
           {page === "settings" && (
             <>
               <div className="page-heading">
@@ -1032,7 +938,7 @@ export default function App() {
                           state.materials.length ||
                           state.resumes.length ||
                           state.reviews.length ||
-                          state.imports.length
+                          state.imports.length || state.platforms?.length
                         )
                       }
                       onClick={() =>
@@ -1042,7 +948,7 @@ export default function App() {
                             s.materials.length ||
                             s.resumes.length ||
                             s.reviews.length ||
-                            s.imports.length
+                            s.imports.length || s.platforms?.length
                           )
                             throw new Error(
                               "The workspace is no longer empty.",
@@ -1072,7 +978,6 @@ export default function App() {
                           action: "Delete all local data",
                           onConfirm: async () => {
                             await mutate(() => blankState(),{replaceUsage:{}});
-                            setImportKey((key) => key + 1);
                             notify("Local workspace cleared");
                           },
                         })
@@ -1132,126 +1037,5 @@ export default function App() {
         </div>
       )}
     </div>
-  );
-}
-
-function CollectionPage({
-  page,
-  state,
-  query,
-  setQuery,
-  addCurrent,
-  open,
-  deleteItem,
-}) {
-  const info=["Weekly review","REFLECT & RESET","Review this week",CalendarDays];
- const rows=state.reviews.filter(item=>JSON.stringify(item).toLowerCase().includes(query.toLowerCase())).sort((a,b)=>b.week_start_date.localeCompare(a.week_start_date));
-  const counts = weeklyCounts(state.jobs, monday());
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <div className="eyebrow">{info[1]}</div>
-          <h1>{info[0]}</h1>
-
-        </div>
-        <Button icon={Plus} variant="primary" onClick={addCurrent}>
-          {info[2]}
-        </Button>
-      </div>
-      {page === "reviews" && (
-        <div className="review-summary">
-          <div>
-            <span className="eyebrow">THIS WEEK</span>
-            <h2>{formatDate(monday())}</h2>
-          </div>
-          {[
-            ["jobs_discovered", "Discovered"],
-            ["jobs_applied", "Applied"],
-            ["interviews_received", "Interviews"],
-            ["offers_received", "Offers"],
-          ].map(([key, name]) => (
-            <div key={key}>
-              <strong>{counts[key]}</strong>
-              <span>{name}</span>
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="toolbar collection-toolbar">
-        <SearchBox
-          value={query}
-          onChange={setQuery}
-          placeholder="Search reviews..."
-        />
-        <span className="muted results-count">{rows.length} records</span>
-      </div>
-      {!rows.length ? (
-        <Empty
-          icon={info[3]}
-          title={query?"No matching records":"Make room for a little reflection"}
-          action={
-            <Button icon={Plus} onClick={addCurrent}>
-              {info[2]}
-            </Button>
-          }
-        />
-      ) : (
-        <div className={page === "reviews" ? "review-list" : "collection-grid"}>
-          {rows.map((item) => (
-            <article
-              className={`record-card ${page === "reviews" ? "review-record" : ""}`}
-              key={item.id}
-            >
-              <div className="record-top">
-                <span className="record-type">Week of {formatDate(item.week_start_date)}</span>
-                <div className="row-actions">
-                  <IconButton
-                    title={`Edit ${item.title || item.name || item.week_start_date}`}
-                    icon={Pencil}
-                    onClick={() => open(page, item)}
-                  />
-                  <IconButton
-                    title={`Delete ${item.title || item.name || item.week_start_date}`}
-                    icon={Trash2}
-                    onClick={() =>
-                      deleteItem(page,item,"review")}
-                  />
-                </div>
-              </div>
-              <button className="record-main" onClick={() => open(page, item)}>
-                <h2>
-                  {item.title ||
-                    item.name ||
-                    `${item.jobs_applied} applications. ${item.interviews_received} interviews.`}
-                </h2>
-                {page === "reviews" && (
-                  <div className="review-columns">
-                    <div>
-                      <span className="eyebrow">NEXT WEEK</span>
-                      <p>
-                        {item.next_week_priorities || "No priorities recorded."}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="eyebrow">REFLECTION</span>
-                      <p>
-                        {item.freeform_reflection ||
-                          item.main_blockers ||
-                          "No reflection recorded."}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </button>
-              <div className="record-footer">
-                <span>Updated {formatDate(item.updated_at)}</span>
-                <ArrowUpRight size={15} />
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-    </>
   );
 }

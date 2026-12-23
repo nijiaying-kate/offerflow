@@ -1,3 +1,4 @@
+import {connectLinkedIn} from "./linkedin.js";
 import { salaryEligibility } from "./salary.js";
 import { searches, searchUrl, newest, selectBatch } from "./search.js";
 import { scan } from "./scan.js";
@@ -338,6 +339,7 @@ export async function applyOne(row, connected) {
     if (close) await chrome.tabs.remove(tab.id).catch(() => {});
   }
 }
+chrome.runtime.onConnect.addListener(connectLinkedIn);
 chrome.runtime.onConnect.addListener((port) => {
   if (
     port.name !== "manual-apply-v2" ||

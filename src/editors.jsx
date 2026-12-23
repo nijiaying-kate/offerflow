@@ -117,6 +117,7 @@ export default function Editor({
                   MATERIAL_STATUSES,
                 )}
                 {input("next_action", "Next action", { wide: true })}
+                {(value.linkedin_country||value.source==="LinkedIn")&&area("linkedin_jd","LinkedIn JD",9)}
                 {area("notes", "Notes")}
                 {exists && (
                   <div className="wide linked-section">

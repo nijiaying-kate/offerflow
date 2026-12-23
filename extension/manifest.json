@@ -1,7 +1,7 @@
 {
- "manifest_version":3,"name":"OfferFlow · R-Agent","version":"1.4.8",
+ "manifest_version":3,"name":"OfferFlow · R-Agent + LinkedIn","version":"1.5.1",
  "permissions":["scripting","alarms","storage","unlimitedStorage"],
- "host_permissions":["https://mypage.r-agent.com/*"],
+ "host_permissions":["https://mypage.r-agent.com/*","https://www.linkedin.com/*"],
  "background":{"service_worker":"worker.js","type":"module"},
  "content_scripts":[{"matches":["http://127.0.0.1/*"],"js":["bridge.js"]}]
 }

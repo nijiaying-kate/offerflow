@@ -96,6 +96,11 @@ const jobSchema = z.object({
   priority: z.enum(PRIORITIES),
   role_category: text,
   location: text,
+  linkedin_jd:text.optional(),
+  linkedin_country:z.enum(["JP","CN"]).optional(),
+  external_url:url.optional(),easy_apply:z.boolean().optional(),
+  direct_country:z.enum(["JP","CN"]).optional(),
+  registering:z.boolean().optional(),
   applied_date: date.optional(),
   requested_at: z.string().datetime().optional(),
   open_date: date,
@@ -182,6 +187,11 @@ export const rulesSchema = z.object({
 });
 export const stateSchema = z.object({
   version: z.literal(1),
+  platforms:z.array(z.object({
+    id:z.string().min(1),country:z.enum(["JP","CN"]),name:z.string().trim().min(1),url,phase:text,
+    companies:count.nullable().optional(),roles:count.nullable().optional(),interviews:count.nullable().optional(),offers:count.nullable().optional(),
+    last:date,deadline:date,archived:z.boolean().optional(),order:count.optional()
+  })).optional(),
   jobs: z.array(jobSchema),
   materials: z.array(materialSchema),
   resumes: z.array(resumeSchema),
@@ -265,7 +275,7 @@ export const newResume = (job = {}) => ({
   target_role: job.role || "",
   job_id: job.id || "",
   job_link: job.job_link || "",
-  job_description: "",
+  job_description: job.linkedin_jd || "",
   job_description_keywords: "",
   matched_material_ids: [],
   resume_draft: "",
@@ -273,6 +283,11 @@ export const newResume = (job = {}) => ({
   revision_notes: "",
   is_final_version: false,
 });
+export function applicationDay(job) {
+  if (job.applied_date) return job.applied_date;
+  const first = [job.requested_at,...job.events.filter(e=>e.status==="applied").map(e=>e.at)].filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b))[0];
+  return first ? dateKey(new Date(first)) : "";
+}
 export function weeklyCounts(jobs, week) {
   const inside = (value) => {
     const d = dayDistance(dateKey(new Date(value)), week);
@@ -286,7 +301,10 @@ export function weeklyCounts(jobs, week) {
     jobs_discovered: jobs.filter((j) => inside(j.created_at)).length,
     jobs_imported: jobs.filter((j) => j.import_batch_id && inside(j.created_at))
       .length,
-    jobs_applied: transitioned(["applied"]),
+    jobs_applied: jobs.filter(j=>{
+      const day=applicationDay(j)
+      return day && dayDistance(day,week)>=0 && dayDistance(day,week)<7
+    }).length,
     interviews_received: transitioned(["interviewing"]),
     responses_received: transitioned([
       "assessment",
@@ -298,10 +316,10 @@ export function weeklyCounts(jobs, week) {
     offers_received: transitioned(["offer"]),
   };
 }
-export const newReview = (jobs) => ({
+export const newReview = (jobs,week=monday()) => ({
   ...meta(),
-  week_start_date: monday(),
-  ...weeklyCounts(jobs, monday()),
+  week_start_date: week,
+  ...weeklyCounts(jobs, week),
   top_active_opportunities: "",
   main_blockers: "",
   resume_or_strategy_changes: "",
@@ -314,6 +332,7 @@ export function upsert(state, collection, entry) {
   const next = { ...entry, updated_at: new Date().toISOString() };
   if(collection==="jobs" && !previous && next.status==="applied" && !next.events.some(e=>e.status==="applied"))
     next.events=[...next.events,{status:"applied",at:next.updated_at}];
+  if(collection==="jobs"&&next.status!=="to_apply"&&next.registering)next.registering=false;
   if (collection === "jobs" && previous)
     next.events =
       previous.status === next.status
