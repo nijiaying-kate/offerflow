@@ -16,6 +16,13 @@ export const platforms = [
     phase: "待启动",
   },
   {
+    id: "mynavi-jp",
+    country: "JP",
+    name: "Mynavi",
+    url: "https://job.mynavi.jp/",
+    phase: "待启动",
+  },
+  {
     id: "linkedin-cn",
     country: "CN",
     name: "LinkedIn",

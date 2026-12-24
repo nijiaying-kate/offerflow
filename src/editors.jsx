@@ -1,3 +1,4 @@
+import {isMynavi} from "./mynavi";
 import { useState } from "react";
 import { Save, Plus } from "lucide-react";
 import { Button, Field, Select, Modal } from "./components";
@@ -117,6 +118,7 @@ export default function Editor({
                   MATERIAL_STATUSES,
                 )}
                 {input("next_action", "Next action", { wide: true })}
+                {isMynavi(value)&&area("linkedin_jd","Mynavi JD",9)}
                 {(value.linkedin_country||value.source==="LinkedIn")&&area("linkedin_jd","LinkedIn JD",9)}
                 {area("notes", "Notes")}
                 {exists && (

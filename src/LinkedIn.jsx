@@ -1,3 +1,4 @@
+import { services, isMynavi } from "./mynavi";
 import LinkedInCapture from "./LinkedInCapture";
 import { useState, useMemo } from "react";
 import { Cell } from "./Applications";
@@ -34,7 +35,14 @@ const tabs = {
 function options(values) {
   return values.map((v) => <option key={v}>{v}</option>);
 }
-export default function LinkedIn({ state, mutate, notify, open, goResume }) {
+export default function LinkedIn({
+  state,
+  mutate,
+  notify,
+  open,
+  mynavi = false,
+}) {
+  const belongs = mynavi ? isMynavi : isLinked;
   const [description, showDescription] = useState(null);
   const [tab, setTab] = useState("待投递"),
     [q, setQuery] = useState(""),
@@ -49,9 +57,9 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
   const preview = useMemo(
     () =>
       raw.trim()
-        ? prepare(raw, state.jobs, country)
+        ? prepare(raw, state.jobs, country, mynavi)
         : { rows: [], duplicates: [], errors: [] },
-    [raw, state.jobs, country],
+    [raw, state.jobs, country, mynavi],
   );
   const companies = useMemo(() => {
     const map = new Map();
@@ -63,10 +71,10 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
     }
     return map;
   }, [state.jobs]);
-  const jobs = state.jobs.filter(isLinked).reverse();
+  const jobs = state.jobs.filter(belongs).reverse();
   const filtered = jobs.filter(
     (j) =>
-      (!region || market(j) === region) &&
+      (!region || (mynavi ? j.source : market(j)) === region) &&
       (!mode || method(j) === mode) &&
       norm([j.company, j.role, j.location, j.job_link].join(" ")).includes(
         norm(q),
@@ -96,7 +104,7 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
   async function add() {
     let n = 0;
     await mutate((s) => {
-      const { rows } = prepare(raw, s.jobs, country);
+      const { rows } = prepare(raw, s.jobs, country, mynavi);
       n = rows.length;
       return { ...s, jobs: [...s.jobs, ...rows.reverse()] };
     });
@@ -110,7 +118,7 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
     reset();
   }
   const update = (ids, changes) =>
-    mutate((s) => patchJobs(s, new Set(ids), changes));
+    mutate((s) => patchJobs(s, new Set(ids), changes, belongs));
   const batch = (ids, changes) =>
     run(async () => {
       await update(ids, changes);
@@ -119,24 +127,34 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
   return (
     <section className="ragent li-work">
       <div className="li-bar">
-        <h1>LinkedIn</h1>
+        <h1>{mynavi ? "Mynavi" : "LinkedIn"}</h1>
         <button className="li-main" onClick={() => setAdding(!adding)}>
           {adding ? "收起" : "+ 批量导入"}
         </button>
       </div>
-      <LinkedInCapture
-        jobs={state.jobs}
-        mutate={mutate}
-        country={country}
-        setCountry={setCountry}
-        onImport={() => {
-          setTab("待投递");
-          setRegion("");
-          setMode("");
-          setQuery("");
-          reset();
-        }}
-      />
+      {mynavi ? (
+        <div className="li-bar">
+          {Object.entries(services).map(([name, url]) => (
+            <a key={name} target="_blank" rel="noreferrer" href={url}>
+              {name} ↗
+            </a>
+          ))}
+        </div>
+      ) : (
+        <LinkedInCapture
+          jobs={state.jobs}
+          mutate={mutate}
+          country={country}
+          setCountry={setCountry}
+          onImport={() => {
+            setTab("待投递");
+            setRegion("");
+            setMode("");
+            setQuery("");
+            reset();
+          }}
+        />
+      )}
       {description && (
         <dialog
           className="li-description"
@@ -158,17 +176,21 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
         <div className="li-panel">
           <div className="li-bar">
             <b>粘贴岗位链接，每行一个</b>
-            <select
-              aria-label="导入地区"
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-            >
-              {Object.entries(markets).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
+            {mynavi ? (
+              <span>自动识别転職、新卒和 AGENT 链接</span>
+            ) : (
+              <select
+                aria-label="导入地区"
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+              >
+                {Object.entries(markets).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           也可从 Excel 粘贴或导入
           CSV。按列填写链接、公司、岗位、地点、申请方式、官网链接、截止日（YYYY-MM-DD）。仅链接必填。
@@ -177,7 +199,11 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
             aria-label="岗位链接列表"
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
-            placeholder="https://www.linkedin.com/jobs/view/123456789/"
+            placeholder={
+              mynavi
+                ? "粘贴マイナビ岗位详情链接"
+                : "https://www.linkedin.com/jobs/view/123456789/"
+            }
           />
           <input
             aria-label="选择 CSV"
@@ -231,7 +257,7 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
           />
         </label>
         <label>
-          地区
+          {mynavi ? "来源" : "地区"}
           <select
             value={region}
             onChange={(e) => {
@@ -239,8 +265,12 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
               reset();
             }}
           >
-            <option value="">全部地区</option>
-            {Object.entries(markets).map(([k, v]) => (
+            <option value="">{mynavi ? "全部来源" : "全部地区"}</option>
+            {Object.entries(
+              mynavi
+                ? Object.fromEntries(Object.keys(services).map((k) => [k, k]))
+                : markets,
+            ).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>
@@ -257,7 +287,7 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
             }}
           >
             <option value="">全部方式</option>
-            {options(methods)}
+            {options(mynavi ? ["待确认", "官网"] : methods)}
           </select>
         </label>
       </div>
@@ -285,7 +315,7 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
                 </th>
                 {[
                   "公司 / 岗位",
-                  "地区 / 地点",
+                  mynavi ? "来源 / 地点" : "地区 / 地点",
                   "申请方式",
                   "进度 / 投递日",
                   "截止日 / 简历",
@@ -354,24 +384,28 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
                       )}
                     </td>
                     <td>
-                      <select
-                        aria-label="岗位地区"
-                        value={market(j)}
-                        onChange={(e) =>
-                          save({
-                            linkedin_country: e.target.value,
-                            direct_country: j.direct_country
-                              ? e.target.value
-                              : undefined,
-                          })
-                        }
-                      >
-                        {Object.entries(markets).map(([k, v]) => (
-                          <option key={k} value={k}>
-                            {v}
-                          </option>
-                        ))}
-                      </select>
+                      {mynavi ? (
+                        <span>{j.source}</span>
+                      ) : (
+                        <select
+                          aria-label="岗位地区"
+                          value={market(j)}
+                          onChange={(e) =>
+                            save({
+                              linkedin_country: e.target.value,
+                              direct_country: j.direct_country
+                                ? e.target.value
+                                : undefined,
+                            })
+                          }
+                        >
+                          {Object.entries(markets).map(([k, v]) => (
+                            <option key={k} value={k}>
+                              {v}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                       {cell("location", "地点")}
                     </td>
                     <td>
@@ -380,14 +414,18 @@ export default function LinkedIn({ state, mutate, notify, open, goResume }) {
                         value={method(j)}
                         onChange={(e) =>
                           save({
-                            linkedin_country: market(j),
+                            linkedin_country: mynavi ? undefined : market(j),
                             direct_country:
-                              e.target.value === "官网" ? market(j) : undefined,
+                              e.target.value === "官网"
+                                ? mynavi
+                                  ? "JP"
+                                  : market(j)
+                                : undefined,
                             easy_apply: e.target.value === "Easy Apply",
                           })
                         }
                       >
-                        {options(methods)}
+                        {options(mynavi ? ["待确认", "官网"] : methods)}
                       </select>
                       {j.direct_country &&
                         cell("external_url", "官网链接", "url")}

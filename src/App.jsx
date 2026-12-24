@@ -79,6 +79,7 @@ import RAgent from "./RecruitAgent";
 const NAV = [
   ["r_agent", "R-Agent", Search],
   ["linkedin","LinkedIn",BriefcaseBusiness],
+  ["mynavi","Mynavi",BriefcaseBusiness],
   ["applications", "Application Overview", Table2],
   ["daily", "Activity & Review", Clock3],
   ["materials", "Personal materials", BookOpen],
@@ -116,7 +117,7 @@ export default function App() {
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [resumeId,setResumeId]=useState("");
-  const [page, setPage] = useState(window.location.hash === "#linkedin" ? "linkedin" : window.location.hash === "#r-agent" ? "r_agent" : "applications");
+  const [page, setPage] = useState(window.location.hash === "#mynavi" ? "mynavi" : window.location.hash === "#linkedin" ? "linkedin" : window.location.hash === "#r-agent" ? "r_agent" : "applications");
   const [sidebar, setSidebar] = useState(false);
   const [editor, setEditor] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
@@ -410,8 +411,8 @@ export default function App() {
           </div>
         </header>
         <main>
-          {page==="linkedin" && <LinkedIn goResume={id=>{setResumeId(id);navigate("resumes")}} state={state} mutate={mutate} notify={notify} open={open} />}
-          {page==="applications" && <Applications state={state} mutate={mutate} notify={notify} goJobs={()=>filterTracker()} goLinked={()=>navigate("linkedin")} goAgent={()=>navigate("r_agent")} goResume={id=>{setResumeId(id);navigate("resumes")}}/>}
+          {(page==="linkedin" || page==="mynavi") && <LinkedIn key={page} mynavi={page==="mynavi"} goResume={id=>{setResumeId(id);navigate("resumes")}} state={state} mutate={mutate} notify={notify} open={open} />}
+          {page==="applications" && <Applications state={state} mutate={mutate} notify={notify} goJobs={()=>filterTracker()} goMynavi={()=>navigate("mynavi")} goLinked={()=>navigate("linkedin")} goAgent={()=>navigate("r_agent")} goResume={id=>{setResumeId(id);navigate("resumes")}}/>}
           {page==="tracker"&&<Button onClick={()=>navigate("applications")}>← Application Overview</Button>}
           {page==="daily" && <DailyActivity jobs={state.jobs} reviews={state.reviews} open={open} deleteItem={deleteItem} navigate={navigate}/>}
           {page==="tracker" && (

@@ -1,3 +1,4 @@
+import { isMynavi } from "./mynavi";
 import { isLinked, market } from "./linkedinJobs";
 import { useState, useMemo, useEffect } from "react";
 import {
@@ -189,6 +190,7 @@ export default function Applications({
   goJobs,
   goAgent,
   goLinked,
+  goMynavi,
   goResume,
 }) {
   const list = useShortlist();
@@ -215,6 +217,7 @@ export default function Applications({
     [state.jobs, list, now],
   );
   const linked = state.jobs.filter(isLinked);
+  const mynavi = state.jobs.filter(isMynavi);
   const platforms = getPlatforms(state).filter((p) => include(p.country));
   const jobs = state.jobs.filter(
     (j) => j.direct_country && include(j.direct_country),
@@ -223,6 +226,7 @@ export default function Applications({
   const total = summarize(
     [
       ...jobs,
+      ...mynavi.filter((j) => !j.direct_country && include("JP")),
       ...linked.filter((j) => !j.direct_country && include(market(j))),
       ...(include("JP")
         ? state.jobs.filter((j) => j.source === "R-Agent")
@@ -236,7 +240,12 @@ export default function Applications({
     now,
   );
   for (const p of platforms) {
-    if (p.id === "r-agent" || p.id.startsWith("linkedin-")) continue;
+    if (
+      p.id === "mynavi-jp" ||
+      p.id === "r-agent" ||
+      p.id.startsWith("linkedin-")
+    )
+      continue;
     for (const key of ["companies", "roles", "interviews", "offers"])
       total[key] += p[key] || 0;
     if (!p.archived && ["soon", "urgent"].includes(urgency(p.deadline, now)))
@@ -410,12 +419,17 @@ export default function Applications({
                 .filter((p) => !!p.archived === archive)
                 .map((p) => {
                   const li = p.id.startsWith("linkedin-"),
-                    auto = li || p.id === "r-agent",
-                    counts = li
-                      ? summarize(linked.filter((j) => market(j) === p.country))
-                      : auto
-                        ? agent
-                        : p,
+                    my = p.id === "mynavi-jp",
+                    auto = my || li || p.id === "r-agent",
+                    counts = my
+                      ? summarize(mynavi)
+                      : li
+                        ? summarize(
+                            linked.filter((j) => market(j) === p.country),
+                          )
+                        : auto
+                          ? agent
+                          : p,
                     save = (k, v) => platform(p, { [k]: v });
                   return (
                     <tr key={p.id}>
@@ -423,7 +437,7 @@ export default function Applications({
                         {auto ? (
                           <button
                             className="hub-agent"
-                            onClick={li ? goLinked : goAgent}
+                            onClick={my ? goMynavi : li ? goLinked : goAgent}
                           >
                             {p.name} <ChevronRight size={15} />
                           </button>
@@ -498,9 +512,11 @@ export default function Applications({
                         <select
                           aria-label={p.name + " 状态"}
                           value={
-                            li &&
+                            (li || my) &&
                             !state.platforms?.some((x) => x.id === p.id) &&
-                            linked.some((j) => market(j) === p.country)
+                            (my
+                              ? mynavi.length
+                              : linked.some((j) => market(j) === p.country))
                               ? "使用中"
                               : p.phase
                           }
@@ -562,6 +578,7 @@ export default function Applications({
                         value={j.company}
                         onSave={(v) => save("company", v)}
                       />
+                      {isMynavi(j) && <small>{j.source}</small>}
                       {isLinked(j) && <small>LinkedIn</small>}
                     </td>
                     <td>
@@ -579,10 +596,19 @@ export default function Applications({
                     </td>
                     <td>
                       <Site
-                        url={isLinked(j) ? j.external_url || "" : j.job_link}
+                        url={
+                          isLinked(j) || isMynavi(j)
+                            ? j.external_url || ""
+                            : j.job_link
+                        }
                         label={j.company}
                         save={(v) =>
-                          save(isLinked(j) ? "external_url" : "job_link", v)
+                          save(
+                            isLinked(j) || isMynavi(j)
+                              ? "external_url"
+                              : "job_link",
+                            v,
+                          )
                         }
                       />
                     </td>

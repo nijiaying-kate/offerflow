@@ -1,3 +1,4 @@
+import { serviceFor, mynaviId } from "./mynavi";
 import Papa from "papaparse";
 import { newJob, safeUrl, validDate, dateKey } from "./model";
 export const isLinked = (j) =>
@@ -27,8 +28,9 @@ export function jobId(raw) {
     return "";
   }
 }
-export function prepare(raw, jobs, country) {
-  const seen = new Set(jobs.map((j) => jobId(j.job_link)).filter(Boolean));
+export function prepare(raw, jobs, country, mynavi = false) {
+  const identify = mynavi ? mynaviId : jobId;
+  const seen = new Set(jobs.map((j) => identify(j.job_link)).filter(Boolean));
   const rows = [],
     errors = [],
     duplicates = [];
@@ -46,9 +48,10 @@ export function prepare(raw, jobs, country) {
       (x) => x.trim(),
     );
     if (!i && /^(url|link|job_link|链接|岗位链接)$/i.test(url)) return;
-    const id = jobId(url);
+    const id = identify(url);
     if (
       !id ||
+      (mynavi && /^easy/i.test(method)) ||
       cells.length > 7 ||
       (external && !safeUrl(external)) ||
       (deadline && !validDate(deadline)) ||
@@ -63,11 +66,13 @@ export function prepare(raw, jobs, country) {
     rows.push(
       newJob({
         company: company || "待补充",
-        role: role || "LinkedIn #" + id,
+        role: role || (mynavi ? "待补充岗位" : "LinkedIn #" + id),
         location: location || "",
-        source: "LinkedIn",
-        linkedin_country: country,
-        job_link: "https://www.linkedin.com/jobs/view/" + id + "/",
+        source: mynavi ? serviceFor(url) : "LinkedIn",
+        linkedin_country: mynavi ? undefined : country,
+        job_link: mynavi
+          ? url
+          : "https://www.linkedin.com/jobs/view/" + id + "/",
         direct_country: direct ? country : undefined,
         external_url: external || "",
         easy_apply: !direct && /^easy/i.test(method),
@@ -84,12 +89,12 @@ export const sentDay = (j) =>
     .map((e) => dateKey(new Date(e.at)))
     .sort()[0] ||
   "";
-export function patchJobs(state, ids, changes) {
+export function patchJobs(state, ids, changes, belongs = isLinked) {
   const at = new Date().toISOString();
   return {
     ...state,
     jobs: state.jobs.map((j) => {
-      if (!ids.has(j.id) || !isLinked(j)) return j;
+      if (!ids.has(j.id) || !belongs(j)) return j;
       const next = { ...j, ...changes, updated_at: at };
       if (next.status !== j.status) {
         next.registering = false;

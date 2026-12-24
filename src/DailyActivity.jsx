@@ -1,3 +1,4 @@
+import { isMynavi } from "./mynavi";
 import { useEffect, useMemo, useState } from "react";
 import { liveQuery } from "dexie";
 import { ChevronLeft, ChevronRight, Clock3, Send } from "lucide-react";
@@ -163,11 +164,13 @@ export default function DailyActivity({
                 key={name}
                 onClick={() =>
                   navigate(
-                    name === "LinkedIn"
-                      ? "linkedin"
-                      : name === "R-Agent"
-                        ? "r_agent"
-                        : "applications",
+                    isMynavi({ source: name })
+                      ? "mynavi"
+                      : name === "LinkedIn"
+                        ? "linkedin"
+                        : name === "R-Agent"
+                          ? "r_agent"
+                          : "applications",
                   )
                 }
               >
