@@ -4,15 +4,11 @@ A local-first job application tracker with live A4 resume previews, English and 
 
 **[v2.2.0](https://github.com/nijiaying-kate/offerflow/tree/v2.2.0)** · [Release notes](CHANGELOG.md) · [2.1](https://github.com/nijiaying-kate/offerflow/tree/v2.1.0) · [2.0](https://github.com/nijiaying-kate/offerflow/tree/v2.0.0) · [1.0](https://github.com/nijiaying-kate/offerflow/tree/v1.0.0)
 
-## Optional Life in Bloom integration
+## Read-only career tasks
 
-OfferFlow runs independently. Use the Tasks tab (求职待办) for standalone tasks and explicit next actions on active jobs. The connection is off by default.
+Manage tasks in Life in Bloom. The local OfferFlow career view reads open job-search actions from its desktop JSON backup. It does not send tasks back, migrate old tasks, or change application stages.
 
-1. Keep [Life in Bloom](https://github.com/nijiaying-kate/life-in-bloom) v1.5.0 or newer in a sibling folder named `life-in-bloom`. Use trusted local copies only. The two local pages share a browser origin and storage access.
-2. From the OfferFlow folder, run `npm ci`, then `npm run dev`. Keep the server running and open [Tasks](http://127.0.0.1:5173/#plan). If the sibling app is missing, standalone tasks still work.
-3. Choose **连接好好生活** to share tasks, then **打开本地好好生活** to open the local planner in the same browser profile. GitHub Pages, its installed PWA and file URLs use separate storage and do not automatically sync with this local pair.
-
-OfferFlow sends task identifiers, titles (including company and role for job actions), deadlines, schedules, completion and local navigation metadata. The planner returns scheduling and completion changes. Completing a task never advances an application stage. No resumes, notes, calendars or activity logs are part of the exchange. Disconnect in Tasks or local planner settings to clear the exchange and keep each workspace. Deletions do not cascade. Reconnect using the same local port and browser profile. Keep independent backups.
+Set `BLOOM_CAREER_FILE` to the absolute path of the backup in an ignored `.env.local` file. Keep the backup outside the repository. Restart `npm run dev` and open [Career tasks](http://127.0.0.1:5173/#plan). The view refreshes on focus and every 30 seconds while visible. Only use a trusted local backup. Static builds do not include the backup reader.
 
 ## Why this release
 

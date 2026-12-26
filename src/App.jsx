@@ -76,8 +76,7 @@ import Editor from "./editors";
 import { version } from "../package.json";
 import RAgent from "./RecruitAgent";
 
-import Planner from "./Planner";
-import {useBloom} from "./bloomSync";
+import CareerView from "./CareerView";
 const NAV = [
   ["plan","求职待办",Clock3],
   ["r_agent", "R-Agent", Search],
@@ -136,7 +135,6 @@ export default function App() {
   const [sourceFilter, setSourceFilter] = useState("");
   const [dueOnly, setDueOnly] = useState(false);
   const ready=!!state;
-  const bloomLink=useBloom(state);
   useEffect(()=>{
     if(!ready)return
     let warned=false
@@ -813,7 +811,7 @@ export default function App() {
               </div>
             </>
           )}
-          {page==="plan" && <Planner {...{state,mutate,notify,bloomLink}} openJob={id=>open("jobs",state.jobs.find(j=>j.id===id))}/>}
+          {page==="plan" && <CareerView/>}
           {page === "r_agent" && <RAgent state={state} mutate={mutate} notify={notify} />}
           {page==="materials" && <InlineMaterials items={state.materials} mutate={mutate} deleteItem={deleteItem} notify={notify}/>}
           {page==="resumes" && <ResumeStudio state={state} mutate={mutate} notify={notify} deleteItem={deleteItem} selected={resumeId} select={setResumeId}/>}

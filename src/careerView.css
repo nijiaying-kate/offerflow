@@ -1,0 +1,126 @@
+.careerMirror {
+  margin-bottom: 36px;
+}
+.careerMirror header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: #57766a;
+  font-size: 13px;
+}
+.careerMirror h1 {
+  margin: 0 auto 0 0;
+  color: #203e37;
+  font-size: 25px;
+}
+.careerMirror h1 small {
+  color: #34705f;
+  font-size: 16px;
+}
+.careerMirror input {
+  flex: 1;
+  min-width: 155px;
+  border: 1px solid #cdded6;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.careerMirror button[aria-pressed="true"] {
+  background: #e0efe7;
+  padding-inline: 12px;
+  font-weight: 600;
+}
+.careerScroll {
+  overflow: auto;
+  max-height: 56vh;
+  border: 1px solid #dae5df;
+  border-radius: 14px;
+  margin-top: 14px;
+}
+.careerScroll table {
+  width: 100%;
+  min-width: 770px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+.careerScroll th,
+.careerScroll td {
+  padding: 12px 9px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #e4ebe7;
+}
+.careerScroll th {
+  position: sticky;
+  top: 0;
+  background: #eff6f1;
+  padding-block: 3px;
+  color: #345e50;
+  z-index: 1;
+}
+.careerScroll th:first-child {
+  width: 36%;
+}
+.careerScroll th:last-child {
+  width: 20%;
+}
+.careerScroll summary {
+  font-weight: 550;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.careerScroll summary:before {
+  content: "›  ";
+  color: #64917f;
+}
+.careerScroll details[open] summary {
+  display: block;
+  white-space: pre-wrap;
+}
+.careerScroll summary b {
+  color: #bd8323;
+}
+.careerScroll .urgent {
+  color: #ae4635;
+  font-weight: 600;
+}
+.careerScroll small {
+  display: block;
+  color: #946229;
+}
+.careerScroll a {
+  display: block;
+  font-size: 12px;
+}
+
+.careerMirror {
+  max-width: 1100px;
+  margin: 12px auto;
+  color: #203e37;
+  line-height: 1.6;
+}
+.careerMirror button,
+.careerMirror summary {
+  cursor: pointer;
+  color: #176853;
+  font: inherit;
+}
+.careerMirror button {
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 8px 5px;
+}
+.careerMirror p {
+  color: #647873;
+  font-size: 13px;
+}
+.careerScroll {
+  max-height: calc(100vh - 250px);
+  min-height: 120px;
+}

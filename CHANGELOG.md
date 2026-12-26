@@ -1,5 +1,9 @@
 # OfferFlow version history
 
+## Read-only career view
+
+- Replace the standalone checklist and two-way planner connection with a filtered local view of Life in Bloom career tasks.
+
 ## Optional local planner connection
 
 - Add independent tasks and opt-in local scheduling with Life in Bloom. Existing workspaces default to an empty task list. Disconnecting keeps both copies.
