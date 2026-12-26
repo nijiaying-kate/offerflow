@@ -1,5 +1,9 @@
 # OfferFlow version history
 
+## Optional local planner connection
+
+- Add independent tasks and opt-in local scheduling with Life in Bloom. Existing workspaces default to an empty task list. Disconnecting keeps both copies.
+
 ## 2.2.0 — Application channels and weekly reviews
 
 The same opportunity can appear on a recruiting platform, a company portal and a calendar. This release connects those views through a single job record.

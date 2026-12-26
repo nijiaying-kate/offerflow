@@ -186,6 +186,12 @@ export const rulesSchema = z.object({
   openOnly: z.boolean().default(true),
 });
 export const stateSchema = z.object({
+  bloomPlans:z.record(z.string(),z.object({d:date.optional(),time:text.optional(),done:z.boolean().optional(),doneAt:count.optional(),scheduledAt:count.optional()})).optional(),
+  tasks: z.array(z.object({
+    ...base,title:z.string().trim().min(1),project:text,notes:text,deadline:date,
+    horizon:z.enum(["auto","short","medium","long"]),priority:z.boolean(),
+    status:z.enum(["todo","doing","done"]),completed:z.string().datetime().nullable(),
+  })).default([]),
   version: z.literal(1),
   platforms:z.array(z.object({
     id:z.string().min(1),country:z.enum(["JP","CN"]),name:z.string().trim().min(1),url,phase:text,
@@ -210,6 +216,7 @@ export const stateSchema = z.object({
 });
 export const blankState = () => ({
   version: 1,
+  tasks: [],
   jobs: [],
   materials: [],
   resumes: [],
@@ -377,6 +384,7 @@ export function parseBackup(raw) {
   const state = stateSchema.parse(wrapper.data);
   if(wrapper.data.daily_usage!==undefined)state.daily_usage=z.record(z.string().refine(validDate),z.number().int().nonnegative().max(172800000)).parse(wrapper.data.daily_usage);
   for (const collection of [
+    "tasks",
     "jobs",
     "materials",
     "resumes",

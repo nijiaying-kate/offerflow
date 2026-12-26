@@ -1,3 +1,4 @@
+import { bloomBridge } from "./bloomBridge.js";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -17,6 +18,7 @@ export default defineConfig(({ command, mode }) => {
   plugins: [react(), {
     name: "local-candidate-profile",
     configureServer(server) {
+      bloomBridge(server);
       const path = fileURLToPath(file);
       server.watcher.add(path);
       server.watcher.on("all", (event, changed) => {

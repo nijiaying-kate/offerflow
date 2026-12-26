@@ -76,7 +76,10 @@ import Editor from "./editors";
 import { version } from "../package.json";
 import RAgent from "./RecruitAgent";
 
+import Planner from "./Planner";
+import {useBloom} from "./bloomSync";
 const NAV = [
+  ["plan","求职待办",Clock3],
   ["r_agent", "R-Agent", Search],
   ["linkedin","LinkedIn",BriefcaseBusiness],
   ["mynavi","Mynavi",BriefcaseBusiness],
@@ -117,7 +120,7 @@ export default function App() {
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [resumeId,setResumeId]=useState("");
-  const [page, setPage] = useState(window.location.hash === "#mynavi" ? "mynavi" : window.location.hash === "#linkedin" ? "linkedin" : window.location.hash === "#r-agent" ? "r_agent" : "applications");
+  const [page, setPage] = useState(window.location.hash === "#plan" ? "plan" : window.location.hash === "#mynavi" ? "mynavi" : window.location.hash === "#linkedin" ? "linkedin" : window.location.hash === "#r-agent" ? "r_agent" : "applications");
   const [sidebar, setSidebar] = useState(false);
   const [editor, setEditor] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
@@ -133,6 +136,7 @@ export default function App() {
   const [sourceFilter, setSourceFilter] = useState("");
   const [dueOnly, setDueOnly] = useState(false);
   const ready=!!state;
+  const bloomLink=useBloom(state);
   useEffect(()=>{
     if(!ready)return
     let warned=false
@@ -179,6 +183,8 @@ export default function App() {
     }
   };
   const navigate = (next) => {
+    if(next==="plan") history.replaceState(null,"","#plan")
+    else if(location.hash==="#plan") history.replaceState(null,"",location.pathname+location.search)
     setPage(next);
     setSidebar(false);
     setQuery("");
@@ -807,6 +813,7 @@ export default function App() {
               </div>
             </>
           )}
+          {page==="plan" && <Planner {...{state,mutate,notify,bloomLink}} openJob={id=>open("jobs",state.jobs.find(j=>j.id===id))}/>}
           {page === "r_agent" && <RAgent state={state} mutate={mutate} notify={notify} />}
           {page==="materials" && <InlineMaterials items={state.materials} mutate={mutate} deleteItem={deleteItem} notify={notify}/>}
           {page==="resumes" && <ResumeStudio state={state} mutate={mutate} notify={notify} deleteItem={deleteItem} selected={resumeId} select={setResumeId}/>}
@@ -871,7 +878,7 @@ export default function App() {
                   <div>
                     <h2>Backup & restore</h2>
                     <p>
-                      A backup includes your applications, materials, resume
+                      A backup includes your tasks, applications, materials, resume
                       drafts, reviews, daily usage, and import preferences. Backup files
                       contain private information.
                     </p>
