@@ -1,3 +1,4 @@
+import { pendingJobs } from "./pendingJobs";
 import { isMynavi } from "./mynavi";
 import { isLinked, market } from "./linkedinJobs";
 import { useState, useMemo, useEffect } from "react";
@@ -217,6 +218,7 @@ export default function Applications({
       ),
     [state.jobs, list, now],
   );
+  const pending = useMemo(() => pendingJobs(state.jobs, now, country, list?.rows), [state.jobs, now, country, list]);
   const linked = state.jobs.filter(isLinked);
   const guopin = state.jobs.filter(j => j.source === "国聘网");
   const mynavi = state.jobs.filter(isMynavi);
@@ -381,6 +383,21 @@ export default function Applications({
           {archive ? "返回当前" : "已归档"}
         </button>
       </div>
+      {!archive && (
+        <details className="hub-pending">
+          <summary>三平台待投递 · {pending.length} 个岗位</summary>
+          {!pending.length && <p>当前地区没有待投递岗位。选择「全部」可查看所有地区。</p>}
+          {pending.map(({ job, channel }) => (
+            <div className="hub-line" key={job.id}>
+              <span>{channel} · {job.company} · <strong>{job.role}</strong></span>
+              <div className="hub-tools">
+                <span>{job.deadline === now ? "今天截止" : job.deadline ? job.deadline + " 截止" : "截止时间待核实"}</span>
+                {safeUrl(job.job_link) && <a href={safeUrl(job.job_link)} target="_blank" rel="noopener noreferrer">查看职位 ↗</a>}
+              </div>
+            </div>
+          ))}
+        </details>
+      )}
       <div className="hub-summary">
         {Object.entries({
           companies: "已投公司",
