@@ -163,7 +163,7 @@ test("full-time selection excludes internships and flags overly senior roles", (
   const profile = { focus: ["analyst"], skills: ["python", "sql", "rstudio"] };
   const job = {
     role: "Analyst",
-    linkedin_jd: "PhD python sql RStudio. 10–15+ years of experience",
+    linkedin_jd: "PhD machine learning python sql RStudio. 10–15+ years of experience",
   };
   expect(rateJob(job, plan, profile).grade).toBe("C");
   for (const title of [
