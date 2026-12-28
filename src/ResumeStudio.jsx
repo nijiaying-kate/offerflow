@@ -400,7 +400,7 @@ export default function ResumeStudio({
         <ResumeUpload create={create} close={() => setUpload(false)} />
       )}
       <div className="rs-header">
-        <h1>Resume workspaces</h1>
+        <h1>简历工作室</h1>
         <button className="rs-import" onClick={() => setUpload(true)}>
           <Upload size={16} />
           上传简历

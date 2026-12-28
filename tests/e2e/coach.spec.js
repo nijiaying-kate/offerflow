@@ -40,14 +40,15 @@ test("AI workflow with fixture responses", async ({ page }) => {
       .getByRole("navigation")
       .getByRole("button", { name, exact: true })
       .click();
-  await openPage(page, "Personal materials");
+  await openPage(page, "个人资料库");
   await page.getByRole("button", { name: "新增一段" }).click();
   await page.getByLabel("材料标题").fill("Research story");
   await page
     .getByLabel("Research story 正文")
     .fill("Analyzed 120 fictional survey responses.");
   await expect(page.getByText("编辑中", { exact: true })).toHaveCount(0);
-  await openPage(page, "求职全流程");
+  await openPage(page, "岗位管理");
+  await page.getByRole("button",{name:"求职全流程",exact:true}).click();
   await expect(page.getByLabel("公司", { exact: true })).not.toBeVisible();
   await page.getByLabel(/岗位链接 · HTTPS/).evaluate((el) => {
     const clipboardData = new DataTransfer();

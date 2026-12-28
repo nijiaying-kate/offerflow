@@ -161,7 +161,7 @@ export default function Journey({
   const [id, setId] = useState(route);
   function select(next) {
     const hash = next ? "#journey/" + next : "#journey";
-    if (window.location.hash !== hash) history.pushState(null, "", hash);
+    if (window.location.hash.startsWith("#journey") && window.location.hash !== hash) history.pushState(null, "", hash);
     setId(next);
     window.scrollTo(0, 0);
   }
@@ -181,15 +181,28 @@ export default function Journey({
     window.addEventListener("flowTarget", focus);
     window.addEventListener("flowList", showList);
     window.addEventListener("popstate", pop);
+    window.addEventListener("hashchange", pop);
     return () => {
       window.removeEventListener("flowTarget", focus);
       window.removeEventListener("flowList", showList);
       window.removeEventListener("popstate", pop);
+      window.removeEventListener("hashchange", pop);
     };
   }, []);
   const [form, set] = useState(empty),
     [busy, wait] = useState(false),
     [msg, say] = useState("");
+  useEffect(() => {
+    function prepare({detail}) {
+      if (busy) return notify("请等当前岗位分析完成后再带入链接。",true);
+      if (form.link && form.link !== detail && !window.confirm("替换当前尚未保存的岗位表单？")) return;
+      setOwner("");
+      say("");
+      set({...empty,link:detail});
+    }
+    window.addEventListener("prepareFlow",prepare);
+    return () => window.removeEventListener("prepareFlow",prepare);
+  },[busy,form.link,notify]);
   const job = jobs.find((j) => j.id === id);
   const field = (k, label, type = "text") => (
     <label>
@@ -375,8 +388,8 @@ export default function Journey({
       ) : (
         <header className="flowHead">
           <div className="flowRow">
-            <h1>岗位列表</h1>
-            <small>共 {jobs.length} 个岗位</small>
+            <h1>求职全流程</h1>
+            <small>已启动流程 · {jobs.length} 个岗位</small>
           </div>
           <p>
             粘贴岗位链接即启动。R-Agent 需在 Chrome 登录并启用扩展。Codex

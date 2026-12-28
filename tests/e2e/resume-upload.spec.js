@@ -14,7 +14,7 @@ test("import Word and PDF locally, preserve originals and avoid overwrites", asy
   );
   const word = await zip.generateAsync({ type: "nodebuffer" });
   await page.goto("/");
-  await click("Resume workspaces");
+  await click("简历工作室");
   await click("上传简历");
   await input.setInputFiles({
     name: "Bad.pdf",
@@ -52,7 +52,7 @@ test("import Word and PDF locally, preserve originals and avoid overwrites", asy
   await page.getByLabel("简历正文").blur();
   await expect(page.getByText("已保存", { exact: true })).toBeVisible();
   await page.reload();
-  await click("Resume workspaces");
+  await click("简历工作室");
   for (const [name, ext, buffer] of [
     ["Sample (2)", "PDF", pdf],
     ["Sample", "DOCX", word],

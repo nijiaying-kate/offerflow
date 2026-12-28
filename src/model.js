@@ -210,6 +210,11 @@ export const stateSchema = z.object({
     status:z.enum(["todo","doing","done"]),completed:z.string().datetime().nullable(),
   })).default([]),
   jobs: z.array(jobSchema),
+  library: z.array(z.object({
+    key: z.string().min(1), lang: z.enum(["zh","en","ja"]),
+    value: z.string().trim().min(1), source: z.string(),
+    verified: z.boolean(), updated: z.string().datetime(),
+  })).refine(rows => new Set(rows.map(r=>r.lang+":"+r.key)).size === rows.length).optional(),
   materials: z.array(materialSchema),
   resumes: z.array(resumeSchema),
   reviews: z.array(reviewSchema),

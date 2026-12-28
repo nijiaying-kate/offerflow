@@ -33,7 +33,7 @@ test("Mynavi mixed import and persistence", async ({ page }) => {
   await page.reload();
   await click("已投递 1");
   await expect(page.getByLabel("投递日期")).toBeVisible();
-  await click("Application Overview");
+  await click("招聘平台");
   await expect(page.locator(".hub-summary strong").first()).toHaveText("1");
   await page.locator(".hub-agent").filter({ hasText: "Mynavi" }).click();
   await expect(page.getByRole("heading", { name: "Mynavi" })).toBeVisible();

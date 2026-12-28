@@ -3,7 +3,7 @@ test("skill handoff and independent revision", async ({ page }) => {
   await page.goto("/");
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
-  await click("Resume workspaces");
+  await click("简历工作室");
   await click("新建简历");
   await page.getByLabel("简历正文", { exact: true }).fill("Original evidence");
   await page.locator(".rs-skills > summary").click();
@@ -18,6 +18,6 @@ test("skill handoff and independent revision", async ({ page }) => {
     "Revised evidence",
   );
   await page.reload();
-  await click("Resume workspaces");
+  await click("简历工作室");
   await expect(page.locator(".rs nav")).toContainText("国央企");
 });

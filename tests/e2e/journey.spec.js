@@ -18,6 +18,10 @@ test("track a role through interviews", async ({ page }) => {
       "Build machine learning products. Requirements: Python, computer vision, research experience, SQL.",
     );
   await click("保存评估并跟踪");
+  await click("岗位管理");
+  await expect(page.locator(".tracker-table tbody tr")).toHaveCount(1);
+  await page.locator(".job-name").click();
+  await expect(page).toHaveURL(/#journey\//);
   await click("我已提交申请");
   await page.getByPlaceholder(/轮次/).fill("Round 1");
   await click("记录面试");
@@ -45,7 +49,11 @@ test("browse, filter and reopen distinct roles", async ({ page }) => {
       );
     await click("保存评估并跟踪");
     if (company === "Alpha") {
-      await click("我已提交申请");
+      await click("岗位管理");
+  await expect(page.locator(".tracker-table tbody tr")).toHaveCount(1);
+  await page.locator(".job-name").click();
+  await expect(page).toHaveURL(/#journey\//);
+  await click("我已提交申请");
       await expect(
         page.getByText("确认已投递", { exact: false }),
       ).toBeVisible();
@@ -69,6 +77,6 @@ test("browse, filter and reopen distinct roles", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: /Alpha Scientist/ }),
   ).toBeVisible();
-  await page.getByRole("navigation").getByText("求职全流程").click();
-  await expect(page.getByRole("heading", { name: "岗位列表" })).toBeVisible();
+  await page.getByRole("button",{name:"求职全流程",exact:true}).click();
+  await expect(page.getByRole("heading", { name: "求职全流程" })).toBeVisible();
 });

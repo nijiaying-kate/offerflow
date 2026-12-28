@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 test("Guopin reviews duplicate tabs once and persists locally", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#applications");
   await page.getByRole("button", { name: "中国", exact: true }).click();
   await page.locator(".hub-agent").filter({ hasText: "国聘网" }).click();
   const read = () =>
@@ -36,6 +36,6 @@ test("Guopin reviews duplicate tabs once and persists locally", async ({
   await expect(page.locator(".gp article")).toHaveCount(1);
   await expect(page.locator(".gp-rating[data-kind=推荐]")).toHaveCount(1);
   await page.reload();
-  await page.locator("aside button").filter({ hasText: "国聘网" }).click();
+  await page.locator(".sectionLinks button").filter({ hasText: "国聘网" }).click();
   await expect(page.locator(".gp article")).toContainText("Example Role");
 });

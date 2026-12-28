@@ -19,16 +19,19 @@ test("LinkedIn queue, company portal, daily activity and persistence", async ({
   await click("已投递");
   await click("已投递 1");
   await expect(page.getByLabel("投递日期")).toBeVisible();
-  await click("Application Overview");
+  await click("招聘平台");
   await expect(page.locator(".hub-summary strong").first()).toHaveText("1");
   await expect(page.locator(".hub-summary strong").nth(1)).toHaveText("1");
   await page.getByLabel("Example Labs 进度").selectOption("interviewing");
   await expect(page.getByLabel("Example Labs 进度")).toHaveValue(
     "interviewing",
   );
-  await click("Activity & Review");
+  await click("今日求职");
+  await click("投递与复盘");
   await expect(page.locator(".activity")).toContainText("Example Labs");
   await page.reload();
+  await click("招聘平台");
+  await page.locator(".sectionLinks").getByText("LinkedIn").click();
   await click("面试 1");
   await page.getByLabel("选择当前显示岗位").check();
   await click("批量归档");

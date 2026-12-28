@@ -6,7 +6,7 @@ test("Resume editor, independent copies, exports and frozen snapshots", async ({
   await page.goto("/");
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
-  await click("Resume workspaces");
+  await click("简历工作室");
   await click("新建简历");
   const body = page.getByLabel("简历正文");
   await page.getByLabel("简历名称").fill("Base");
@@ -52,7 +52,7 @@ test("Resume editor, independent copies, exports and frozen snapshots", async ({
   await expect(body).toBeFocused();
   expect(await page.locator(".rs-pages article").count()).toBeGreaterThan(1);
   await page.reload();
-  await click("Resume workspaces");
+  await click("简历工作室");
   await click("Base");
   await expect(body).toHaveValue(/EDUCATION/);
 });

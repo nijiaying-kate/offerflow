@@ -351,7 +351,7 @@ export default function Applications({
   return (
     <div className="hub">
       <div className="hub-line">
-        <h1>Application Overview</h1>
+        <h1>平台总览与官网投递</h1>
         <button onClick={goJobs}>
           <Table2 size={16} />
           全部岗位 <ChevronRight size={14} />

@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 test("regional channel totals, editing, job history, archive and resume links", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#applications");
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
   const field = (name) => page.getByLabel(name, { exact: true });
@@ -27,9 +27,10 @@ test("regional channel totals, editing, job history, archive and resume links", 
   await expect(field("Example Direct 进度")).toHaveValue("applied");
   await field("Example Direct 简历").selectOption("blank");
   await expect(field("简历名称")).toHaveValue("Example Direct · Designer");
-  await click("Activity & Review");
+  await click("今日求职");
+  await click("投递与复盘");
   await expect(page.locator(".act-detail")).toContainText("Example Direct");
-  await click("Application Overview");
+  await click("招聘平台");
   await click("中国");
   const table = page.getByRole("table", { name: "官网投递" });
   await table.getByRole("button", { name: "归档" }).click();

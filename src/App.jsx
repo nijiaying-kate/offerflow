@@ -1,4 +1,4 @@
-import CareerView from "./CareerView";
+import Today from "./Today";
 import Journey, {Alerts} from "./Journey"
 import Guopin from "./Guopin";
 import LinkedIn from "./LinkedIn";
@@ -81,17 +81,16 @@ import { version } from "../package.json";
 import RAgent from "./RecruitAgent";
 
 const NAV = [
-  ["plan","求职待办",ListChecks],
-  ["journey","求职全流程",Clock3],
-  ["r_agent", "R-Agent", Search],
-  ["linkedin","LinkedIn",BriefcaseBusiness],
-  ["guopin","国聘网",BriefcaseBusiness],
-  ["mynavi","Mynavi",BriefcaseBusiness],
-  ["applications", "Application Overview", Table2],
-  ["daily", "Activity & Review", Clock3],
-  ["materials", "Personal materials", BookOpen],
-  ["resumes", "Resume workspaces", Files],
+  ["plan","今日求职",ListChecks, [["plan","今日安排"],["daily","投递与复盘"]]],
+  ["applications","招聘平台",Search, [["applications","平台总览与官网投递"],["r_agent","R-Agent"],["linkedin","LinkedIn"],["guopin","国聘网"],["mynavi","Mynavi"]]],
+  ["tracker","岗位管理",BriefcaseBusiness, [["tracker","全部岗位"],["journey","求职全流程"]]],
+  ["resumes","简历工作室",Files],
+  ["materials","个人资料库",BookOpen],
 ];
+function currentPage() {
+  const key = window.location.hash.slice(1).split("/")[0].replace("r-agent","r_agent");
+  return key==="settings" || NAV.some(([id,,,tabs])=>id===key || tabs?.some(([k])=>k===key)) ? key : "plan";
+}
 const CLOSED = ["offer", "rejected", "abandoned"];
 const meaningfulError = (e) =>
   e.name === "ZodError"
@@ -124,7 +123,17 @@ export default function App() {
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [resumeId,setResumeId]=useState("");
-  const [page, setPage] = useState(window.location.hash==="#plan"?"plan":/^#journey(\/|$)/.test(window.location.hash) ? "journey" : window.location.hash === "#guopin" ? "guopin" : window.location.hash === "#mynavi" ? "mynavi" : window.location.hash === "#linkedin" ? "linkedin" : window.location.hash === "#r-agent" ? "r_agent" : "applications");
+  const [page,setPage]=useState(currentPage);
+  const section=NAV.find(([id,,,tabs])=>id===page || tabs?.some(([k])=>k===page));
+  useEffect(()=>{
+    const sync=()=>setPage(currentPage());
+    window.addEventListener("hashchange",sync);
+    window.addEventListener("popstate",sync);
+    return ()=>{
+      window.removeEventListener("hashchange",sync);
+      window.removeEventListener("popstate",sync);
+    };
+  },[]);
   const [sidebar, setSidebar] = useState(false);
   const [editor, setEditor] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
@@ -186,13 +195,21 @@ export default function App() {
     }
   };
   const navigate = (next) => {
-    if(next==="plan")history.replaceState(null,"","#plan")
-    else if(window.location.hash==="#plan")history.replaceState(null,"",next==="journey"?"#journey":window.location.pathname+window.location.search)
+    const hash="#"+next.replace("r_agent","r-agent");
+    if(window.location.hash!==hash)history.pushState(null,"",hash);
+    if(next==="journey")window.dispatchEvent(new Event("flowList"));
+    window.scrollTo(0,0);
     setPage(next);
     setSidebar(false);
     setQuery("");
   };
   const open = (kind, initial) => setEditor({ kind, initial });
+  const openJob = job => {
+    if (!job.journey || job.is_archived) return open("jobs",job);
+    sessionStorage.setItem("flowTarget",job.id);
+    navigate("journey");
+    window.dispatchEvent(new Event("flowTarget"));
+  };
   const save = async (kind, value) => {
     await mutate((s) => upsert(s, kind, value));
     notify("Changes saved");
@@ -348,7 +365,7 @@ export default function App() {
           className="brand"
           onClick={(e) => {
             e.preventDefault();
-            navigate("applications");
+            navigate("plan");
           }}
         >
           <span className="brand-mark">
@@ -360,13 +377,13 @@ export default function App() {
         </a>
         <div className="workspace-label">PERSONAL WORKSPACE</div>
         <nav>
-          {NAV.map(([key, name, Icon], index) => (
+          {NAV.map(([key, name, Icon]) => (
             <button
-              className={`${page === key ? "selected" : ""} ${index === 6 ? "nav-divider" : ""}`}
+              className={section?.[0] === key ? "selected" : ""}
               key={key}
               aria-label={name}
-              aria-current={page === key ? "page" : undefined}
-              onClick={() => {if(key==="journey")window.dispatchEvent(new Event("flowList"));navigate(key)}}
+              aria-current={section?.[0] === key ? "page" : undefined}
+              onClick={() => key==="tracker"?filterTracker():navigate(key)}
             >
               <Icon size={18} strokeWidth={1.7} />
               <span>{name}</span>
@@ -404,7 +421,7 @@ export default function App() {
             <span className="muted">Workspace</span>
             <ChevronRight size={14} />
             <span>
-              {NAV.find((n) => n[0] === page)?.[1] || (page==="tracker"?"全部岗位":"Settings & data")}
+              {section?.[1] || "Settings & data"}
             </span>
           </div>
           <div className="topbar-right">
@@ -421,10 +438,15 @@ export default function App() {
           </div>
         </header>
         <main>
+          {section?.[3] && <div className="sectionLinks" role="group" aria-label={section[1]+"视图"}>
+            {section[3].map(([key,title])=><button key={key}
+              aria-current={page===key?"page":undefined}
+              onClick={()=>key==="tracker"?filterTracker():navigate(key)}>{title}</button>)}
+          </div>}
           {(page==="linkedin" || page==="mynavi") && <LinkedIn key={page} mynavi={page==="mynavi"} state={state} mutate={mutate} notify={notify} open={open} />}
           {page==="guopin" && <Guopin jobs={state.jobs} open={open} mutate={mutate} notify={notify}/>}
           {page==="applications" && <Applications goGuopin={()=>navigate("guopin")} state={state} mutate={mutate} notify={notify} goJobs={()=>filterTracker()} goMynavi={()=>navigate("mynavi")} goLinked={()=>navigate("linkedin")} goAgent={()=>navigate("r_agent")} goResume={id=>{setResumeId(id);navigate("resumes")}}/>}
-          {page==="tracker"&&<Button onClick={()=>navigate("applications")}>← Application Overview</Button>}
+
           {page==="daily" && <DailyActivity jobs={state.jobs} reviews={state.reviews} open={open} deleteItem={deleteItem} navigate={navigate}/>}
           {page==="tracker" && (
             <>
@@ -694,7 +716,7 @@ export default function App() {
                         <td>
                           <button
                             className="job-name"
-                            onClick={() => open("jobs", job)}
+                            onClick={() => openJob(job)}
                           >
                             <span className="company-monogram">
                               {job.company.slice(0, 1)}
@@ -704,6 +726,12 @@ export default function App() {
                               <span>{job.role}</span>
                             </span>
                           </button>
+                          {!job.is_archived && !job.journey && /^https:\/\//i.test(job.job_link) && (
+                            <button className="prepareFlow" onClick={() => {
+                              navigate("journey");
+                              window.dispatchEvent(new CustomEvent("prepareFlow", {detail:job.job_link}));
+                            }}>带入全流程 →</button>
+                          )}
                         </td>
                         <td>
                           <Deadline job={job} />
@@ -818,10 +846,10 @@ export default function App() {
               </div>
             </>
           )}
-          {page==="plan" && <CareerView/>}
+          {page==="plan" && <Today jobs={state.jobs} {...{due,interviews,navigate,filterTracker,openJob}}/>}
           <div hidden={page!=="journey"}><Journey setResumeId={setResumeId} {...{state,mutate,notify,navigate}} /></div>
           {page === "r_agent" && <RAgent state={state} mutate={mutate} notify={notify} />}
-          {page==="materials" && <InlineMaterials items={state.materials} mutate={mutate} deleteItem={deleteItem} notify={notify}/>}
+          {page==="materials" && <InlineMaterials resumes={state.resumes} library={state.library} items={state.materials} mutate={mutate} deleteItem={deleteItem} notify={notify}/>}
           {page==="resumes" && <ResumeStudio state={state} mutate={mutate} notify={notify} deleteItem={deleteItem} selected={resumeId} select={setResumeId}/>}
           {page === "settings" && (
             <>
@@ -885,7 +913,7 @@ export default function App() {
                     <h2>Backup & restore</h2>
                     <p>
                       A backup includes your tasks, applications, materials, resume
-                      drafts and original uploads, reviews, daily usage, and import preferences. Backup files
+                      drafts, original uploads, personal profiles, application answers, reviews, daily usage, and import preferences. Backup files
                       contain private information.
                     </p>
                     <div className="inline-actions">
@@ -952,7 +980,7 @@ export default function App() {
                           state.materials.length ||
                           state.resumes.length ||
                           state.reviews.length ||
-                          state.tasks.length || state.imports.length || state.platforms?.length
+                          state.library?.length || state.tasks.length || state.imports.length || state.platforms?.length
                         )
                       }
                       onClick={() =>
@@ -962,7 +990,7 @@ export default function App() {
                             s.materials.length ||
                             s.resumes.length ||
                             s.reviews.length ||
-                            s.tasks.length || s.imports.length || s.platforms?.length
+                            s.library?.length || s.tasks.length || s.imports.length || s.platforms?.length
                           )
                             throw new Error(
                               "The workspace is no longer empty.",
@@ -988,7 +1016,7 @@ export default function App() {
                       onClick={() =>
                         setConfirmation({
                           title: "Clear all local data?",
-                          body: "All tasks, applications, materials, resumes, reviews, usage history, and preferences in this browser will be deleted. This cannot be undone without a backup.",
+                          body: "All personal profiles, answers, tasks, applications, materials, resumes, reviews, usage history, and preferences in this browser will be deleted. This cannot be undone without a backup.",
                           action: "Delete all local data",
                           onConfirm: async () => {
                             await mutate(() => blankState(),{replaceUsage:{}});
