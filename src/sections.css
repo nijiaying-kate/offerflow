@@ -1,0 +1,96 @@
+.sectionLinks,
+.deskPanel header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+.sectionLinks button,
+.deskPanel header button {
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: transparent;
+  color: #53665f;
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+.sectionLinks button:hover,
+.deskRow:hover,
+.deskMetrics button:hover {
+  background: #edf6f3;
+}
+.sectionLinks button[aria-current],
+.deskPanel header button {
+  background: #dff3eb;
+  color: #145d4c;
+}
+.deskMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+.deskMetrics button,
+.deskPanel {
+  background: white;
+  border: 1px solid #dde6e3;
+  border-radius: 14px;
+  text-align: left;
+  padding: 20px;
+  color: #526861;
+}
+.deskMetrics strong {
+  display: block;
+  color: #153e35;
+  font-size: 28px;
+  margin-top: 8px;
+}
+.deskPanel {
+  margin-bottom: 24px;
+  max-height: 400px;
+  overflow: auto;
+}
+.deskPanel header {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.deskPanel h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.deskRow {
+  display: grid;
+  grid-template-columns: 175px 1fr 1fr;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 14px 4px;
+  background: white;
+  border: none;
+  border-top: 1px solid #edf1ef;
+  color: #34544a;
+  overflow-wrap: anywhere;
+}
+.deskRow .late {
+  color: #b34c30;
+}
+@media (max-width: 760px) {
+  .deskMetrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .deskRow {
+    grid-template-columns: 1fr;
+  }
+  .deskMetrics button {
+    padding: 12px;
+  }
+}
+.prepareFlow {
+  background: transparent;
+  border: none;
+  color: #12624e;
+  padding: 6px 0 0;
+  font-size: 12px;
+}

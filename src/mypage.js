@@ -1,4 +1,4 @@
-import { salaryEligibility } from "./ragent";
+import { applicationBlocks, excludesJapanese, salaryEligibility } from "./ragent";
 export function offerId(link) {
   return /^https:\/\/mypage\.r-agent\.com\/joboffers\/(\d+)\/?(?:\?|$)/.exec(
     link,
@@ -88,7 +88,11 @@ export function readPage(data, jobs) {
 export function ready(j) {
   return (
     !!offerId(j.job_link) &&
+    !applicationBlocks(j).length &&
     salaryEligibility(j.r_agent?.salary) === "pass" &&
+    !excludesJapanese(
+      j.role + "\n" + (j.r_agent?.description || j.notes || ""),
+    ) &&
     j.r_agent?.observed === "open" &&
     !j.is_archived &&
     ["to_review", "to_apply"].includes(j.status) &&

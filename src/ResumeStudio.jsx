@@ -1,4 +1,8 @@
 import { resumeTemplates } from "./resumeTemplates";
+import ResumeSkills from "./ResumeSkills.jsx";
+import ResumeUpload from "./ResumeUpload";
+import { downloadOriginal } from "./resumeImport";
+import { Upload } from "lucide-react";
 import { useState, useRef, useLayoutEffect, useEffect, useMemo } from "react";
 import {
   Plus,
@@ -111,6 +115,7 @@ function JobLink({ jobs, record, change }) {
           onClick={() =>
             change({
               job_id: "",
+              job_description: "",
               target_company: "",
               target_role: "",
               job_link: "",
@@ -132,6 +137,7 @@ function JobLink({ jobs, record, change }) {
               e.currentTarget.closest("details").open = false;
               change({
                 job_id: j.id,
+                job_description: j.linkedin_jd || j.r_agent?.description || j.notes || "",
                 target_company: j.company,
                 target_role: j.role,
                 job_link: j.job_link || "",
@@ -218,7 +224,6 @@ function Document({ item, state, mutate, notify, create, deleteItem }) {
       }),
     );
   }
-  const tailored = r.tailored || r.job_id;
   return (
     <div className="rs-doc">
       <div className="rs-name">
@@ -244,6 +249,15 @@ function Document({ item, state, mutate, notify, create, deleteItem }) {
         </button>
       </div>
       <div className="rs-tools">
+        {r.original && (
+          <button
+            title={r.original.name}
+            onClick={() => downloadOriginal(r.original)}
+          >
+            <Download size={14} />
+            下载原件 · {r.original.ext.toUpperCase()}
+          </button>
+        )}
         <button
           aria-pressed={!previewOnly}
           onClick={() => setPreviewOnly(false)}
@@ -287,7 +301,7 @@ function Document({ item, state, mutate, notify, create, deleteItem }) {
         </button>
       </div>
       <div className="rs-meta">
-        {tailored && !frozen && (
+        {!frozen && (
           <JobLink jobs={state.jobs} record={r} change={change} />
         )}
         {frozen && (
@@ -331,6 +345,7 @@ function Document({ item, state, mutate, notify, create, deleteItem }) {
           </button>
         )}
       </div>
+      <ResumeSkills key={r.job_id} r={r} jobs={state.jobs} copy={copy} create={create} />
       <div className={previewOnly ? "rs-content" : "rs-split"}>
         {!previewOnly && (
           <textarea
@@ -363,6 +378,7 @@ export default function ResumeStudio({
   selected,
   select,
 }) {
+  const [upload, setUpload] = useState(false);
   const list = state.resumes;
   const current = list.find((r) => r.id === selected) || list[0];
   async function create(r) {
@@ -373,6 +389,7 @@ export default function ResumeStudio({
         r.name = base + " (" + n++ + ")";
       await mutate((s) => upsert(s, "resumes", r));
       select(r.id);
+      return true;
     } catch (e) {
       notify(e.message, true);
     }
@@ -380,8 +397,15 @@ export default function ResumeStudio({
   const group = (r) => (r.captured_at ? 2 : r.job_id || r.tailored ? 1 : 0);
   return (
     <div className="rs">
+      {upload && (
+        <ResumeUpload create={create} close={() => setUpload(false)} />
+      )}
       <div className="rs-header">
-        <h1>Resume workspaces</h1>
+        <h1>简历工作室</h1>
+        <button className="rs-import" onClick={() => setUpload(true)}>
+          <Upload size={16} />
+          上传简历
+        </button>
         <button
           onClick={() =>
             create({ ...newResume(), name: "新简历 " + (list.length + 1) })
@@ -422,6 +446,11 @@ export default function ResumeStudio({
                     {i === 2 ? <History size={15} /> : <FileText size={15} />}
                     <span>
                       {r.name}
+                      {r.original && (
+                        <small>
+                          {r.original.ext.toUpperCase()} · 已保留原件
+                        </small>
+                      )}
                       {i === 2 && (
                         <small>
                           {new Date(r.captured_at).toLocaleTimeString()}
@@ -457,7 +486,7 @@ export default function ResumeStudio({
             {...{ state, mutate, notify, create, deleteItem }}
           />
         ) : (
-          <p>新建一份简历，或从 Applications 中选择岗位。</p>
+          <p>上传 Word 或 PDF，或新建一份简历。</p>
         )}
       </div>
     </div>

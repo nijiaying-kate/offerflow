@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { searches } from "../extension/search.js";
 
 export const STATUSES = [
   "to_review",
@@ -89,6 +90,7 @@ const base = {
   updated_at: z.string().datetime(),
 };
 const jobSchema = z.object({
+  guopin:z.object({owner:text,contract:text,eligible:text,signer:text,proof:text,business:text,hours:text,growth:text,pay:text,checked:z.boolean().optional()}).optional(),
   ...base,
   company: z.string().trim().min(1),
   role: z.string().trim().min(1),
@@ -96,6 +98,14 @@ const jobSchema = z.object({
   priority: z.enum(PRIORITIES),
   role_category: text,
   location: text,
+  journey:z.object({ai:z.object({
+    brief:z.string().optional(),strategy:z.string().optional(),letter:z.string().optional(),prep:z.string().optional(),
+    decision:z.string().optional(), evidence:z.string().optional(), gaps:z.string().optional(),
+    report:z.string().optional(), sources:z.string().optional(), checks:z.string().optional(),
+    resumeId:z.string().optional(), question:z.string().optional(),
+    turns:z.array(z.object({round:z.string(),question:z.string(),answer:z.string(),feedback:z.string(),at:z.string()})).optional()
+  }).optional(),jd:z.string(),research:z.string(),due:z.string(),log:z.array(z.object({at:z.string(),note:z.string()}))}).optional(),
+  linkedin_term:text.optional(),
   linkedin_jd:text.optional(),
   linkedin_country:z.enum(["JP","CN"]).optional(),
   external_url:url.optional(),easy_apply:z.boolean().optional(),
@@ -114,7 +124,7 @@ const jobSchema = z.object({
   import_batch_id: text,
   r_agent: z.object({
     platform_id: text,
-    searchGroups: z.array(z.number().int().min(1).max(30)).optional(),
+    searchGroups: z.array(z.number().int().min(1).max(searches.length)).optional(),
     holidayDays: z.number().optional(),
     evidence: z.string().optional(),
     verifiedAt: z.string().optional(),
@@ -150,6 +160,7 @@ const resumeSchema = z.object({
   job_description: text,
   job_description_keywords: text,
   matched_material_ids: z.array(z.string()),
+  original:z.object({name:z.string().min(1).max(512).regex(/^[^/\\]+[.](?:docx?|pdf)$/i),ext:z.enum(["doc","docx","pdf"]),data:z.string().max(11184812).regex(/^[A-Za-z0-9+/]+={0,2}$/)}).refine(o=>o.data.length%4===0&&o.name.toLowerCase().endsWith("."+o.ext)).optional(),
   pdf_snapshot: z.string().max(1500000).regex(/^JVBERi0[A-Za-z0-9+/=]+$/).optional(),
   tailored: z.boolean().optional(),
   captured_at: z.string().datetime().optional(),
@@ -186,19 +197,24 @@ export const rulesSchema = z.object({
   openOnly: z.boolean().default(true),
 });
 export const stateSchema = z.object({
-  bloomPlans:z.record(z.string(),z.object({d:date.optional(),time:text.optional(),done:z.boolean().optional(),doneAt:count.optional(),scheduledAt:count.optional()})).optional(),
-  tasks: z.array(z.object({
-    ...base,title:z.string().trim().min(1),project:text,notes:text,deadline:date,
-    horizon:z.enum(["auto","short","medium","long"]),priority:z.boolean(),
-    status:z.enum(["todo","doing","done"]),completed:z.string().datetime().nullable(),
-  })).default([]),
   version: z.literal(1),
   platforms:z.array(z.object({
     id:z.string().min(1),country:z.enum(["JP","CN"]),name:z.string().trim().min(1),url,phase:text,
     companies:count.nullable().optional(),roles:count.nullable().optional(),interviews:count.nullable().optional(),offers:count.nullable().optional(),
     last:date,deadline:date,archived:z.boolean().optional(),order:count.optional()
   })).optional(),
+  bloomPlans:z.record(z.string(),z.object({d:date.optional(),time:text.optional(),done:z.boolean().optional(),doneAt:count.optional(),scheduledAt:count.optional()})).optional(),
+  tasks: z.array(z.object({
+    ...base,title:z.string().trim().min(1),project:text,notes:text,deadline:date,
+    horizon:z.enum(["auto","short","medium","long"]),priority:z.boolean(),
+    status:z.enum(["todo","doing","done"]),completed:z.string().datetime().nullable(),
+  })).default([]),
   jobs: z.array(jobSchema),
+  library: z.array(z.object({
+    key: z.string().min(1), lang: z.enum(["zh","en","ja"]),
+    value: z.string().trim().min(1), source: z.string(),
+    verified: z.boolean(), updated: z.string().datetime(),
+  })).refine(rows => new Set(rows.map(r=>r.lang+":"+r.key)).size === rows.length).optional(),
   materials: z.array(materialSchema),
   resumes: z.array(resumeSchema),
   reviews: z.array(reviewSchema),
@@ -337,6 +353,7 @@ export const newReview = (jobs,week=monday()) => ({
 export function upsert(state, collection, entry) {
   const previous = state[collection].find((x) => x.id === entry.id);
   const next = { ...entry, updated_at: new Date().toISOString() };
+  if (previous?.guopin && ["role","company","job_link"].some(k=>previous[k]!==next[k])) delete next.guopin;
   if(collection==="jobs" && !previous && next.status==="applied" && !next.events.some(e=>e.status==="applied"))
     next.events=[...next.events,{status:"applied",at:next.updated_at}];
   if(collection==="jobs"&&next.status!=="to_apply"&&next.registering)next.registering=false;

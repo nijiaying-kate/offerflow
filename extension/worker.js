@@ -1,3 +1,4 @@
+import {connectGuopin} from "./guopin.js";
 import {connectLinkedIn} from "./linkedin.js";
 import { salaryEligibility } from "./salary.js";
 import { searches, searchUrl, newest, selectBatch } from "./search.js";
@@ -240,7 +241,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 // Read one existing offer per request. Never invoke the application workflow.
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  if (msg.type !== "history-check" || sender.origin !== app || sender.frameId !== 0) return;
+  if (msg.type !== "history-check" || ![app,"http://127.0.0.1:5173"].includes(sender.origin) || sender.frameId !== 0) return;
   const id = String(msg.id);
   if (!/^\d+$/.test(id) || busy) { reply({error:"busy"}); return; }
   busy = true;
@@ -417,3 +418,5 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     .finally(()=>{busy=false;});
   return true;
 });
+
+connectGuopin();

@@ -1,4 +1,6 @@
 import { services, isMynavi } from "./mynavi";
+import JobGrade, { gradeBreakdown } from "./JobGrade";
+import { rateJob, loadPlans, savePlans } from "./linkedinProfile";
 import LinkedInCapture from "./LinkedInCapture";
 import { useState, useMemo } from "react";
 import { Cell } from "./Applications";
@@ -11,12 +13,10 @@ import {
   sentDay,
   patchJobs,
 } from "./linkedinJobs";
-import { safeUrl, newResume, upsert } from "./model";
+import { safeUrl } from "./model";
 import "./linkedin.css";
-const method = (j) =>
-  j.direct_country ? "官网" : j.easy_apply ? "Easy Apply" : "待确认";
-const methods = ["待确认", "Easy Apply", "官网"];
 const tabs = {
+  新发现: (j) => j.status === "to_review",
   待投递: (j) => j.status === "to_apply",
   全部岗位: () => true,
   已投递: (j) =>
@@ -32,9 +32,6 @@ const tabs = {
   Offer: (j) => j.status === "offer",
   已归档: (j) => j.is_archived,
 };
-function options(values) {
-  return values.map((v) => <option key={v}>{v}</option>);
-}
 export default function LinkedIn({
   state,
   mutate,
@@ -43,11 +40,22 @@ export default function LinkedIn({
   mynavi = false,
 }) {
   const belongs = mynavi ? isMynavi : isLinked;
+  const [plans, setPlans] = useState(loadPlans);
+  const [grade, setGrade] = useState("");
+  const [rating, showRating] = useState(null);
+  const change = (plan) => {
+    const next = { ...plans, [plan.country]: plan };
+    try {
+      savePlans(next);
+      setPlans(next);
+    } catch {
+      notify("本地搜索条件保存失败", true);
+    }
+  };
   const [description, showDescription] = useState(null);
   const [tab, setTab] = useState("待投递"),
     [q, setQuery] = useState(""),
     [region, setRegion] = useState(""),
-    [mode, setMode] = useState(""),
     [picked, setPicked] = useState([]),
     [limit, setLimit] = useState(60);
   const [adding, setAdding] = useState(false),
@@ -71,18 +79,37 @@ export default function LinkedIn({
     }
     return map;
   }, [state.jobs]);
-  const jobs = state.jobs.filter(belongs).reverse();
-  const filtered = jobs.filter(
+  const jobs = useMemo(
+    () => state.jobs.filter(belongs).reverse(),
+    [state.jobs, belongs],
+  );
+  const scores = useMemo(
+    () =>
+      new Map(
+        jobs.map((j) => [j.id, rateJob(j, plans[mynavi ? "JP" : market(j)])]),
+      ),
+    [jobs, plans],
+  );
+  const matches = jobs.filter(
     (j) =>
       (!region || (mynavi ? j.source : market(j)) === region) &&
-      (!mode || method(j) === mode) &&
-      norm([j.company, j.role, j.location, j.job_link].join(" ")).includes(
-        norm(q),
-      ),
+      norm(
+        [j.company, j.role, j.location, j.job_link, j.linkedin_term].join(" "),
+      ).includes(norm(q)),
   );
+  const accepts = (j, g) =>
+    [scores.get(j.id).grade, scores.get(j.id).gradeType].includes(g);
+  const groupWithoutGrade = (g) =>
+    matches.filter(
+      (j) =>
+        j.is_archived === (tab === "已归档") && tabs[tab](j) && accepts(j, g),
+    ).length;
+  const filtered = grade ? matches.filter((j) => accepts(j, grade)) : matches;
   const group = (t) =>
     filtered.filter((j) => j.is_archived === (t === "已归档") && tabs[t](j));
-  const rows = group(tab),
+  const weight = (j) =>
+    scores.get(j.id).grade === "?" ? -1 : scores.get(j.id).score;
+  const rows = group(tab).sort((a, b) => weight(b) - weight(a)),
     visible = rows.slice(0, limit);
   const selected = visible
     .filter((j) => picked.includes(j.id))
@@ -111,10 +138,10 @@ export default function LinkedIn({
     notify("已加入 " + n + " 个岗位");
     if (!preview.errors.length) setRaw("");
     setAdding(!!preview.errors.length);
+    setGrade("");
     setTab("待投递");
     setRegion("");
     setQuery("");
-    setMode("");
     reset();
   }
   const update = (ids, changes) =>
@@ -146,14 +173,49 @@ export default function LinkedIn({
           mutate={mutate}
           country={country}
           setCountry={setCountry}
-          onImport={() => {
-            setTab("待投递");
+          plans={plans}
+          change={change}
+          onImport={(auto) => {
+            setGrade("");
+            setTab(auto ? "新发现" : "待投递");
             setRegion("");
-            setMode("");
             setQuery("");
             reset();
           }}
         />
+      )}
+      {rating && (
+        <dialog
+          className="li-description"
+          ref={(d) => {
+            if (d && !d.open) d.showModal();
+          }}
+          onClose={() => showRating(null)}
+        >
+          <div className="li-bar">
+            <strong>
+              {rating.company} · {rating.role}
+            </strong>
+            <button onClick={() => showRating(null)}>关闭</button>
+          </div>
+          <article>
+            <b>
+              <JobGrade analysis={scores.get(rating.id)} /> ·{" "}
+              {rating.linkedin_term || "已有岗位"}
+            </b>
+            <p>
+              {scores.get(rating.id)?.raw != null &&
+                "分项合计 " + scores.get(rating.id).raw + " 分 · "}
+              {scores.get(rating.id)?.reason}
+            </p>
+            <p>{scores.get(rating.id)?.fit}</p>
+            <p>待核实 · {scores.get(rating.id)?.gap}</p>
+            <p>
+              {gradeBreakdown(scores.get(rating.id)).split("\n").join("　")}
+            </p>
+            按履历证据和岗位要求估算，未确认的硬性条件会限制最高评级。
+          </article>
+        </dialog>
       )}
       {description && (
         <dialog
@@ -193,7 +255,7 @@ export default function LinkedIn({
             )}
           </div>
           也可从 Excel 粘贴或导入
-          CSV。按列填写链接、公司、岗位、地点、申请方式、官网链接、截止日（YYYY-MM-DD）。仅链接必填。
+          CSV。前四列依次为链接、公司、岗位、地点，仅链接必填。兼容原七列格式。
           <textarea
             rows={5}
             aria-label="岗位链接列表"
@@ -246,6 +308,24 @@ export default function LinkedIn({
       </div>
       <div className="ragent-filters">
         <label>
+          评级
+          <select
+            value={grade}
+            onChange={(e) => {
+              setGrade(e.target.value);
+              reset();
+            }}
+          >
+            <option value="">全部评级</option>
+            {["S", "A", "匹配型", "挑战型", "B", "C", "D", "?"].map((g) => (
+              <option key={g} value={g}>
+                {g === "?" ? "待补 JD" : g.length > 1 ? "A · " + g : g + " 级"}{" "}
+                · {groupWithoutGrade(g)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           搜索
           <input
             value={q}
@@ -277,19 +357,6 @@ export default function LinkedIn({
             ))}
           </select>
         </label>
-        <label>
-          申请方式
-          <select
-            value={mode}
-            onChange={(e) => {
-              setMode(e.target.value);
-              reset();
-            }}
-          >
-            <option value="">全部方式</option>
-            {options(mynavi ? ["待确认", "官网"] : methods)}
-          </select>
-        </label>
       </div>
       {!rows.length ? (
         <div className="li-panel">
@@ -314,11 +381,12 @@ export default function LinkedIn({
                   />
                 </th>
                 {[
+                  "评级",
                   "公司 / 岗位",
+                  "推荐理由",
                   mynavi ? "来源 / 地点" : "地区 / 地点",
-                  "申请方式",
+
                   "进度 / 投递日",
-                  "截止日 / 简历",
                   "操作",
                 ].map((x) => (
                   <th key={x}>{x}</th>
@@ -349,7 +417,6 @@ export default function LinkedIn({
                     ? j.external_url
                     : j.job_link,
                 );
-                const resumes = state.resumes.filter((r) => r.job_id === j.id);
                 return (
                   <tr key={j.id}>
                     <td>
@@ -367,6 +434,21 @@ export default function LinkedIn({
                       />
                     </td>
                     <td>
+                      <button
+                        className="li-grade"
+                        data-grade={scores.get(j.id).grade}
+                        title={
+                          gradeBreakdown(scores.get(j.id)) +
+                          "\n" +
+                          scores.get(j.id).reason
+                        }
+                        aria-label={j.company + " 评级理由"}
+                        onClick={() => showRating(j)}
+                      >
+                        <JobGrade analysis={scores.get(j.id)} />
+                      </button>
+                    </td>
+                    <td>
                       {cell("company", "公司")}
                       {cell("role", "岗位")}
                       {similar.length > 0 && (
@@ -382,6 +464,16 @@ export default function LinkedIn({
                           {(exact || similar[0]).source} · {similar.length} 条
                         </small>
                       )}
+                    </td>
+                    <td className="li-reason">
+                      <div>
+                        <b>匹配</b>
+                        {scores.get(j.id).fit}
+                      </div>
+                      <div>
+                        <b>待核实</b>
+                        {scores.get(j.id).gap}
+                      </div>
                     </td>
                     <td>
                       {mynavi ? (
@@ -407,28 +499,6 @@ export default function LinkedIn({
                         </select>
                       )}
                       {cell("location", "地点")}
-                    </td>
-                    <td>
-                      <select
-                        aria-label="方式"
-                        value={method(j)}
-                        onChange={(e) =>
-                          save({
-                            linkedin_country: mynavi ? undefined : market(j),
-                            direct_country:
-                              e.target.value === "官网"
-                                ? mynavi
-                                  ? "JP"
-                                  : market(j)
-                                : undefined,
-                            easy_apply: e.target.value === "Easy Apply",
-                          })
-                        }
-                      >
-                        {options(mynavi ? ["待确认", "官网"] : methods)}
-                      </select>
-                      {j.direct_country &&
-                        cell("external_url", "官网链接", "url")}
                     </td>
                     <td>
                       <select
@@ -460,81 +530,52 @@ export default function LinkedIn({
                       )}
                     </td>
                     <td>
-                      {cell("deadline", "截止日", "date")}
-                      <select
-                        aria-label="关联简历"
-                        value=""
-                        onChange={(e) => {
-                          const id = e.target.value;
-                          if (resumes.some((r) => r.id === id))
-                            return goResume(id);
-                          const base = state.resumes.find((r) => r.id === id);
-                          const r = {
-                            ...newResume(j),
-                            tailored: true,
-                            resume_draft: base?.resume_draft || "",
-                            name: j.company + " · " + (base?.name || j.role),
-                          };
-                          run(async () => {
-                            await mutate((s) => upsert(s, "resumes", r));
-                            goResume(r.id);
-                          });
-                        }}
-                      >
-                        <option value="" disabled>
-                          {resumes.length
-                            ? resumes.length + " 份简历"
-                            : "＋ 简历"}
-                        </option>
-                        {resumes.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name}
-                          </option>
-                        ))}
-                        <option value="blank">新建简历</option>
-                        {state.resumes
-                          .filter(
-                            (r) => !r.job_id && !r.tailored && !r.captured_at,
-                          )
-                          .map((r) => (
-                            <option key={r.id} value={r.id}>
-                              复制 · {r.name}
-                            </option>
-                          ))}
-                      </select>
-                    </td>
-                    <td>
-                      {url && (
-                        <a href={url} target="_blank" rel="noreferrer">
-                          打开申请 ↗
-                        </a>
-                      )}
-                      {j.is_archived ? (
-                        <button onClick={() => save({ is_archived: false })}>
-                          恢复
-                        </button>
-                      ) : (
-                        !tabs.已投递(j) &&
-                        !["abandoned", "rejected"].includes(j.status) && (
-                          <button
-                            className="li-main"
-                            disabled={busy}
-                            onClick={() => save({ status: "applied" })}
-                          >
-                            已投递
-                          </button>
-                        )
-                      )}
-                      <div>
-                        {j.linkedin_jd && (
-                          <button onClick={() => showDescription(j)}>JD</button>
-                        )}
-                        <button onClick={() => open("jobs", j)}>详情</button>
-                        {!j.is_archived && (
-                          <button onClick={() => save({ is_archived: true })}>
-                            归档
-                          </button>
-                        )}
+                      <div className="li-actions">
+                        <div>
+                          {url && (
+                            <a href={url} target="_blank" rel="noreferrer">
+                              打开申请 ↗
+                            </a>
+                          )}
+                          {j.status === "to_review" && !j.is_archived ? (
+                            <button
+                              className="li-main"
+                              onClick={() => save({ status: "to_apply" })}
+                            >
+                              加入队列
+                            </button>
+                          ) : j.is_archived ? (
+                            <button
+                              onClick={() => save({ is_archived: false })}
+                            >
+                              恢复
+                            </button>
+                          ) : (
+                            !tabs.已投递(j) &&
+                            !["abandoned", "rejected"].includes(j.status) && (
+                              <button
+                                className="li-main"
+                                disabled={busy}
+                                onClick={() => save({ status: "applied" })}
+                              >
+                                已投递
+                              </button>
+                            )
+                          )}
+                        </div>
+                        <div>
+                          {j.linkedin_jd && (
+                            <button onClick={() => showDescription(j)}>
+                              JD
+                            </button>
+                          )}
+                          <button onClick={() => open("jobs", j)}>详情</button>
+                          {!j.is_archived && (
+                            <button onClick={() => save({ is_archived: true })}>
+                              归档
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </td>
                   </tr>

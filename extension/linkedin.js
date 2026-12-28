@@ -1,3 +1,4 @@
+import { discover } from "./linkedinSearch.js";
 // These functions run in Chrome's isolated world and must be self-contained.
 export async function searchCards() {
   if (
@@ -181,78 +182,108 @@ export function connectLinkedIn(port) {
         await chrome.scripting.executeScript({ target: { tabId }, func, args })
       )[0]?.result;
     try {
-      const tabs = await chrome.tabs.query({
-        url: "https://www.linkedin.com/jobs/*",
-      });
-      const search = tabs
-        .filter((t) =>
-          /^https:\/\/www\.linkedin\.com\/jobs\/(search|collections|search-results)(\/|[?#]|$)/.test(
-            t.url,
-          ),
-        )
-        .sort((a, b) => b.lastAccessed - a.lastAccessed)[0];
-      if (!search)
-        throw Error(
-          "请在同一 Chrome 中打开 LinkedIn 职位搜索结果，再开始抓取。",
-        );
-      send({ progress: "读取搜索页 · " + search.title });
-      const cards = await execute(search.id, searchCards);
-      if (!cards?.length)
-        throw Error("没有读到岗位，请检查登录状态和搜索结果。");
-      const skip = new Set(msg.known || []);
-      for (const [index, card] of cards.entries()) {
-        if (stopped) break;
-        send({
-          progress:
-            index +
-            1 +
-            " / " +
-            cards.length +
-            " · " +
-            (card.company || card.id),
+      async function* current() {
+        const tabs = await chrome.tabs.query({
+          url: "https://www.linkedin.com/jobs/*",
         });
-        if (skip.has(card.id)) {
-          send({ skip: true });
-          continue;
-        }
-        if (detail) {
-          const previous = await chrome.tabs.get(detail.id);
-          if (
-            previous.url !== expected ||
-            previous.active ||
-            previous.pendingUrl
+        const search = tabs
+          .filter((t) =>
+            /^https:\/\/www\.linkedin\.com\/jobs\/(search|collections|search-results)(\/|[?#]|$)/.test(
+              t.url,
+            ),
           )
-            throw Error("详情标签已切换，抓取暂停。");
+          .sort((a, b) => b.lastAccessed - a.lastAccessed)[0];
+        if (!search)
+          throw Error(
+            "请在同一 Chrome 中打开 LinkedIn 职位搜索结果，再开始抓取。",
+          );
+        send({ progress: "读取搜索页 · " + search.title });
+        const cards = await execute(search.id, searchCards);
+        if (!cards?.length)
+          throw Error("没有读到岗位，请检查登录状态和搜索结果。");
+        yield { cards, label: "当前页" };
+      }
+      const pages = msg.plans
+        ? discover(msg.plans, execute, send, () => stopped, searchCards)
+        : current();
+      const skip = new Set(msg.known || []);
+      for await (const { cards, plan, term, label } of pages) {
+        if (stopped) break;
+        for (const [index, card] of cards.entries()) {
+          if (stopped) break;
+          send({
+            progress:
+              label +
+              " · " +
+              (index + 1) +
+              " / " +
+              cards.length +
+              " · " +
+              (card.company || card.id),
+          });
+          if (skip.has(card.id)) {
+            send({ skip: true });
+            continue;
+          }
+          skip.add(card.id);
+          if (plan) {
+            const matches = (values, text) =>
+              values.some(
+                (v) => v && text.toLowerCase().includes(v.toLowerCase()),
+              );
+            if (
+              matches(plan.exclude || [], card.role || "") ||
+              matches(plan.companies || [], card.company || "")
+            ) {
+              send({ excluded: true });
+              continue;
+            }
+          }
+          if (detail) {
+            const previous = await chrome.tabs.get(detail.id);
+            if (
+              previous.url !== expected ||
+              previous.active ||
+              previous.pendingUrl
+            )
+              throw Error("详情标签已切换，抓取暂停。");
+          }
+          expected = "https://www.linkedin.com/jobs/view/" + card.id + "/";
+          if (!detail)
+            detail = await chrome.tabs.create({ url: expected, active: false });
+          else await chrome.tabs.update(detail.id, { url: expected });
+          let info = {};
+          for (let n = 0; n < 25 && !stopped; n++) {
+            await new Promise((r) => setTimeout(r, 600));
+            const live = await chrome.tabs.get(detail.id);
+            if (live.status !== "complete" || live.pendingUrl) continue;
+            if (live.url !== expected && n < 2) continue;
+            if (!live.url?.startsWith("https://www.linkedin.com/jobs/view/"))
+              throw Error("请检查 LinkedIn 登录或验证提示，已停止。");
+            if (live.active) throw Error("详情标签已切换，抓取暂停。");
+            info = (await execute(detail.id, readPosting, [card.id])) || {};
+            if (!info.blocked) expected = live.url;
+            break;
+          }
+          if (info.blocked)
+            throw Error("请核对 LinkedIn 登录状态或岗位地址，已停止。");
+          if (plan?.easy && !card.easy && !info.easy) {
+            send({ excluded: true });
+            continue;
+          }
+          send({
+            row: {
+              ...card,
+              country: plan?.country,
+              term,
+              role: info.role || card.role,
+              company: info.company || card.company,
+              location: card.location || info.location,
+              easy: card.easy || info.easy,
+              jd: info.jd || "",
+            },
+          });
         }
-        expected = "https://www.linkedin.com/jobs/view/" + card.id + "/";
-        if (!detail)
-          detail = await chrome.tabs.create({ url: expected, active: false });
-        else await chrome.tabs.update(detail.id, { url: expected });
-        let info = {};
-        for (let n = 0; n < 25 && !stopped; n++) {
-          await new Promise((r) => setTimeout(r, 600));
-          const live = await chrome.tabs.get(detail.id);
-          if (live.status !== "complete" || live.pendingUrl) continue;
-          if (live.url !== expected && n < 2) continue;
-          if (!live.url?.startsWith("https://www.linkedin.com/jobs/view/"))
-            throw Error("请检查 LinkedIn 登录或验证提示，已停止。");
-          if (live.active) throw Error("详情标签已切换，抓取暂停。");
-          info = (await execute(detail.id, readPosting, [card.id])) || {};
-          if (!info.blocked) expected = live.url;
-          break;
-        }
-        if (info.blocked)
-          throw Error("请核对 LinkedIn 登录状态或岗位地址，已停止。");
-        send({
-          row: {
-            ...card,
-            role: info.role || card.role,
-            company: info.company || card.company,
-            location: card.location || info.location,
-            easy: card.easy || info.easy,
-            jd: info.jd || "",
-          },
-        });
       }
     } catch (e) {
       error = e.message;

@@ -1,3 +1,4 @@
+import PersonalLibrary from "./PersonalLibrary.jsx";
 import { useState, useRef, useLayoutEffect } from "react";
 import { newMaterial, upsert } from "./model";
 import { Copy, Trash2, Plus } from "lucide-react";
@@ -100,7 +101,8 @@ function Line({ item, mutate, remove, notify, fresh }) {
     </section>
   );
 }
-export default function InlineMaterials({ items, mutate, deleteItem, notify }) {
+export default function InlineMaterials({ resumes, library, items, mutate, deleteItem, notify }) {
+  const [tab, switchTab] = useState("素材");
   const [added, add] = useState(null);
   const pending = added && !items.some((x) => x.id === added.id);
   useLayoutEffect(() => {
@@ -114,14 +116,19 @@ export default function InlineMaterials({ items, mutate, deleteItem, notify }) {
     <div className="profile-sheet">
       <div className="page-heading">
         <div>
-          <h1>Personal materials</h1>
-          <span>直接编辑 · 自动保存</span>
+          <h1>个人资料库</h1>
+          <span>{tab==="素材"?"直接编辑 · 自动保存":"仅在本机处理 · 完整导出包含个人资料和答案"}</span>
         </div>
-        <button disabled={!!pending} onClick={() => add(newMaterial())}>
+        <button disabled={!!pending} onClick={() => {switchTab("素材");add(newMaterial())}}>
           <Plus size={15} />
           新增一段
         </button>
       </div>
+      <div role="group" className="personal-tabs" aria-label="个人资料管理">
+        {["素材","个人资料","申请答案","集中确认"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>switchTab(t)}>{t}</button>)}
+      </div>
+      <PersonalLibrary tab={tab} items={items} resumes={resumes} library={library} mutate={mutate} notify={notify}/>
+      <div hidden={tab!=="素材"}>
       {rows.map((item) => (
         <Line
           key={item.id}
@@ -136,6 +143,7 @@ export default function InlineMaterials({ items, mutate, deleteItem, notify }) {
           }
         />
       ))}
+      </div>
     </div>
   );
 }

@@ -1,0 +1,604 @@
+.flow {
+  max-width: 1100px;
+  margin: auto;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.flowRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.flowGrid {
+  display: grid;
+  grid-template-columns: minmax(180px, 26%) minmax(0, 1fr);
+  gap: 18px;
+}
+.flow section,
+.flow aside button,
+.flow article {
+  padding: 20px;
+  background: white;
+  border: 1px solid #dde4e8;
+  border-radius: 14px;
+}
+.flow aside button {
+  width: 100%;
+  text-align: left;
+}
+.flow article,
+.flow aside button[aria-pressed="true"] {
+  background: #eff8f5;
+  border-color: #a5cec3;
+}
+.flow h3 {
+  margin: 20px 0 10px;
+}
+.flow article h3 {
+  margin-top: 0;
+}
+.flow p,
+.flow small {
+  color: #536579;
+}
+.flow p {
+  margin: 8px 0 14px;
+}
+.flow input,
+.flow textarea,
+.flow button,
+.flowAlert {
+  font: inherit;
+  border: 1px solid #cbd6de;
+  background: white;
+  color: #234157;
+  border-radius: 9px;
+  padding: 9px 12px;
+  margin: 5px 6px 8px 0;
+}
+.flow input,
+.flow textarea {
+  width: 100%;
+  display: block;
+}
+.flow textarea {
+  min-height: 100px;
+}
+.flow fieldset {
+  border: none;
+  padding: 0;
+  min-width: 0;
+}
+.flow button,
+.flow summary,
+.flowAlert {
+  cursor: pointer;
+}
+.flow button:hover,
+.flow .go {
+  background: #11685d;
+  color: white;
+}
+.flow button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.flow details {
+  margin: 16px 0;
+}
+.flow a {
+  color: #11685d;
+  margin-right: 12px;
+}
+.flowAlert {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  z-index: 30;
+  background: #fff1cb;
+  max-width: 85vw;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .flowGrid {
+    grid-template-columns: 1fr;
+  }
+  .flow aside {
+    max-height: 180px;
+    overflow: auto;
+  }
+}
+.flow {
+  max-width: 960px;
+  padding-bottom: 64px;
+}
+.flowHead,
+.stagePreview {
+  background: white;
+  border: 1px solid #dce5e4;
+  border-radius: 18px;
+  padding: 24px 28px;
+  margin-bottom: 18px;
+}
+.flowHead {
+  background: linear-gradient(115deg, #edf8f3, #fafdfb);
+}
+.flowHead h1 {
+  margin: 4px 0;
+  font-size: 28px;
+  color: #143932;
+}
+.flowHead .flowRow small,
+.stageBody h3 span,
+.stagePreview span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #157364;
+  font-variant-numeric: tabular-nums;
+}
+.flow .flowLink {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  background: white;
+  border: 1px solid #96bdb1;
+  border-radius: 12px;
+}
+.flow .flowLink input,
+.flow .flowLink button {
+  margin: 0;
+  border: 0;
+}
+.flow .flowLink input {
+  min-width: 0;
+  background: transparent;
+}
+.flow .flowLink button {
+  flex: none;
+  padding: 12px 19px;
+}
+.flow select {
+  max-width: 60%;
+  border: 1px solid #cbdcd7;
+  border-radius: 8px;
+  background: white;
+  padding: 9px;
+  color: #244638;
+}
+.flowHead details {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: #496560;
+}
+.stagePreview > div {
+  display: grid;
+  grid-template-columns: 42px 125px 1fr;
+  align-items: center;
+  padding: 15px 0;
+}
+.stagePreview > div + div,
+.stageBody {
+  border-top: 1px solid #e1ebe9;
+}
+.flow .stageStatus {
+  color: #174637;
+  background: #f0f7f5;
+  border-radius: 9px;
+  padding: 12px 16px;
+}
+.flow .stageStatus b {
+  margin-right: 12px;
+}
+.flow .stages {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  background: white;
+  padding: 10px 0;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.flow .stages button {
+  margin: 0;
+  border: 0;
+  background: #f3f5f7;
+  color: #4e5f70;
+  font-size: 13px;
+  padding: 10px 2px;
+  line-height: 1.5;
+}
+.flow .stages small {
+  display: block;
+  color: inherit;
+}
+.flow .stages .ready {
+  background: #dff3eb;
+  color: #116352;
+}
+.flow .stages .working,
+.flow .stages button:hover {
+  background: #166954;
+  color: white;
+}
+.stageBody {
+  padding: 18px 4px;
+  scroll-margin-top: 155px;
+}
+.flow .stageBody h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 18px;
+}
+.stageBody h3 small {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+}
+.stageBody p {
+  white-space: pre-wrap;
+  line-height: 1.85;
+  color: #314651;
+  margin: 12px 0;
+}
+.stageBody p:empty {
+  display: none;
+}
+.stageBody .paper {
+  padding: 24px;
+  border: 1px solid #d3dcde;
+  box-shadow: 0 4px 16px #3145540a;
+}
+@media (max-width: 700px) {
+  .flowHead,
+  .stagePreview,
+  .flow section {
+    padding: 14px;
+  }
+  .flow .stages {
+    display: flex;
+    overflow: auto;
+  }
+  .flow .stages button {
+    min-width: 76px;
+  }
+  .stagePreview > div {
+    grid-template-columns: 36px 1fr;
+  }
+  .stagePreview small {
+    grid-column: 2;
+  }
+  .flowHead h1 {
+    font-size: 22px;
+  }
+  .flow select {
+    max-width: 48%;
+  }
+  .flow .flowLink button {
+    padding: 8px;
+  }
+}
+.flow .reportText {
+  color: #263f49;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  margin: 12px 0 18px;
+  min-width: 0;
+}
+.flow .reportText :is(h4, h5, h6) {
+  color: #164e45;
+  font-weight: 650;
+  line-height: 1.5;
+  margin: 1.35em 0 0.45em;
+}
+.flow .reportText h4 {
+  font-size: 1.14em;
+}
+.flow .reportText :is(h5, h6) {
+  font-size: 1em;
+}
+.flow .reportText p {
+  white-space: pre-line;
+  margin: 0.5em 0;
+}
+.flow .reportText :is(ul, ol) {
+  display: block;
+  margin: 0.55em 0 1em;
+  padding-inline-start: 2em;
+  list-style-position: outside;
+}
+.flow .reportText ol {
+  list-style-type: decimal;
+}
+.flow .reportText ul {
+  list-style-type: disc;
+}
+.flow .reportText li {
+  display: list-item;
+  white-space: pre-line;
+  margin: 0.4em 0;
+  padding-inline-start: 0.25em;
+}
+.flow .reportText li::marker {
+  color: #136a58;
+  font-weight: 650;
+}
+.flow .reportText li :is(ul, ol) {
+  margin-block: 0.25em;
+}
+.flow .reportText blockquote {
+  margin: 1em 0;
+  padding: 0.4em 1em;
+  border-left: 3px solid #318174;
+  background: #f5faf9;
+}
+.flow .reportText pre {
+  white-space: pre-wrap;
+  background: #eff5f4;
+  padding: 12px;
+}
+.flow .reportText a {
+  margin: 0;
+  text-decoration: underline;
+}
+.flow .reportTable {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid #d4e2de;
+  border-radius: 10px;
+  margin: 1em 0;
+}
+.flow .reportTable table {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.65;
+  font-size: inherit;
+}
+.flow .reportTable :is(th, td) {
+  padding: 11px 14px;
+  white-space: normal;
+  vertical-align: top;
+  min-width: 9em;
+  max-width: none;
+  font-size: 0.95em;
+  color: #274047;
+  border: 1px solid #dfebe6;
+}
+.flow .reportTable th {
+  color: #154f43;
+  background: #e6f3ee;
+  font-weight: 650;
+}
+.flow .reportTable tr:nth-child(even) {
+  background: #f7faf9;
+}
+.flow .jobBack {
+  margin-bottom: 12px;
+}
+.flow .jobBack button {
+  border: none;
+  background: transparent;
+  color: #136a58;
+  font-weight: 600;
+  padding-left: 0;
+}
+.jobTools,
+.jobSearch,
+.jobSearch label,
+.jobFilters,
+.jobTime,
+.jobIdentity,
+.jobMeter {
+  display: flex;
+  align-items: center;
+}
+.jobTools {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 24px 0 14px;
+}
+.jobSearch,
+.jobFilters {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.flow .jobSearch label,
+.flow .jobSearch select {
+  border: 1px solid #d9e5df;
+  background: white;
+  border-radius: 9px;
+  padding: 0 10px;
+  color: #546862;
+  height: 37px;
+  font-size: 13px;
+  max-width: none;
+}
+.flow .jobSearch input {
+  border: 0;
+  min-width: 0;
+  width: 140px;
+  padding: 6px;
+  margin: 0;
+  background: transparent;
+}
+.flow .jobFilters button {
+  border: none;
+  background: transparent;
+  color: #48605b;
+  font-size: 13px;
+  padding: 7px 9px;
+  margin: 0;
+}
+.flow .jobFilters button span {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.flow .jobFilters button[aria-pressed="true"],
+.flow .jobFilters button:hover {
+  background: #155e52;
+  color: white;
+}
+.jobRows,
+.jobEmpty {
+  border: 1px solid #dce6e2;
+  background: white;
+  border-radius: 15px;
+  overflow: hidden;
+}
+.jobEmpty {
+  text-align: center;
+  padding: 40px;
+  color: #45786d;
+}
+.flow .jobLine {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(155px, 1fr) 88px minmax(
+      118px,
+      0.9fr
+    ) 18px;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+  padding: 21px 22px;
+  font-size: 14px;
+  color: #203b39;
+  border-top: 1px solid #e7eeeb;
+}
+.flow button.jobLine:hover,
+.flow button.jobLine:focus-visible {
+  background: #f1faf7;
+  color: #106556;
+}
+.flow .jobLabels {
+  background: #f5f8f7;
+  color: #637770;
+  font-size: 12px;
+  border: 0;
+  padding-block: 11px;
+}
+.jobIdentity {
+  gap: 13px;
+  min-width: 0;
+}
+.jobIdentity strong,
+.jobIdentity small,
+.jobTime small {
+  display: block;
+}
+.jobIdentity strong {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.jobIdentity small {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.jobLogo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #e6f3ee;
+  border: 1px solid #d1e6dd;
+  color: #156757;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 18px;
+}
+.jobProgress,
+.jobTime,
+.jobBadge {
+  font-size: 12px;
+}
+.jobProgress {
+  font-variant-numeric: tabular-nums;
+}
+.jobMeter {
+  gap: 3px;
+  margin-top: 8px;
+  max-width: 142px;
+}
+.jobMeter i {
+  flex: 1;
+  height: 5px;
+  background: #dce7e5;
+  border-radius: 2px;
+}
+.jobMeter .filled {
+  background: #258674;
+}
+.jobMeter .doing {
+  background: #e6a343;
+}
+.jobBadge {
+  justify-self: start;
+  background: #eef2f3;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-weight: 600;
+  color: #50666b;
+}
+.jobBadge.group2 {
+  background: #def4eb;
+  color: #146750;
+}
+.jobBadge.group3 {
+  background: #e7effe;
+  color: #355d9b;
+}
+.jobBadge.group4 {
+  background: #f4ebfe;
+  color: #704396;
+}
+.jobTime {
+  gap: 7px;
+  color: #536579;
+}
+.jobTime svg {
+  flex: none;
+}
+.jobTime.late,
+.jobTime.late small {
+  color: #ae4529;
+}
+@media (max-width: 1080px) {
+  .flow .jobLine {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+    padding: 18px;
+  }
+  .flow .jobLabels,
+  .flow .jobLine > svg,
+  .jobLogo {
+    display: none;
+  }
+  .jobIdentity {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .jobBadge {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .jobTime {
+    justify-self: end;
+  }
+  .flow .jobSearch label {
+    flex: 1;
+    min-width: 100px;
+  }
+  .flow .jobSearch input {
+    width: 100%;
+  }
+}

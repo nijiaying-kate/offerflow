@@ -63,7 +63,7 @@ export default function DailyActivity({
   return (
     <div className="activity">
       <div className="act-row">
-        <h1>Activity &amp; Review</h1>
+        <h1>投递与复盘</h1>
         <div className="act-picker">
           <input
             type="date"

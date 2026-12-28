@@ -112,7 +112,13 @@ export function mergePosting(state, row, country) {
   const old = state.jobs.find((j) => jobId(j.job_link) === row.id);
   if (old && !isLinked(old)) return state;
   const job =
-    old || newJob({ source: "LinkedIn", linkedin_country: country, job_link });
+    old ||
+    newJob({
+      source: "LinkedIn",
+      linkedin_country: country,
+      job_link,
+      ...(row.term ? { status: "to_review", linkedin_term: row.term } : {}),
+    });
   const updated = {
     ...job,
     company:

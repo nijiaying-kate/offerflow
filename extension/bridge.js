@@ -82,7 +82,7 @@ if (location.origin === "http://127.0.0.1:5174") {
 }
 
 if(location.origin==="http://127.0.0.1:5174"&&window===window.top){
- document.documentElement.dataset.offerflowLinkedin='1'
+ document.documentElement.dataset.offerflowLinkedin='1.6.0'
  let current
  const emit=detail=>window.dispatchEvent(new CustomEvent('offerflow-li-result',{detail}))
  window.addEventListener('offerflow-li-stop',()=>{current?.disconnect();current=null})
@@ -97,7 +97,20 @@ if(location.origin==="http://127.0.0.1:5174"&&window===window.top){
  if(data.done){current=null;port.disconnect()}
  emit(data)
  })
- port.postMessage({known:e.detail})
+ port.postMessage(Array.isArray(e.detail)?{known:e.detail}:e.detail)
  }catch{current=null;emit({done:true,error:'请刷新插件和页面'})}
  })
+}
+
+// Read-only journey import. No application commands on the development port.
+if (window.top === window && ["http://127.0.0.1:5173","http://127.0.0.1:5174"].includes(location.origin)) {
+  document.documentElement.dataset.offerflowRole = "read-v1";
+  window.addEventListener("offerflow-role-read", async ({detail:id}) => {
+    if (!navigator.userActivation.isActive || typeof id!=="string" || !/^\d+$/.test(id)) return;
+    let result;
+    try {
+      result = await chrome.runtime.sendMessage({type:"history-check",id});
+    } catch {}
+    window.dispatchEvent(new CustomEvent("offerflow-role-result",{detail:{...(result||{error:"offline"}),id}}));
+  });
 }

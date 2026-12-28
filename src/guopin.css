@@ -1,0 +1,145 @@
+.gp {
+  padding: clamp(12px, 3vw, 36px);
+  max-width: 1200px;
+  margin: auto;
+  font-size: 14px;
+}
+.gp header,
+.gp-actions,
+.gp article {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.gp header {
+  background: #123f42;
+  color: white;
+  padding: 26px;
+  border-radius: 16px;
+  justify-content: space-between;
+  line-height: 1.65;
+}
+.gp header h2 {
+  font-size: 28px;
+  margin: 5px 0;
+}
+.gp a {
+  color: #086963;
+  text-decoration: none;
+  font-weight: 600;
+}
+.gp header a,
+.gp button,
+.gp input,
+.gp textarea {
+  padding: 10px 14px;
+  border: 1px solid #d6e2df;
+  border-radius: 9px;
+  background: white;
+  color: #234142;
+  font: inherit;
+}
+.gp button {
+  cursor: pointer;
+}
+.gp button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.gp button:hover,
+.gp button[aria-pressed="true"] {
+  background: #ddf3ed;
+}
+.gp button.gp-main {
+  background: #096b61;
+  color: white;
+}
+.gp-actions {
+  margin: 22px 0;
+}
+.gp-actions input {
+  margin-left: auto;
+}
+.gp form,
+.gp article {
+  background: white;
+  border: 1px solid #dfe7e6;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 10px;
+}
+.gp form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.gp form > *:not(label),
+.gp label:nth-last-child(-n + 3) {
+  grid-column: 1/-1;
+}
+.gp label {
+  display: grid;
+  gap: 6px;
+}
+.gp textarea {
+  min-height: 120px;
+}
+.gp article button {
+  flex: 1;
+  min-width: 180px;
+  text-align: left;
+  line-height: 1.7;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.gp article span {
+  min-width: 100px;
+}
+.gp-due {
+  color: #ab431d;
+}
+.gp-review,
+.gp-rating {
+  flex-basis: 100%;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.gp-rating {
+  color: #885510;
+  background: #fff7e6;
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+.gp-rating[data-kind="推荐"] {
+  color: #07594b;
+  background: #e1f5ee;
+}
+.gp-rating[data-kind="已排除"] {
+  background: #f4f4f5;
+  color: #555;
+}
+.gp summary {
+  cursor: pointer;
+  color: #13665f;
+  font-weight: 600;
+}
+.gp-rules {
+  line-height: 1.7;
+  margin: 15px 0;
+}
+.gp-review select {
+  padding: 10px;
+  border: 1px solid #d6e2df;
+  background: white;
+  border-radius: 8px;
+  color: #234142;
+}
+.gp-review input,
+.gp-review select,
+.gp-review label {
+  min-width: 0;
+}
+.gp-review input[type="checkbox"] {
+  width: auto;
+}

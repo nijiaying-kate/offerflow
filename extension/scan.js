@@ -55,7 +55,7 @@ export function scan(expected) {
   } : {};
   // Keep only work-condition evidence from the offer, not account content.
   const evidence = parts.filter(x =>
-    /土曜|日曜|土日|週休|年間休日|正社員|契約社員|派遣社員|休日出勤|休日勤務|^\d{2,3}日$/.test(x)
+    /土曜|日曜|土日|週休|年間休日|正社員|契約社員|派遣|外資系|休日出勤|休日勤務|^\d{2,3}日$/.test(x)
   ).join("\n");
   if (requested && (start < 0 || req <= start)) return {...identity,observed:"requested", evidence};
   if (

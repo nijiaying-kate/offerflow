@@ -1,0 +1,41 @@
+.rs-skills {
+  background: #f1f8f5;
+  color: #214f43;
+  line-height: 1.65;
+}
+.rs-skills summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.rs-skills label {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  min-width: 0;
+}
+.rs-skills :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #cbdcd6;
+  border-radius: 7px;
+  padding: 8px;
+  background: white;
+  font: inherit;
+  color: #243e37;
+  resize: vertical;
+}
+.rs-skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.rs .rs-skills button {
+  margin: 8px 0;
+  background: #176853;
+  color: white;
+  border-radius: 7px;
+  padding: 7px 14px;
+}
+.rs-skills button:disabled {
+  opacity: 0.5;
+}

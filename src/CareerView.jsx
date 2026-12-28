@@ -88,9 +88,9 @@ export default function CareerView() {
   return (
     <section className="careerMirror">
       <header>
-        <h1>
+        <h2>
           求职待办 <small>{data.rows.length}</small>
-        </h1>
+        </h2>
         <span>好好生活 · 一览 / 求职</span>
       </header>
       <p>

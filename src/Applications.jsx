@@ -1,3 +1,4 @@
+import { pendingJobs } from "./pendingJobs";
 import { isMynavi } from "./mynavi";
 import { isLinked, market } from "./linkedinJobs";
 import { useState, useMemo, useEffect } from "react";
@@ -189,6 +190,7 @@ export default function Applications({
   notify,
   goJobs,
   goAgent,
+  goGuopin,
   goLinked,
   goMynavi,
   goResume,
@@ -216,7 +218,9 @@ export default function Applications({
       ),
     [state.jobs, list, now],
   );
+  const pending = useMemo(() => pendingJobs(state.jobs, now, country, list?.rows), [state.jobs, now, country, list]);
   const linked = state.jobs.filter(isLinked);
+  const guopin = state.jobs.filter(j => j.source === "国聘网");
   const mynavi = state.jobs.filter(isMynavi);
   const platforms = getPlatforms(state).filter((p) => include(p.country));
   const jobs = state.jobs.filter(
@@ -226,6 +230,7 @@ export default function Applications({
   const total = summarize(
     [
       ...jobs,
+      ...guopin.filter(j => !j.direct_country && include("CN")),
       ...mynavi.filter((j) => !j.direct_country && include("JP")),
       ...linked.filter((j) => !j.direct_country && include(market(j))),
       ...(include("JP")
@@ -241,6 +246,7 @@ export default function Applications({
   );
   for (const p of platforms) {
     if (
+      p.id === "guopin-cn" ||
       p.id === "mynavi-jp" ||
       p.id === "r-agent" ||
       p.id.startsWith("linkedin-")
@@ -345,7 +351,7 @@ export default function Applications({
   return (
     <div className="hub">
       <div className="hub-line">
-        <h1>Application Overview</h1>
+        <h1>平台总览与官网投递</h1>
         <button onClick={goJobs}>
           <Table2 size={16} />
           全部岗位 <ChevronRight size={14} />
@@ -377,6 +383,21 @@ export default function Applications({
           {archive ? "返回当前" : "已归档"}
         </button>
       </div>
+      {!archive && (
+        <details className="hub-pending">
+          <summary>三平台待投递 · {pending.length} 个岗位</summary>
+          {!pending.length && <p>当前地区没有待投递岗位。选择「全部」可查看所有地区。</p>}
+          {pending.map(({ job, channel }) => (
+            <div className="hub-line" key={job.id}>
+              <span>{channel} · {job.company} · <strong>{job.role}</strong></span>
+              <div className="hub-tools">
+                <span>{job.deadline === now ? "今天截止" : job.deadline ? job.deadline + " 截止" : "截止时间待核实"}</span>
+                {safeUrl(job.job_link) && <a href={safeUrl(job.job_link)} target="_blank" rel="noopener noreferrer">查看职位 ↗</a>}
+              </div>
+            </div>
+          ))}
+        </details>
+      )}
       <div className="hub-summary">
         {Object.entries({
           companies: "已投公司",
@@ -420,8 +441,9 @@ export default function Applications({
                 .map((p) => {
                   const li = p.id.startsWith("linkedin-"),
                     my = p.id === "mynavi-jp",
-                    auto = my || li || p.id === "r-agent",
-                    counts = my
+                    gp = p.id === "guopin-cn",
+                    auto = gp || my || li || p.id === "r-agent",
+                    counts = gp ? summarize(guopin) : my
                       ? summarize(mynavi)
                       : li
                         ? summarize(
@@ -437,7 +459,7 @@ export default function Applications({
                         {auto ? (
                           <button
                             className="hub-agent"
-                            onClick={my ? goMynavi : li ? goLinked : goAgent}
+                            onClick={gp ? goGuopin : my ? goMynavi : li ? goLinked : goAgent}
                           >
                             {p.name} <ChevronRight size={15} />
                           </button>
@@ -512,9 +534,9 @@ export default function Applications({
                         <select
                           aria-label={p.name + " 状态"}
                           value={
-                            (li || my) &&
+                            (gp || li || my) &&
                             !state.platforms?.some((x) => x.id === p.id) &&
-                            (my
+                            (gp ? guopin.length : my
                               ? mynavi.length
                               : linked.some((j) => market(j) === p.country))
                               ? "使用中"

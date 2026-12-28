@@ -67,3 +67,17 @@
   outline: 1px solid #82b6a7;
   background: white;
 }
+
+.personal-tabs,.personal-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.personal-tabs button[aria-pressed=true],.personal-library button:last-child:not(:disabled){background:#185944;color:white}
+.personal-library .personal-tabs button[aria-pressed=false]{background:transparent;color:#246657}
+.personal-library p,.personal-library summary,.personal-library label{font-size:13px;color:#49665d;line-height:1.6}
+.personal-library summary{cursor:pointer}
+.personal-card{padding:4px 16px;border:1px solid #dce9e3;border-radius:12px;margin:12px 0;background:white}
+.personal-actions>span{margin-right:auto;overflow-wrap:anywhere}
+.personal-card textarea,.personal-card select{padding:9px;border:1px solid #dce9e3;border-radius:7px;background:#f9fbfa;max-width:100%;font:inherit;color:inherit}
+.personal-card textarea{width:100%;box-sizing:border-box;resize:vertical;line-height:1.55;margin-top:8px}
+.personal-card select{font-size:12px;max-width:min(220px,100%)}
+.personal-card pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font:inherit;font-size:13px}
+.personal-library button:disabled{opacity:.55}
+.personal-library input[type=checkbox]{width:auto;accent-color:#185944}

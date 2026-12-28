@@ -23,6 +23,9 @@ export const platforms = [
     phase: "待启动",
   },
   {
+    id: "guopin-cn", country: "CN", name: "国聘网", url: "https://www.iguopin.com/", phase: "待启动",
+  },
+  {
     id: "linkedin-cn",
     country: "CN",
     name: "LinkedIn",

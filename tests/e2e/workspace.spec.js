@@ -27,7 +27,7 @@ test("complete personal workflow survives reload and exports a valid backup", as
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await page.getByRole("button",{name:"全部岗位",exact:true}).click();
+  await page.getByRole("button",{name:"岗位管理",exact:true}).click();
   await addJob(page);
   await page.getByLabel("Status for E2E Example").selectOption("applied");
   await expect(page.getByLabel("Status for E2E Example")).toHaveValue(
@@ -38,13 +38,13 @@ test("complete personal workflow survives reload and exports a valid backup", as
   await expect(page.getByLabel("Status for E2E Example")).toHaveValue(
     "applied",
   );
-  await openPage(page, "Personal materials");
+  await openPage(page, "个人资料库");
   await page.getByRole("button", {name:"新增一段"}).click();
   await page.getByLabel("材料标题").fill("Research story");
   await page.getByLabel("Research story 正文").fill("Analyzed 120 fictional survey responses.");
   await expect(page.getByText("编辑中",{exact:true})).toHaveCount(0);
   let dialog;
-  await openPage(page, "Application Overview");
+  await openPage(page, "招聘平台");
   await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   await page
     .getByRole("button", { name: "E2E Example Product Analyst" })
@@ -55,7 +55,8 @@ test("complete personal workflow survives reload and exports a valid backup", as
   await expect(page.getByLabel("简历名称")).toHaveValue("E2E Example - Product Analyst");
   await page.getByLabel("简历正文").fill("Analyzed 120 fictional survey responses.");
   await expect(page.getByText("已保存",{exact:true})).toBeVisible();
-  await openPage(page, "Activity & Review");
+  await openPage(page,"今日求职");
+  await page.getByRole("button",{name:"投递与复盘"}).click();
   await page.getByRole("button",{name:"每周复盘"}).click();
   await page
     .getByRole("button", { name: "填写周报", exact: true })
@@ -98,7 +99,7 @@ test("complete personal workflow survives reload and exports a valid backup", as
   });
   await page.getByRole("button", { name: "Replace & restore" }).click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
-  await openPage(page, "Application Overview");
+  await openPage(page, "招聘平台");
   await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   await expect(page.getByLabel("Status for E2E Example")).toHaveValue(
     "applied",
@@ -110,7 +111,7 @@ test("search, archive, delete, and rejected backups preserve the remaining works
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button",{name:"全部岗位",exact:true}).click();
+  await page.getByRole("button",{name:"岗位管理",exact:true}).click();
   await addJob(page, "Fictional A");
   await addJob(page, "Fictional B");
   await page
@@ -142,7 +143,7 @@ test("search, archive, delete, and rejected backups preserve the remaining works
     buffer: Buffer.from('{"app":"OfferFlow","data":{"version":99}}'),
   });
   await expect(page.getByRole("alert")).toContainText("Invalid");
-  await openPage(page, "Application Overview");
+  await openPage(page, "招聘平台");
   await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   await expect(page.locator(".tracker-table tbody tr")).toHaveCount(1);
 });
@@ -156,7 +157,7 @@ test("desktop and mobile layouts stay within viewport and are interactive", asyn
     .click();
   await page.getByRole("button", { name: "Load demo data" }).click();
   await expect(page.getByRole("status")).toContainText("Fictional demo loaded");
-  await openPage(page, "Application Overview");
+  await openPage(page, "招聘平台");
   await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   await page.screenshot({
     path: testInfo.outputPath("desktop-applications.png"),
@@ -164,10 +165,10 @@ test("desktop and mobile layouts stay within viewport and are interactive", asyn
   });
   await expect(page.locator(".tracker-table tbody tr")).toHaveCount(5);
   for (const name of [
-    "LinkedIn",
-    "Personal materials",
-    "Resume workspaces",
-    "Activity & Review",
+    "招聘平台",
+    "个人资料库",
+    "简历工作室",
+    "今日求职",
 
   ]) {
     await openPage(page, name);
@@ -176,7 +177,7 @@ test("desktop and mobile layouts stay within viewport and are interactive", asyn
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await openPage(page, "Application Overview");
+  await openPage(page, "招聘平台");
   await page.getByRole("button",{name:"全部岗位",exact:true}).click();
   expect(
     await page.evaluate(

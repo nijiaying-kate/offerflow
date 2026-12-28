@@ -19,16 +19,19 @@ test("LinkedIn queue, company portal, daily activity and persistence", async ({
   await click("已投递");
   await click("已投递 1");
   await expect(page.getByLabel("投递日期")).toBeVisible();
-  await click("Application Overview");
+  await click("招聘平台");
   await expect(page.locator(".hub-summary strong").first()).toHaveText("1");
   await expect(page.locator(".hub-summary strong").nth(1)).toHaveText("1");
   await page.getByLabel("Example Labs 进度").selectOption("interviewing");
   await expect(page.getByLabel("Example Labs 进度")).toHaveValue(
     "interviewing",
   );
-  await click("Activity & Review");
+  await click("今日求职");
+  await click("投递与复盘");
   await expect(page.locator(".activity")).toContainText("Example Labs");
   await page.reload();
+  await click("招聘平台");
+  await page.locator(".sectionLinks").getByText("LinkedIn").click();
   await click("面试 1");
   await page.getByLabel("选择当前显示岗位").check();
   await click("批量归档");
@@ -167,5 +170,57 @@ test("modern search excludes the selected detail link and reads all 25 cards", a
   await page.goto("https://www.linkedin.com/jobs/view/100/");
   expect((await page.evaluate(readPosting, "100")).jd).toBe(
     "Example specification",
+  );
+});
+
+test("search settings persist, active search stays separate from the queue", async ({
+  page,
+}) => {
+  await page.goto("/#linkedin");
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("搜索条件 ▾");
+  await page.getByPlaceholder("新增关键词").fill("Synthetic research");
+  await click("＋ 添加");
+  await page.reload();
+  await page.evaluate(() => {
+    document.documentElement.dataset.offerflowLinkedin = "1.6.0";
+    window.addEventListener("offerflow-li-start", (e) => {
+      const plan = e.detail.plans[0];
+      const emit = (detail) =>
+        window.dispatchEvent(
+          new CustomEvent("offerflow-li-result", { detail }),
+        );
+      emit({
+        row: {
+          country: plan.country,
+          term: plan.groups.at(-1),
+          role: "Synthetic research",
+          company: "Example Labs",
+          jd: "Example",
+          id: "999",
+        },
+      });
+      emit({ done: true });
+    });
+  });
+  await click("搜索新岗位");
+  await expect(page.getByRole("button", { name: "新发现 1" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const reason = page.locator("td.li-reason");
+  await expect(reason).toContainText("匹配");
+  await expect(reason).toContainText("待核实");
+  await expect(
+    page.getByRole("button", { name: "Example Labs 评级理由" }),
+  ).toHaveText(/^[SABCD] \/ \d+/);
+  await click("Example Labs 评级理由");
+  await expect(page.getByRole("dialog")).toContainText("Synthetic research");
+  await click("关闭");
+  await click("加入队列");
+  await click("待投递 1");
+  await expect(page.getByLabel("岗位", { exact: true })).toHaveValue(
+    "Synthetic research",
   );
 });
