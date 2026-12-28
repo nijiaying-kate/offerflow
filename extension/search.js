@@ -44,11 +44,21 @@ export const searches = [
   ].map((k) => [k, {}]),
   ["博士 データ分析", tech],
   ["データサイエンティスト ポテンシャル", tech],
+  ...[
+    "AI 応用研究", "AI 社会実装", "AI プロトタイプ 開発", "AI PoC 技術開発",
+    "AI プロダクト開発", "AI 新規事業 開発", "AI ソリューション 開発",
+    "機械学習 実装", "AI 技術検証", "先端技術 AI 開発", "説明可能AI",
+    "AI モデル評価", "金融 生成AI 開発", "AI ガバナンス モデル", "AI 博士 ポスドク",
+  ].map(k => [k, tech]),
 ];
-export function searchUrl([keyword, options]) {
+export function searchUrl([keyword, options], conditions = {}) {
   const url = new URL("https://mypage.r-agent.com/job_search");
   const q = url.searchParams;
-  for (const cc of common) q.append("cc", cc);
+  for (const cc of common) {
+    if (cc === "0101" && conditions.permanent === false) continue;
+    if (cc === "0207" && conditions.weekend === false) continue;
+    q.append("cc", cc);
+  }
   for (const cc of options.extras || []) q.append("cc", cc);
   q.set("fw", keyword);
   q.set("inc", "004");

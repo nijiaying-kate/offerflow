@@ -1,3 +1,5 @@
+import {connectGuopin} from "./guopin.js";
+import {connectLinkedIn} from "./linkedin.js";
 import { salaryEligibility } from "./salary.js";
 import { searches, searchUrl, newest, selectBatch } from "./search.js";
 import { scan } from "./scan.js";
@@ -26,7 +28,8 @@ async function createSearchTab(options) {
     }
   }
 }
-export async function collect(progress, full = false) {
+export async function collect(progress, full = false, conditions = {}) {
+  const memberships = new Map();
   const groups = [],
     errors = [];
   for (let i = 0; i < searches.length; i++) {
@@ -43,7 +46,7 @@ export async function collect(progress, full = false) {
     let tab;
     try {
       tab = await createSearchTab({
-        url: searchUrl(searches[i]),
+        url: searchUrl(searches[i], conditions),
         active: false,
       });
       let rows;
@@ -101,6 +104,10 @@ export async function collect(progress, full = false) {
         if (!rows || rows.length <= size)
           throw Error(keyword + " 加载更多失败，未完成");
       }
+      for (const { platform_id } of rows) {
+        if (!memberships.has(platform_id)) memberships.set(platform_id, new Set());
+        memberships.get(platform_id).add(i + 1);
+      }
       groups.push(full ? rows : rows.filter((r) => r.isNew));
     } catch (e) {
       errors.push(keyword + " " + e.message);
@@ -120,6 +127,7 @@ export async function collect(progress, full = false) {
   );
   const unique = selectBatch(groups, []).map((r) => ({
     ...r,
+    searchGroups: [...memberships.get(r.platform_id)],
     isNew: fresh.has(r.platform_id),
   }));
   const pending = unique.filter(
@@ -175,7 +183,7 @@ const day = () =>
 const app = "http://127.0.0.1:5174";
 let progress = "";
 const filterVersion = "graduate-v2";
-async function run(full) {
+async function run(full, conditions) {
   if (busy) return;
   busy = true;
   const date = day();
@@ -183,7 +191,7 @@ async function run(full) {
     progress = "正在搜索";
     const data = await collect((msg) => {
       progress = msg.progress;
-    }, full);
+    }, full, conditions);
     if (full || date === day())
       await chrome.storage.local.set({
         snapshot: {
@@ -204,7 +212,7 @@ chrome.alarms.clear?.("daily");
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.origin !== app || sender.frameId !== 0) return;
   if (msg.type === "refresh" || msg.type === "refresh-new") {
-    run(msg.type === "refresh");
+    run(msg.type === "refresh", msg.conditions);
     reply({ progress: progress || "正在连接" });
     return;
   }
@@ -212,6 +220,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   chrome.storage.local.get("snapshot").then(({ snapshot }) =>
     reply({
       manualOnly: true,
+      conditionSearch: true,
+      historyCheck: true,
       graduateOnly: true,
       supportsFull: true,
       total: searches.length,
@@ -226,6 +236,37 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
           : null,
     }),
   );
+  return true;
+});
+
+// Read one existing offer per request. Never invoke the application workflow.
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg.type !== "history-check" || ![app,"http://127.0.0.1:5173"].includes(sender.origin) || sender.frameId !== 0) return;
+  const id = String(msg.id);
+  if (!/^\d+$/.test(id) || busy) { reply({error:"busy"}); return; }
+  busy = true;
+  (async () => {
+    let tab;
+    try {
+      tab = await createSearchTab({url:root+"/joboffers/"+id+"?job_referral=jobSearch",active:false});
+      for (let n=0;n<25;n++) {
+        await new Promise(resolve=>setTimeout(resolve,800));
+        const live = await chrome.tabs.get(tab.id);
+        if (live.status !== "complete") continue;
+        if (!live.url?.startsWith(root+"/joboffers/"+id)) return {error:"login"};
+        const row = await read(tab.id,id);
+        if (row) return {...row,id};
+      }
+      return {error:"unavailable"};
+    } finally {
+      busy = false;
+      if (tab) {
+        const live = await chrome.tabs.get(tab.id).catch(()=>null);
+        if (live && !live.active && live.url?.startsWith(root+"/joboffers/"+id))
+          await chrome.tabs.remove(tab.id).catch(()=>{});
+      }
+    }
+  })().then(reply,()=>reply({error:"unavailable"}));
   return true;
 });
 
@@ -299,6 +340,7 @@ export async function applyOne(row, connected) {
     if (close) await chrome.tabs.remove(tab.id).catch(() => {});
   }
 }
+chrome.runtime.onConnect.addListener(connectLinkedIn);
 chrome.runtime.onConnect.addListener((port) => {
   if (
     port.name !== "manual-apply-v2" ||
@@ -376,3 +418,5 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     .finally(()=>{busy=false;});
   return true;
 });
+
+connectGuopin();

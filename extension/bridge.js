@@ -1,4 +1,11 @@
 if (location.origin === "http://127.0.0.1:5174") {
+  document.documentElement.dataset.offerflowApply = "confirm-v2";
+  window.addEventListener("offerflow-history-check", async ({detail:id}) => {
+    try {
+      const row = await chrome.runtime.sendMessage({type:"history-check",id});
+      emit("offerflow-history-result",row || {error:"offline"});
+    } catch { emit("offerflow-history-result",{error:"offline"}); }
+  });
   const emit = (name, detail) =>
     window.dispatchEvent(new CustomEvent(name, { detail }));
   window.addEventListener("offerflow-poll", async (e) => {
@@ -72,4 +79,38 @@ if (location.origin === "http://127.0.0.1:5174") {
     }
   },true);
   document.documentElement.dataset.offerflowInterest = "3";
+}
+
+if(location.origin==="http://127.0.0.1:5174"&&window===window.top){
+ document.documentElement.dataset.offerflowLinkedin='1.6.0'
+ let current
+ const emit=detail=>window.dispatchEvent(new CustomEvent('offerflow-li-result',{detail}))
+ window.addEventListener('offerflow-li-stop',()=>{current?.disconnect();current=null})
+ window.addEventListener('offerflow-li-start',e=>{
+ if(!navigator.userActivation.isActive||current)return
+ try{
+ const port=chrome.runtime.connect({name:'linkedin-search'})
+ current=port
+ port.onDisconnect.addListener(()=>{if(current===port){current=null;emit({done:true,error:'插件断开，请重新加载插件并刷新页面'})}})
+ port.onMessage.addListener(data=>{
+ if(current!==port)return
+ if(data.done){current=null;port.disconnect()}
+ emit(data)
+ })
+ port.postMessage(Array.isArray(e.detail)?{known:e.detail}:e.detail)
+ }catch{current=null;emit({done:true,error:'请刷新插件和页面'})}
+ })
+}
+
+// Read-only journey import. No application commands on the development port.
+if (window.top === window && ["http://127.0.0.1:5173","http://127.0.0.1:5174"].includes(location.origin)) {
+  document.documentElement.dataset.offerflowRole = "read-v1";
+  window.addEventListener("offerflow-role-read", async ({detail:id}) => {
+    if (!navigator.userActivation.isActive || typeof id!=="string" || !/^\d+$/.test(id)) return;
+    let result;
+    try {
+      result = await chrome.runtime.sendMessage({type:"history-check",id});
+    } catch {}
+    window.dispatchEvent(new CustomEvent("offerflow-role-result",{detail:{...(result||{error:"offline"}),id}}));
+  });
 }

@@ -5,6 +5,16 @@
 .ragent textarea { width:100%; display:block; margin:12px 0; font:13px monospace; }
 .ragent button,.ragent select { margin:4px; padding:7px 10px; cursor:pointer; }
 .ragent-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:20px 0; }
+.ragent-conditions { display:flex; align-items:center; flex-wrap:wrap; gap:12px 22px; border:1px solid #ccd6df; border-radius:6px; padding:12px 16px; margin:16px 0 8px; min-width:0; }
+.ragent-conditions legend { padding:0 5px; font-size:13px; }
+.ragent-conditions label { display:flex; align-items:center; gap:6px; font-size:14px; cursor:pointer; }
+.ragent-conditions input { margin:0; width:16px; height:16px; accent-color:#147657; }
+.ragent-conditions strong { margin-left:auto; color:#884707; font-size:13px; }
+.ragent-filters { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin-bottom:16px; }
+.ragent-filters label { display:grid; flex:1 1 130px; gap:5px; font-size:13px; color:#526077; }
+.ragent-filters label:first-child { flex:2 1 235px; }
+.ragent-filters select { margin:0; width:100%; height:38px; border:1px solid #ccd6df; background:white; color:#253047; border-radius:6px; font-size:14px; }
+.ragent-filters button { margin:0; height:38px; }
 .ragent-scroll { overflow-x:auto; }
 .ragent table { border-collapse:collapse; width:100%; min-width:1050px; background:white; }
 .ragent th,.ragent td { border-bottom:1px solid #e5e9ef; text-align:left; padding:8px; vertical-align:top; }

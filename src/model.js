@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { searches } from "../extension/search.js";
 
 export const STATUSES = [
   "to_review",
@@ -89,6 +90,7 @@ const base = {
   updated_at: z.string().datetime(),
 };
 const jobSchema = z.object({
+  guopin:z.object({owner:text,contract:text,eligible:text,signer:text,proof:text,business:text,hours:text,growth:text,pay:text,checked:z.boolean().optional()}).optional(),
   ...base,
   company: z.string().trim().min(1),
   role: z.string().trim().min(1),
@@ -96,6 +98,21 @@ const jobSchema = z.object({
   priority: z.enum(PRIORITIES),
   role_category: text,
   location: text,
+  journey:z.object({ai:z.object({
+    brief:z.string().optional(),strategy:z.string().optional(),letter:z.string().optional(),prep:z.string().optional(),
+    decision:z.string().optional(), evidence:z.string().optional(), gaps:z.string().optional(),
+    report:z.string().optional(), sources:z.string().optional(), checks:z.string().optional(),
+    resumeId:z.string().optional(), question:z.string().optional(),
+    turns:z.array(z.object({round:z.string(),question:z.string(),answer:z.string(),feedback:z.string(),at:z.string()})).optional()
+  }).optional(),jd:z.string(),research:z.string(),due:z.string(),log:z.array(z.object({at:z.string(),note:z.string()}))}).optional(),
+  linkedin_term:text.optional(),
+  linkedin_jd:text.optional(),
+  linkedin_country:z.enum(["JP","CN"]).optional(),
+  external_url:url.optional(),easy_apply:z.boolean().optional(),
+  direct_country:z.enum(["JP","CN"]).optional(),
+  registering:z.boolean().optional(),
+  applied_date: date.optional(),
+  requested_at: z.string().datetime().optional(),
   open_date: date,
   deadline: date,
   source: text,
@@ -107,6 +124,10 @@ const jobSchema = z.object({
   import_batch_id: text,
   r_agent: z.object({
     platform_id: text,
+    searchGroups: z.array(z.number().int().min(1).max(searches.length)).optional(),
+    holidayDays: z.number().optional(),
+    evidence: z.string().optional(),
+    verifiedAt: z.string().optional(),
     observed: text,review_note:z.string().optional(),
     salary: text,
     description: text,
@@ -139,6 +160,10 @@ const resumeSchema = z.object({
   job_description: text,
   job_description_keywords: text,
   matched_material_ids: z.array(z.string()),
+  original:z.object({name:z.string().min(1).max(512).regex(/^[^/\\]+[.](?:docx?|pdf)$/i),ext:z.enum(["doc","docx","pdf"]),data:z.string().max(11184812).regex(/^[A-Za-z0-9+/]+={0,2}$/)}).refine(o=>o.data.length%4===0&&o.name.toLowerCase().endsWith("."+o.ext)).optional(),
+  pdf_snapshot: z.string().max(1500000).regex(/^JVBERi0[A-Za-z0-9+/=]+$/).optional(),
+  tailored: z.boolean().optional(),
+  captured_at: z.string().datetime().optional(),
   resume_draft: text,
   resume_file_path: text,
   revision_notes: text,
@@ -173,6 +198,17 @@ export const rulesSchema = z.object({
 });
 export const stateSchema = z.object({
   version: z.literal(1),
+  platforms:z.array(z.object({
+    id:z.string().min(1),country:z.enum(["JP","CN"]),name:z.string().trim().min(1),url,phase:text,
+    companies:count.nullable().optional(),roles:count.nullable().optional(),interviews:count.nullable().optional(),offers:count.nullable().optional(),
+    last:date,deadline:date,archived:z.boolean().optional(),order:count.optional()
+  })).optional(),
+  bloomPlans:z.record(z.string(),z.object({d:date.optional(),time:text.optional(),done:z.boolean().optional(),doneAt:count.optional(),scheduledAt:count.optional()})).optional(),
+  tasks: z.array(z.object({
+    ...base,title:z.string().trim().min(1),project:text,notes:text,deadline:date,
+    horizon:z.enum(["auto","short","medium","long"]),priority:z.boolean(),
+    status:z.enum(["todo","doing","done"]),completed:z.string().datetime().nullable(),
+  })).default([]),
   jobs: z.array(jobSchema),
   materials: z.array(materialSchema),
   resumes: z.array(resumeSchema),
@@ -191,6 +227,7 @@ export const stateSchema = z.object({
 });
 export const blankState = () => ({
   version: 1,
+  tasks: [],
   jobs: [],
   materials: [],
   resumes: [],
@@ -256,7 +293,7 @@ export const newResume = (job = {}) => ({
   target_role: job.role || "",
   job_id: job.id || "",
   job_link: job.job_link || "",
-  job_description: "",
+  job_description: job.linkedin_jd || "",
   job_description_keywords: "",
   matched_material_ids: [],
   resume_draft: "",
@@ -264,6 +301,11 @@ export const newResume = (job = {}) => ({
   revision_notes: "",
   is_final_version: false,
 });
+export function applicationDay(job) {
+  if (job.applied_date) return job.applied_date;
+  const first = [job.requested_at,...job.events.filter(e=>e.status==="applied").map(e=>e.at)].filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b))[0];
+  return first ? dateKey(new Date(first)) : "";
+}
 export function weeklyCounts(jobs, week) {
   const inside = (value) => {
     const d = dayDistance(dateKey(new Date(value)), week);
@@ -277,7 +319,10 @@ export function weeklyCounts(jobs, week) {
     jobs_discovered: jobs.filter((j) => inside(j.created_at)).length,
     jobs_imported: jobs.filter((j) => j.import_batch_id && inside(j.created_at))
       .length,
-    jobs_applied: transitioned(["applied"]),
+    jobs_applied: jobs.filter(j=>{
+      const day=applicationDay(j)
+      return day && dayDistance(day,week)>=0 && dayDistance(day,week)<7
+    }).length,
     interviews_received: transitioned(["interviewing"]),
     responses_received: transitioned([
       "assessment",
@@ -289,10 +334,10 @@ export function weeklyCounts(jobs, week) {
     offers_received: transitioned(["offer"]),
   };
 }
-export const newReview = (jobs) => ({
+export const newReview = (jobs,week=monday()) => ({
   ...meta(),
-  week_start_date: monday(),
-  ...weeklyCounts(jobs, monday()),
+  week_start_date: week,
+  ...weeklyCounts(jobs, week),
   top_active_opportunities: "",
   main_blockers: "",
   resume_or_strategy_changes: "",
@@ -303,6 +348,10 @@ export const newReview = (jobs) => ({
 export function upsert(state, collection, entry) {
   const previous = state[collection].find((x) => x.id === entry.id);
   const next = { ...entry, updated_at: new Date().toISOString() };
+  if (previous?.guopin && ["role","company","job_link"].some(k=>previous[k]!==next[k])) delete next.guopin;
+  if(collection==="jobs" && !previous && next.status==="applied" && !next.events.some(e=>e.status==="applied"))
+    next.events=[...next.events,{status:"applied",at:next.updated_at}];
+  if(collection==="jobs"&&next.status!=="to_apply"&&next.registering)next.registering=false;
   if (collection === "jobs" && previous)
     next.events =
       previous.status === next.status
@@ -345,7 +394,9 @@ export function parseBackup(raw) {
   if (wrapper.app !== "OfferFlow")
     throw new Error("This is not an OfferFlow backup.");
   const state = stateSchema.parse(wrapper.data);
+  if(wrapper.data.daily_usage!==undefined)state.daily_usage=z.record(z.string().refine(validDate),z.number().int().nonnegative().max(172800000)).parse(wrapper.data.daily_usage);
   for (const collection of [
+    "tasks",
     "jobs",
     "materials",
     "resumes",

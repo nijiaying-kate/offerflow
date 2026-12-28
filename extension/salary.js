@@ -22,7 +22,7 @@ export function salaryBounds(value) {
 export function salaryEligibility(value, minimum = 4000000) {
   const b = salaryBounds(value);
   if (!b) return "unknown";
-  if (b.low > 6500000 || (b.high != null && b.high < minimum)) return "exclude";
+  if (b.high != null && b.high < minimum) return "exclude";
   if (b.low == null || (b.high == null && b.low < minimum)) return "unknown";
   return "pass";
 }

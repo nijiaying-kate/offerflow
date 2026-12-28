@@ -13,10 +13,14 @@
   "dependencies": {
     "dexie": "^4.0.11",
     "exceljs": "^4.4.0",
+    "jszip": "^3.10.2",
     "lucide-react": "^0.468.0",
     "papaparse": "^5.5.3",
+    "pdfjs-dist": "^5.7.284",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "zod": "^4.1.5"
   },
   "overrides": {

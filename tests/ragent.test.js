@@ -1,6 +1,99 @@
 import { describe, it, expect } from "vitest";
-import { salaryEligibility, analyze, importRagent } from "../src/ragent";
-import { blankState } from "../src/model";
+import { salaryEligibility, analyze, importRagent, strictConditions, rescoreJobs } from "../src/ragent";
+import { blankState, stateSchema } from "../src/model";
+
+it("accepts new and legacy search groups together but rejects invalid IDs", () => {
+  const groups = stateSchema.shape.jobs.element.shape.r_agent.unwrap().shape.searchGroups;
+  expect(groups.safeParse([1,30,31,32,45]).success).toBe(true);
+  expect(groups.safeParse([46]).success).toBe(false);
+  expect(groups.safeParse([0]).success).toBe(false);
+});
+
+describe("mandatory groups and secondary experience", () => {
+  const profile={verified_requirements:["python経験"],resume_rules:{
+    matches:[["データ分析","analysis",3]],experience:{},gaps:[],
+    secondary:[["金融","finance",5],["統計","stats",6]]
+  }};
+  const rate=(requirements,examples="")=>analyze({role:"データ分析",r_agent:{
+    description:"データ分析"+examples+"求める能力・経験"+requirements,salary:"500〜600万"
+  }},profile);
+  it("resolves a choice once but retains separate requirements",()=>{
+    expect(rate("【いずれか必須】■SAS経験■Python経験■R経験【労働環境】研修").unverified).toEqual([]);
+    expect(rate("【いずれか必須】■SAS経験■R経験").unverified).toHaveLength(1);
+    expect(rate("製造業に関心を有し、以下のいずれかのご経験をお持ちの方\n1)Python経験\n2)R経験\n海外出張可能").unverified)
+      .toEqual(["製造業に関心を有し","海外出張可能"]);
+    expect(rate("【いずれか必須】■SAS経験■Python経験【言語】日本語：ネイティブレベル").eligibility).toBe("exclude");
+    expect(rate("以下すべてのご経験をお持ちの方\n・Python経験\n・ローコード開発経験").unverified).toEqual(["ローコード開発経験"]);
+  });
+  it("counts a preferred skill once and only a fraction of an example",()=>{
+    expect(rate("Python経験【歓迎】統計","【案件例】金融、金融").evidenceBonus).toBe(4);
+    expect(rate("Python経験【歓迎】統計","【案件例】統計").evidenceBonus).toBe(3);
+    expect(rate("Python経験","【会社紹介】金融").evidenceBonus).toBe(0);
+  });
+});
+
+it("credits independent work without crediting employer project examples", () => {
+  const profile={resume_rules:{matches:[["需要予測","forecast",16]], gaps:[],
+    experience:{independent:[["開発se","web app",9]]}}};
+  const job={role:"開発SE",r_agent:{salary:"500〜600万",
+    description:"システム開発【プロジェクト例】需要予測モデル開発 求める能力・経験 SQL"}};
+  const result=analyze(job,profile);
+  expect(result.evidenceBonus).toBe(9);
+  profile.resume_rules.experience.professional = [["要件定義","specification",4]];
+  job.r_agent.description = "要件定義、システム開発 求める能力・経験 SQL";
+  expect(analyze(job,profile).evidenceBonus).toBe(13);
+  expect(result.reasons.join(" ")).not.toContain("forecast");
+  expect(result.score).toBeLessThan(75);
+});
+
+it("recognizes a separate mandatory native language field", () => {
+  const job={role:"データ分析",r_agent:{description:"求める能力・経験 Python【言語】日本語：ネイティブレベル"}};
+  expect(analyze(job).eligibility).toBe("exclude");
+});
+
+it("uses local evidence without overriding specialist gaps or eligibility", () => {
+  const profile={resume_rules:{matches:[["需要予測","sample project",16]],gaps:[["音声認識","specialist",59]]}};
+  const rate=(role,holidayDays=125)=>analyze({role,r_agent:{
+    description:"機械学習モデル開発 求める能力・経験 Python",holidayDays,
+    salary:"500〜600万",evidence:"土曜出勤なし 日曜出勤なし 正社員"
+  }},profile,undefined,strictConditions);
+  expect(rate("需要予測").evidenceBonus).toBe(16);
+  expect(rate("研究").evidenceBonus).toBe(0);
+  expect(rate("需要予測 音声認識").score).toBeLessThanOrEqual(59);
+  expect(rate("研究").score).toBeLessThan(75);
+  expect(rate("需要予測",119).eligibility).toBe("exclude");
+});
+
+it("blocks incidental analysis and weekend exceptions without losing application history", () => {
+  const row = {company:"Example",role:"FPセミナーの講師",platform_id:"1",
+    description:"金融教育・FP個別相談業務。その他付随業務 データ分析・グラフ更新",
+    evidence:"正社員 土日休み 土曜にセミナー出勤がある場合は振替休日",holidayDays:125,
+    salary:"450〜500万",observed:"requested"};
+  const initial=importRagent(blankState(),[row],{}).state;
+  const job=rescoreJobs(initial,{}).jobs[0];
+  expect(job.r_agent.analysis).toMatchObject({score:0,eligibility:"exclude",facts:{technical:false,weekend:false}});
+  expect(job.r_agent.observed).toBe("requested");
+  expect(job.events).toEqual(initial.jobs[0].events);
+});
+
+it("does not treat risk measurement in promotional text as a technical duty", () => {
+  const result = analyze({role:"統合リスク管理",r_agent:{
+    salary:"600〜1000万",description:"信用リスク管理、規程整備\n【本ポジションの魅力】リスク計測から経営報告まで"
+  }});
+  expect(result.eligibility).toBe("unknown");
+  expect(result.facts.technical).toBeNull();
+});
+
+it("requires affirmative evidence for all selected conditions", () => {
+  const agent={description:"信用リスクモデル開発",salary:"500〜600万"};
+  const score=(fields,conditions=strictConditions)=>analyze({role:"クオンツ",r_agent:{...agent,...fields}}, {},undefined,conditions);
+  const evidence="土曜出勤なし\n日曜出勤なし\n正社員";
+  expect(score({}).eligibility).toBe("unknown");
+  expect(score({evidence,holidayDays:119}).eligibility).toBe("exclude");
+  expect(score({evidence,holidayDays:120}).eligibility).toBe("pass");
+  expect(score({evidence}, {...strictConditions,holidays:false}).eligibility).toBe("pass");
+  expect(score({evidence:"土日休み 契約社員",holidayDays:125}).eligibility).toBe("exclude");
+});
 
 describe("R-Agent local analysis", () => {
   it("uses the upper salary bound without affecting score", () => {
@@ -34,20 +127,36 @@ describe("R-Agent local analysis", () => {
         description: "機械学習 研究開発。英語を使用。中国語必須。日本語不問。",
       },
     });
-    expect(a.points.experience).toBeGreaterThan(14);
+    expect(a.points.experience).toBe(12);
     expect(a.points.english).toBeGreaterThan(0);
     expect(a.points.chinese).toBe(1);
-    expect(a.points.japanese).toBe(2);
+    expect(a.points.japanese).toBe(1);
     expect(
       analyze({ role: "研究所 営業", r_agent: { description: "顧客営業" } })
         .points.experience,
-    ).toBe(1);
+    ).toBe(0.8);
     expect(
       analyze({
         role: "Data analyst",
         r_agent: { description: "日本語ネイティブ必須" },
       }).points.japanese,
     ).toBe(0);
+  });
+  it("merges keyword memberships without replacing application history", () => {
+    const row = {
+      company: "Sample", role: "AI Researcher", platform_id: "123",
+      salary: "400–600万円", description: "機械学習", observed: "requested",
+      searchGroups: [12],
+    };
+    const first = importRagent(blankState(), [row], {}).state;
+    const events = [{status:"applied", at:new Date().toISOString()}];
+    first.jobs[0].events = events;
+    const second = importRagent(first, [{...row, searchGroups:[13,12]}], {}).state;
+    const third = importRagent(second, [{...row, description:"AI", observed:"open"}], {}).state;
+    expect(third.jobs).toHaveLength(1);
+    expect(third.jobs[0]).toMatchObject({
+      events, r_agent:{searchGroups:[12,13], observed:"requested"},
+    });
   });
   it("updates the same platform ID, keeps other positions separate and preserves status", () => {
     const row = {
@@ -162,15 +271,15 @@ it("does not rank by city or work mode", () => {
 it.each([
   ["650〜1,533万", "pass"],
   ["６５０万円～８００万円", "pass"],
-  ["650.1～900万円", "exclude"],
-  ["651万円〜", "exclude"],
-  ["年収 700万以上", "exclude"],
-  ["1,000~1,700万", "exclude"],
+  ["650.1～900万円", "pass"],
+  ["651万円〜", "pass"],
+  ["年収 700万以上", "pass"],
+  ["1,000~1,700万", "pass"],
   ["6,500,000円〜9,000,000円", "pass"],
-  ["6,500,001〜9,000,000円", "exclude"],
+  ["6,500,001〜9,000,000円", "pass"],
   ["400万円〜", "pass"],
   ["〜800万円", "unknown"],
-  ["850万円", "exclude"],
+  ["850万円", "pass"],
   ["350万〜", "unknown"],
   ["非公開", "unknown"],
   ["650万円", "pass"],
@@ -184,7 +293,7 @@ it("blocks stale cached eligibility from entering applications", () => {
     events: [],
     r_agent: {
       observed: "open",
-      salary: "700〜900万",
+      salary: "300〜399万",
       analysis: { eligibility: "pass" },
     },
   };
@@ -201,7 +310,13 @@ it("separates research and mandatory professional years from preferences", () =>
           r,
       },
     }, { academic_ai_research_years: 7, full_time_fintech_years: 1 });
-  expect(score("研究経験5年以上").risks).toEqual([]);
+  expect(score("研究経験5年以上").risks.join()).not.toMatch(/年研究经历|年实务/);
+  expect(score("実務経験5年以上").eligibility).toBe("exclude");
+  expect(score("【以下いずれか5年以上必須】■分析経験■開発経験").eligibility).toBe("exclude");
+  expect(score("【当社とは】経営提案力・マネジメント経験").score).toBe(score("").score);
+  expect(score("実務経験5年以上（大学院の研究経験も可）").eligibility).toBe("pass");
+  expect(score("実務経験5年以上【歓迎】博士").eligibility).toBe("exclude");
+  expect(score("いずれか必須：実務経験5年以上または博士").eligibility).toBe("pass");
   expect(score("実務経験5年以上").score).toBeLessThan(
     score("実務経験3年以上").score,
   );
@@ -263,15 +378,15 @@ it("shows five views and merges application and verification states", () => {
 import { gradeFor, weights } from "../src/ragent";
 it("uses the nine agreed dimensions and exact grade boundaries", () => {
   expect(weights).toEqual({
-    relevance: 30,
-    skills: 20,
-    requirements: 20,
+    relevance: 25,
+    skills: 25,
+    requirements: 15,
     experience: 15,
-    finance: 5,
-    doctorate: 4,
+    finance: 3,
+    doctorate: 12,
     english: 3,
     chinese: 1,
-    japanese: 2,
+    japanese: 1,
   });
   expect([54, 55, 64, 65, 74, 75, 84, 85, 100].map(gradeFor)).toEqual([
     "D",
@@ -289,15 +404,31 @@ it("uses the nine agreed dimensions and exact grade boundaries", () => {
     r_agent: {
       salary: "650〜1000万",
       description:
-        "機械学習 研究開発 データ分析\n求める能力・経験\n【必須】博士 Python 英語 中国語 日本語不問",
+        "機械学習 研究開発 データ分析 博士歓迎\n求める能力・経験\n【必須】博士 Python 英語 中国語 日本語不問",
     },
   });
-  expect(a.points).toEqual(weights);
-  expect(a.score).toBe(100);
+  expect(a.score).toBe(84);
+  expect(a.unverified).toHaveLength(1);
+  expect(analyze({role:"金融 AI",r_agent:{salary:"600万",description:
+    "機械学習 研究開発 データ分析 博士歓迎\n求める能力・経験\n【必須】博士 Python 英語 中国語 日本語不問"}},
+    {verified_requirements:["博士 python 英語 中国語 日本語不問"]}).score).toBe(100);
   expect(
     analyze({ role: "AIウェビナー", r_agent: { salary: "500万" } }).eligibility,
   ).toBe("exclude");
 });
+it("separates managerial proposals from junior analytics despite shared advertising",()=>{
+  const rank=(role,req)=>analyze({role,r_agent:{salary:"500万",description:
+    "金融 機械学習 研究開発 データ分析\n求める能力・経験\n【必須】"+req+"【魅力】共同研究・博士・英語"}});
+  const manager=rank("分析マネージャークラス","クライアントワークの経験■事業戦略への提案力");
+  const member=rank("分析メンバー","Python■統計学の学習経験（実務経験不問）");
+  expect(manager.score).toBeLessThan(member.score);
+  expect(manager.score).toBeLessThan(75);
+  expect(manager.points.doctorate).toBe(0);
+  expect(manager.points.english).toBe(0);
+  expect(manager.risks.join()).toMatch(/客户咨询/);
+  expect(member.grade).not.toBe("S");
+});
+
 it("deduplicates a full run and preserves prior decisions on reimport", () => {
   const rows = Array.from({ length: 1000 }, (_, i) => ({
     company: "企業",
@@ -314,4 +445,85 @@ it("deduplicates a full run and preserves prior decisions on reimport", () => {
   const result = importRagent(first, rows, {}).state;
   expect(result.jobs[12].status).toBe("abandoned");
   expect(result.jobs).toHaveLength(1000);
+});
+it("keeps unresolved mandatory experience out of applications and scopes rescoring",()=>{
+  const profile={resume_rules:{strictEvidence:true,matches:[],gaps:[]}};
+  const job={source:"R-Agent",role:"機械学習研究",r_agent:{salary:"799万",description:"モデル開発\n求める能力・経験\n【必須】Python実務経験"}};
+  const analysis=analyze(job,profile);
+  expect(analysis.eligibility).toBe("unknown");
+  expect(analysis.score).toBeLessThan(75);
+  expect(rescoreJobs({jobs:[job]},profile,()=>false).jobs[0]).toBe(job);
+});
+it("keeps employer priority independent from application blocks",()=>{
+  const rank=(role,salary="700〜1000万")=>analyze({role,r_agent:{salary,description:"機械学習モデル開発"}});
+  expect(rank("外資系企業 AI開発").grade).toBe("S");
+  expect(rank("外資系企業向け AI開発").grade).not.toBe("S");
+  for(const title of ["主任","Leader","Manager","マネージャー","リーダー"])
+    expect(rank("外資系企業 AI開発 "+title).grade).toBe("D");
+  expect(rank("AI開発","800〜1000万").eligibility).toBe("exclude");
+  expect(rank("AI開発").eligibility).not.toBe("exclude");
+  for(const title of ["派遣","契約社員","非正社員"])
+    expect(rank("外資系企業 AI開発 "+title).eligibility).toBe("exclude");
+});
+
+it("separates stretch value from clearance and never overrides hard exclusions",()=>{
+  const rules={strictEvidence:true,outreach:true,matches:[],gaps:[],reviews:{x:["stretch","commercial experience"]}};
+  const job={role:"AI研究開発",r_agent:{platform_id:"x",salary:"700万",description:"機械学習モデル開発\n求める能力・経験\n【必須】2年以上の実務経験"}};
+  const result=analyze(job,{resume_rules:rules});
+  expect(result.gradeType).toBe("挑战型");
+  expect(result.eligibility).toBe("unknown");
+  rules.reviews.x=["match","verified"];
+  expect(analyze(job,{resume_rules:rules}).gradeType).toBe("匹配型");
+  job.r_agent.salary="300万";
+  expect(analyze(job,{resume_rules:rules}).eligibility).toBe("exclude");
+  expect(analyze(job,{resume_rules:rules}).grade).toBe("D");
+});
+it.each([
+  ["休日出勤は原則禁止",true],["原則として休日出勤はない",true],
+  ["休日出勤手当あり",true],["休日出勤の可能性あり",null],
+  ["休日出勤なし",true],["休日出勤はありません",true],
+  ["休日出勤は原則なく、働きやすい",true],
+  ["休日勤務をさせる場合があります",null],
+  ["休日出勤した場合は振替休日",null],
+  ["休日出勤手当あり。月1回休日出勤あり",false],
+  ["土日を含むシフト制",false],["休日出勤は原則禁止。ただし月1回休日出勤あり",false],
+])("checks weekend context: %s",(clause,expected)=>{
+  const result=analyze({role:"研究開発/R&D（クラウドネイティブforAI/FinOps）",
+    r_agent:{salary:"500~770万",holidayDays:125,evidence:"正社員\n完全週休二日制、土曜 日曜 祝日、年末年始5日\n"+clause}
+  },{},weights,strictConditions);
+  expect(result.facts.weekend).toBe(expected);
+  expect(result.facts.technical).toBe(true);
+});
+it("ranks applied work without changing clearance or rewarding failed schedules",()=>{
+  const rules={strictEvidence:true,outreach:true,matches:[["機械学習","ML",8]],gaps:[]};
+  const job={role:"AI研究開発",r_agent:{salary:"700万",holidayDays:125,evidence:"正社員\n土日休み",
+    description:"機械学習の応用研究とプロトタイプ開発\n求める能力・経験\n【必須】Python"}};
+  const rank=focus=>analyze(job,{resume_rules:{...rules,appliedFocus:focus}},weights,strictConditions);
+  const focus={research:5,product:4};
+  expect(rank(focus).eligibility).toBe(rank().eligibility);
+  expect(rank(focus).score).toBeGreaterThan(rank().score);
+  expect(rank(focus).score-rank().score).toBeLessThanOrEqual(7);
+  job.r_agent.holidayDays=119;
+  expect(rank(focus)).toEqual(rank());
+  expect(rank(focus).eligibility).toBe("exclude");
+});
+
+it("allows outreach despite experience gaps but never relaxes schedule or application history",()=>{
+  const profile={resume_rules:{strictEvidence:true,outreach:true,matches:[],gaps:[],reviews:{x:["stretch","experience"]}}};
+  const agent={platform_id:"x",salary:"700万",observed:"open",holidayDays:125,
+    evidence:"正社員\n土日休み",description:"機械学習モデル開発\n求める能力・経験\n【必須】強化学習の開発実務経験1年以上"};
+  const job={role:"AI研究開発",job_link:"https://mypage.r-agent.com/joboffers/123",events:[],status:"to_review",r_agent:agent};
+  agent.analysis=analyze(job,profile,weights,strictConditions);
+  expect(agent.analysis.risks.length).toBeGreaterThan(0);
+  expect(ready(job)).toBe(true);
+  expect(ready({...job,events:[{status:"applied"}]})).toBe(false);
+  agent.holidayDays=null;
+  expect(analyze(job,profile,weights,{}).eligibility).toBe("unknown");
+  agent.holidayDays=119;
+  expect(analyze(job,profile,weights,{}).eligibility).toBe("exclude");
+});
+it("does not infer time off from allowances or tech duties from sales",()=>{
+  const result=analyze({role:"FinOps 営業職",r_agent:{evidence:"休日出勤手当あり"}});
+  expect(result.facts.weekend).toBeNull();
+  expect(result.facts.technical).toBe(false);
 });

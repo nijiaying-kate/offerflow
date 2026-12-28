@@ -90,8 +90,8 @@ it("uses structured nationwide filters and retains both finance occupations", ()
   );
 });
 
-it("keeps all 30 conditions and evaluates every unique job above the old limits", () => {
-  expect(new Set(searches.map(searchUrl)).size).toBe(30);
+it("keeps all 45 conditions and evaluates every unique job above the old limits", () => {
+  expect(new Set(searches.map(searchUrl)).size).toBe(45);
   const rows = Array.from({ length: 125 }, (_, i) => ({
     platform_id: String(i),
   }));
@@ -141,7 +141,7 @@ it("manual action checks job, description, closure and ambiguity before clicking
   expect(clickApplication("8", "仕事内容")).toBe(false);
   expect(button.click).toHaveBeenCalledTimes(1);
 });
-it("manual new-only search scans 30 groups without alarms or automatic retries", async () => {
+it("manual new-only search scans 45 groups without alarms or automatic retries", async () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date("2026-12-17T01:00:00Z"));
@@ -160,7 +160,7 @@ it("manual new-only search scans 30 groups without alarms or automatic retries",
       job_link: "https://mypage.r-agent.com/joboffers/" + platform_id,
       isNew: true,
     }));
-    cards.push({ platform_id: "5", isNew: true, salary: "651〜900万" });
+    cards.push({ platform_id: "5", isNew: true, salary: "301〜399万" });
     cards.push({ platform_id: "4", isNew: false });
     vi.stubGlobal("chrome", {
       runtime: {
@@ -225,8 +225,8 @@ it("manual new-only search scans 30 groups without alarms or automatic retries",
     send("refresh-new");
     await vi.runAllTimersAsync();
     expect(cache.snapshot.full).toBe(false);
-    expect(tabs).toHaveLength(33);
-    expect(cache.snapshot.groups).toBe(30);
+    expect(tabs).toHaveLength(searches.length + 3);
+    expect(cache.snapshot.groups).toBe(45);
     expect(cache.snapshot.salaryExcluded).toBe(1);
     expect(cache.snapshot.rows.map((r) => r.observed)).toEqual([
       "closed",
@@ -237,7 +237,7 @@ it("manual new-only search scans 30 groups without alarms or automatic retries",
     vi.advanceTimersByTime(86400000);
     send("status");
     await vi.runAllTimersAsync();
-    expect(tabs).toHaveLength(33);
+    expect(tabs).toHaveLength(searches.length + 3);
   } finally {
     vi.useRealTimers();
   }
@@ -388,7 +388,7 @@ it("full scans continue past old cards, deduplicate across all pages and retain 
                     card("1", tabId === 2),
                     card("2"),
                     ...(expanded.has(tabId)
-                      ? [card("3"), card("4", false, "651〜800万")]
+                      ? [card("3"), card("4", false, "301〜399万")]
                       : []),
                   ],
                 },
@@ -408,8 +408,8 @@ it("full scans continue past old cards, deduplicate across all pages and retain 
     const task = collect(() => {}, true);
     await vi.runAllTimersAsync();
     const data = await task;
-    expect(data.groups, data.errors[0]).toBe(30);
-    expect(expanded.size).toBe(30);
+    expect(data.groups, data.errors[0]).toBe(45);
+    expect(expanded.size).toBe(45);
     expect(data.errors).toEqual([]);
     expect(details).toEqual(["1", "2", "3"]);
     expect(data.rows.filter((r) => r.isNew).map((r) => r.platform_id)).toEqual([

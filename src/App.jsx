@@ -1,4 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import CareerView from "./CareerView";
+import Journey, {Alerts} from "./Journey"
+import Guopin from "./Guopin";
+import LinkedIn from "./LinkedIn";
+import Applications from "./Applications";
+import DailyActivity from "./DailyActivity";
+import {monitor} from "./daily";
+import {readUsage,recordUsage} from "./storage";
+import ResumeStudio from "./ResumeStudio";
+import InlineMaterials from "./InlineMaterials";
+import { useEffect, useState } from "react";
 import { liveQuery } from "dexie";
 import {
   ArrowUpRight,
@@ -9,11 +19,8 @@ import {
   Search,
   SlidersHorizontal,
   Table2,
-  LayoutDashboard,
-  FileInput,
   BookOpen,
   Files,
-  CalendarDays,
   Settings2,
   HardDrive,
   PanelLeftClose,
@@ -25,6 +32,7 @@ import {
   Trash2,
   Pencil,
   BriefcaseBusiness,
+  ListChecks,
   Clock3,
   Send,
   MessageSquare,
@@ -48,13 +56,10 @@ import {
   newJob,
   newMaterial,
   newResume,
-  newReview,
   upsert,
   removeEntry,
   download,
   today,
-  monday,
-  weeklyCounts,
   parseBackup,
   blankState,
 } from "./model";
@@ -72,19 +77,20 @@ import {
   Confirm,
 } from "./components";
 import Editor from "./editors";
-import ImportJobs from "./ImportJobs";
-import OverviewTable from "./OverviewTable";
 import { version } from "../package.json";
 import RAgent from "./RecruitAgent";
 
 const NAV = [
+  ["plan","求职待办",ListChecks],
+  ["journey","求职全流程",Clock3],
   ["r_agent", "R-Agent", Search],
-  ["tracker", "Applications", Table2],
-  ["dashboard", "Overview", LayoutDashboard],
-  ["import", "Import jobs", FileInput],
+  ["linkedin","LinkedIn",BriefcaseBusiness],
+  ["guopin","国聘网",BriefcaseBusiness],
+  ["mynavi","Mynavi",BriefcaseBusiness],
+  ["applications", "Application Overview", Table2],
+  ["daily", "Activity & Review", Clock3],
   ["materials", "Personal materials", BookOpen],
   ["resumes", "Resume workspaces", Files],
-  ["reviews", "Weekly review", CalendarDays],
 ];
 const CLOSED = ["offer", "rejected", "abandoned"];
 const meaningfulError = (e) =>
@@ -117,7 +123,8 @@ function Deadline({ job }) {
 export default function App() {
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState("");
-  const [page, setPage] = useState(window.location.hash === "#r-agent" ? "r_agent" : "tracker");
+  const [resumeId,setResumeId]=useState("");
+  const [page, setPage] = useState(window.location.hash==="#plan"?"plan":/^#journey(\/|$)/.test(window.location.hash) ? "journey" : window.location.hash === "#guopin" ? "guopin" : window.location.hash === "#mynavi" ? "mynavi" : window.location.hash === "#linkedin" ? "linkedin" : window.location.hash === "#r-agent" ? "r_agent" : "applications");
   const [sidebar, setSidebar] = useState(false);
   const [editor, setEditor] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
@@ -132,10 +139,16 @@ export default function App() {
   const [location, setLocation] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
   const [dueOnly, setDueOnly] = useState(false);
+  const ready=!!state;
+  useEffect(()=>{
+    if(!ready)return
+    let warned=false
+    return monitor((start,end)=>recordUsage(start,end).catch(()=>{
+      if(!warned)setToast({message:"使用时长未能保存，请检查本地存储。",error:true})
+      warned=true
+    }))
+  },[ready])
   const [writing, setWriting] = useState(0);
-  const [importKey, setImportKey] = useState(0);
-  const overviewTable = useRef(null);
-  const [overviewOpened, setOverviewOpened] = useState(false);
   useEffect(() => {
     const subscription = liveQuery(readState).subscribe({
       next: (value) => {
@@ -152,10 +165,10 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toast]);
   const notify = (message, error = false) => setToast({ message, error });
-  const mutate = async (transform) => {
+  const mutate = async (transform, options) => {
     setWriting((n) => n + 1);
     try {
-      const next = await changeState(transform);
+      const next = await changeState(transform, options);
       setState(next);
       return next;
     } catch (e) {
@@ -173,7 +186,8 @@ export default function App() {
     }
   };
   const navigate = (next) => {
-    if (next === "dashboard") setOverviewOpened(true);
+    if(next==="plan")history.replaceState(null,"","#plan")
+    else if(window.location.hash==="#plan")history.replaceState(null,"",next==="journey"?"#journey":window.location.pathname+window.location.search)
     setPage(next);
     setSidebar(false);
     setQuery("");
@@ -268,20 +282,6 @@ export default function App() {
       action: () => filterTracker("", true),
     },
   ];
-  const addCurrent = () => {
-    if (page === "materials") open("materials", newMaterial());
-    else if (page === "resumes") open("resumes", newResume());
-    else if (page === "reviews") {
-      const existing = state.reviews.find(
-        (r) => r.week_start_date === monday(),
-      );
-      open("reviews", existing || newReview(state.jobs));
-    } else if (page === "dashboard") {
-      const cell = overviewTable.current?.querySelector("[data-new-company]");
-      cell?.focus();
-      cell?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    } else open("jobs", newJob());
-  };
   const allRows = state.jobs
     .filter(
       (j) =>
@@ -311,16 +311,15 @@ export default function App() {
   const restore = async (file) => {
     if (!file) return;
     try {
-      if (file.size > 30 * 1024 * 1024)
-        throw new Error("Backup exceeds 30 MB.");
+      if (file.size > 150 * 1024 * 1024)
+        throw new Error("Backup exceeds 150 MB.");
       const restored = parseBackup(await file.text());
       setConfirmation({
         title: "Restore this backup?",
-        body: `Replace this device's workspace with ${restored.jobs.length} jobs, ${restored.materials.length} materials, ${restored.resumes.length} resumes, and ${restored.reviews.length} reviews. Export your current backup first if needed.`,
+        body: `Replace this device's workspace with ${restored.tasks.length} tasks, ${restored.jobs.length} jobs, ${restored.materials.length} materials, ${restored.resumes.length} resumes, and ${restored.reviews.length} reviews. Export your current backup first if needed.`,
         action: "Replace & restore",
         onConfirm: async () => {
-          await mutate(() => restored);
-          setImportKey((key) => key + 1);
+          await mutate(() => restored,{replaceUsage:restored.daily_usage || {}});
           notify("Backup restored");
         },
       });
@@ -335,6 +334,7 @@ export default function App() {
   };
   return (
     <div className="app-shell">
+      <Alerts jobs={state.jobs} enter={()=>navigate("journey")} />
       {sidebar && (
         <button
           className="sidebar-backdrop"
@@ -348,7 +348,7 @@ export default function App() {
           className="brand"
           onClick={(e) => {
             e.preventDefault();
-            navigate("tracker");
+            navigate("applications");
           }}
         >
           <span className="brand-mark">
@@ -362,17 +362,14 @@ export default function App() {
         <nav>
           {NAV.map(([key, name, Icon], index) => (
             <button
-              className={`${page === key ? "selected" : ""} ${index === 3 ? "nav-divider" : ""}`}
+              className={`${page === key ? "selected" : ""} ${index === 6 ? "nav-divider" : ""}`}
               key={key}
               aria-label={name}
               aria-current={page === key ? "page" : undefined}
-              onClick={() => navigate(key)}
+              onClick={() => {if(key==="journey")window.dispatchEvent(new Event("flowList"));navigate(key)}}
             >
               <Icon size={18} strokeWidth={1.7} />
               <span>{name}</span>
-              {key === "tracker" && (
-                <span className="nav-count">{active.length}</span>
-              )}
             </button>
           ))}
         </nav>
@@ -407,7 +404,7 @@ export default function App() {
             <span className="muted">Workspace</span>
             <ChevronRight size={14} />
             <span>
-              {NAV.find((n) => n[0] === page)?.[1] || "Settings & data"}
+              {NAV.find((n) => n[0] === page)?.[1] || (page==="tracker"?"全部岗位":"Settings & data")}
             </span>
           </div>
           <div className="topbar-right">
@@ -424,24 +421,23 @@ export default function App() {
           </div>
         </header>
         <main>
-          {["tracker", "dashboard"].includes(page) && (
+          {(page==="linkedin" || page==="mynavi") && <LinkedIn key={page} mynavi={page==="mynavi"} state={state} mutate={mutate} notify={notify} open={open} />}
+          {page==="guopin" && <Guopin jobs={state.jobs} open={open} mutate={mutate} notify={notify}/>}
+          {page==="applications" && <Applications goGuopin={()=>navigate("guopin")} state={state} mutate={mutate} notify={notify} goJobs={()=>filterTracker()} goMynavi={()=>navigate("mynavi")} goLinked={()=>navigate("linkedin")} goAgent={()=>navigate("r_agent")} goResume={id=>{setResumeId(id);navigate("resumes")}}/>}
+          {page==="tracker"&&<Button onClick={()=>navigate("applications")}>← Application Overview</Button>}
+          {page==="daily" && <DailyActivity jobs={state.jobs} reviews={state.reviews} open={open} deleteItem={deleteItem} navigate={navigate}/>}
+          {page==="tracker" && (
             <>
               <div className="page-heading">
                 <div>
                   <div className="eyebrow">YOUR NEXT CHAPTER</div>
                   <h1>
-                    {page === "tracker" ? "Applications" : "Your overview"}
+                    全部岗位
                   </h1>
                 </div>
                 <div className="inline-actions">
-                  <Button
-                    icon={ArrowUpFromLine}
-                    onClick={() => navigate("import")}
-                  >
-                    Import jobs
-                  </Button>
-                  <Button icon={Plus} variant="primary" onClick={addCurrent}>
-                    {page === "dashboard" ? "Add row" : "Add opportunity"}
+                  <Button icon={Plus} variant="primary" onClick={()=>open("jobs",newJob())}>
+                    Add opportunity
                   </Button>
                 </div>
               </div>
@@ -804,12 +800,6 @@ export default function App() {
                         >
                           Add opportunity
                         </Button>
-                        <Button
-                          icon={ArrowUpFromLine}
-                          onClick={() => navigate("import")}
-                        >
-                          Import jobs
-                        </Button>
                       </div>
                     }
                   />
@@ -828,64 +818,11 @@ export default function App() {
               </div>
             </>
           )}
-          {overviewOpened && (
-            <div hidden={page !== "dashboard"} ref={overviewTable}>
-              <OverviewTable
-                key={importKey}
-                jobs={active}
-                mutate={mutate}
-                notify={notify}
-              />
-              <section className="overview-pipeline">
-                <div className="section-heading">
-                  <h2>Pipeline</h2>
-                  <span className="muted">{active.length} total</span>
-                </div>
-                <div className="pipeline">
-                  {STATUSES.map((s) => {
-                    const count = active.filter((j) => j.status === s).length;
-                    return (
-                      <button key={s} onClick={() => filterTracker(s)}>
-                        <span>
-                          <StatusBadge status={s} />
-                          <strong>{count}</strong>
-                        </span>
-                        <div className="bar-track">
-                          <i
-                            className={`status-${s}`}
-                            style={{
-                              width: `${active.length ? (count / active.length) * 100 : 0}%`,
-                            }}
-                          />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            </div>
-          )}
-          <div hidden={page !== "import"}>
-            <ImportJobs
-              key={importKey}
-              state={state}
-              mutate={mutate}
-              notify={notify}
-              openTracker={() => filterTracker("to_apply")}
-            />
-          </div>
+          {page==="plan" && <CareerView/>}
+          <div hidden={page!=="journey"}><Journey setResumeId={setResumeId} {...{state,mutate,notify,navigate}} /></div>
           {page === "r_agent" && <RAgent state={state} mutate={mutate} notify={notify} />}
-          {["materials", "resumes", "reviews"].includes(page) && (
-            <CollectionPage
-              page={page}
-              state={state}
-              query={query}
-              setQuery={setQuery}
-              addCurrent={addCurrent}
-              open={open}
-              deleteItem={deleteItem}
-            />
-          )}
+          {page==="materials" && <InlineMaterials items={state.materials} mutate={mutate} deleteItem={deleteItem} notify={notify}/>}
+          {page==="resumes" && <ResumeStudio state={state} mutate={mutate} notify={notify} deleteItem={deleteItem} selected={resumeId} select={setResumeId}/>}
           {page === "settings" && (
             <>
               <div className="page-heading">
@@ -947,21 +884,21 @@ export default function App() {
                   <div>
                     <h2>Backup & restore</h2>
                     <p>
-                      A backup includes your applications, materials, resume
-                      drafts, reviews, and import preferences. Backup files
+                      A backup includes your tasks, applications, materials, resume
+                      drafts and original uploads, reviews, daily usage, and import preferences. Backup files
                       contain private information.
                     </p>
                     <div className="inline-actions">
                       <Button
                         icon={ArrowDownToLine}
                         variant="primary"
-                        onClick={() =>
+                        onClick={async () =>
                           download(
                             JSON.stringify(
                               {
                                 app: "OfferFlow",
                                 exported_at: new Date().toISOString(),
-                                data: state,
+                                data: {...state,daily_usage:await readUsage()},
                               },
                               null,
                               2,
@@ -1015,7 +952,7 @@ export default function App() {
                           state.materials.length ||
                           state.resumes.length ||
                           state.reviews.length ||
-                          state.imports.length
+                          state.tasks.length || state.imports.length || state.platforms?.length
                         )
                       }
                       onClick={() =>
@@ -1025,7 +962,7 @@ export default function App() {
                             s.materials.length ||
                             s.resumes.length ||
                             s.reviews.length ||
-                            s.imports.length
+                            s.tasks.length || s.imports.length || s.platforms?.length
                           )
                             throw new Error(
                               "The workspace is no longer empty.",
@@ -1051,11 +988,10 @@ export default function App() {
                       onClick={() =>
                         setConfirmation({
                           title: "Clear all local data?",
-                          body: "All applications, materials, resumes, reviews, and preferences in this browser will be deleted. This cannot be undone without a backup.",
+                          body: "All tasks, applications, materials, resumes, reviews, usage history, and preferences in this browser will be deleted. This cannot be undone without a backup.",
                           action: "Delete all local data",
                           onConfirm: async () => {
-                            await mutate(() => blankState());
-                            setImportKey((key) => key + 1);
+                            await mutate(() => blankState(),{replaceUsage:{}});
                             notify("Local workspace cleared");
                           },
                         })
@@ -1081,9 +1017,10 @@ export default function App() {
           state={state}
           onSave={save}
           onClose={() => setEditor(null)}
-          onResume={(job) =>
-            setEditor({ kind: "resumes", initial: newResume(job) })
-          }
+          onResume={async(job)=>{
+ const r={...newResume(job),tailored:true};
+ await save("resumes",r);setEditor(null);setResumeId(r.id);navigate("resumes")
+ }}
         />
       )}
       {confirmation && (
@@ -1114,291 +1051,5 @@ export default function App() {
         </div>
       )}
     </div>
-  );
-}
-
-function CollectionPage({
-  page,
-  state,
-  query,
-  setQuery,
-  addCurrent,
-  open,
-  deleteItem,
-}) {
-  const [type, setType] = useState("");
-  const [tag, setTag] = useState("");
-  const [finalOnly, setFinalOnly] = useState(false);
-  const [roleCategory, setRoleCategory] = useState("");
-  const [jobStatus, setJobStatus] = useState("");
-  useEffect(() => {
-    setType("");
-    setTag("");
-    setFinalOnly(false);
-    setRoleCategory("");
-    setJobStatus("");
-  }, [page]);
-  const info = {
-    materials: [
-      "Personal materials",
-      "YOUR EXPERIENCE",
-      "Add material",
-      BookOpen,
-    ],
-    resumes: ["Resume workspaces", "MAKE IT RELEVANT", "New workspace", Files],
-    reviews: [
-      "Weekly review",
-      "REFLECT & RESET",
-      "Review this week",
-      CalendarDays,
-    ],
-  }[page];
-  const rows = state[page]
-    .filter(
-      (item) =>
-        JSON.stringify(item).toLowerCase().includes(query.toLowerCase()) &&
-        (page !== "materials" ||
-          ((!type || item.type === type) &&
-            (!tag ||
-              item.tags
-                .split(/[,\uff0c]/)
-                .map((t) => t.trim())
-                .includes(tag)))) &&
-        (page !== "resumes" ||
-          ((!finalOnly || item.is_final_version) &&
-            (!roleCategory || item.role_category === roleCategory) &&
-            (!jobStatus ||
-              state.jobs.find((j) => j.id === item.job_id)?.status ===
-                jobStatus))),
-    )
-    .sort((a, b) =>
-      page === "reviews"
-        ? b.week_start_date.localeCompare(a.week_start_date)
-        : b.updated_at.localeCompare(a.updated_at),
-    );
-  const tags = [
-    ...new Set(
-      state.materials.flatMap((m) =>
-        m.tags
-          .split(/[,\uff0c]/)
-          .map((t) => t.trim())
-          .filter(Boolean),
-      ),
-    ),
-  ];
-  const counts = weeklyCounts(state.jobs, monday());
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <div className="eyebrow">{info[1]}</div>
-          <h1>{info[0]}</h1>
-        </div>
-        <Button icon={Plus} variant="primary" onClick={addCurrent}>
-          {info[2]}
-        </Button>
-      </div>
-      {page === "reviews" && (
-        <div className="review-summary">
-          <div>
-            <span className="eyebrow">THIS WEEK</span>
-            <h2>{formatDate(monday())}</h2>
-          </div>
-          {[
-            ["jobs_discovered", "Discovered"],
-            ["jobs_applied", "Applied"],
-            ["interviews_received", "Interviews"],
-            ["offers_received", "Offers"],
-          ].map(([key, name]) => (
-            <div key={key}>
-              <strong>{counts[key]}</strong>
-              <span>{name}</span>
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="toolbar collection-toolbar">
-        <SearchBox
-          value={query}
-          onChange={setQuery}
-          placeholder={`Search ${page === "resumes" ? "workspaces" : page}...`}
-        />
-        {page === "materials" && (
-          <>
-            <Select
-              aria-label="Filter material type"
-              empty="All types"
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              options={MATERIAL_TYPES}
-            />
-            <Select
-              aria-label="Filter tag"
-              empty="All tags"
-              options={tags.map((t) => ({ value: t, label: t }))}
-              value={tag}
-              onChange={(e) => setTag(e.target.value)}
-            />
-          </>
-        )}
-        {page === "resumes" && (
-          <>
-            <Select
-              aria-label="Filter workspace category"
-              empty="All categories"
-              options={[
-                ...new Set(
-                  state.resumes.map((r) => r.role_category).filter(Boolean),
-                ),
-              ].map((v) => ({ value: v, label: v }))}
-              value={roleCategory}
-              onChange={(e) => setRoleCategory(e.target.value)}
-            />
-            <Select
-              aria-label="Filter linked job status"
-              empty="All job statuses"
-              options={STATUSES}
-              value={jobStatus}
-              onChange={(e) => setJobStatus(e.target.value)}
-            />
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={finalOnly}
-                onChange={(e) => setFinalOnly(e.target.checked)}
-              />
-              Final versions
-            </label>
-          </>
-        )}
-        <span className="muted results-count">{rows.length} records</span>
-      </div>
-      {!rows.length ? (
-        <Empty
-          icon={info[3]}
-          title={
-            query || type || tag || finalOnly || roleCategory || jobStatus
-              ? "No matching records"
-              : {
-                  materials: "Your experience, ready to reuse",
-                  resumes: "A workspace for every direction",
-                  reviews: "Make room for a little reflection",
-                }[page]
-          }
-          action={
-            <Button icon={Plus} onClick={addCurrent}>
-              {info[2]}
-            </Button>
-          }
-        />
-      ) : (
-        <div className={page === "reviews" ? "review-list" : "collection-grid"}>
-          {rows.map((item) => (
-            <article
-              className={`record-card ${page === "reviews" ? "review-record" : ""}`}
-              key={item.id}
-            >
-              <div className="record-top">
-                <span
-                  className={`record-type ${page === "resumes" && item.is_final_version ? "final-marker" : ""}`}
-                >
-                  {page === "materials"
-                    ? label(item.type)
-                    : page === "resumes"
-                      ? item.is_final_version
-                        ? "Final version"
-                        : "Draft"
-                      : `Week of ${formatDate(item.week_start_date)}`}
-                </span>
-                <div className="row-actions">
-                  <IconButton
-                    title={`Edit ${item.title || item.name || item.week_start_date}`}
-                    icon={Pencil}
-                    onClick={() => open(page, item)}
-                  />
-                  <IconButton
-                    title={`Delete ${item.title || item.name || item.week_start_date}`}
-                    icon={Trash2}
-                    onClick={() =>
-                      deleteItem(
-                        page,
-                        item,
-                        page === "materials"
-                          ? "material"
-                          : page === "resumes"
-                            ? "workspace"
-                            : "review",
-                      )
-                    }
-                  />
-                </div>
-              </div>
-              <button className="record-main" onClick={() => open(page, item)}>
-                <h2>
-                  {item.title ||
-                    item.name ||
-                    `${item.jobs_applied} applications. ${item.interviews_received} interviews.`}
-                </h2>
-                {page === "materials" && (
-                  <>
-                    <p className="record-excerpt">{item.body}</p>
-                    <div className="tag-list">
-                      {item.tags
-                        .split(/[,\uff0c]/)
-                        .filter((t) => t.trim())
-                        .map((t, i) => (
-                          <span key={i}>{t.trim()}</span>
-                        ))}
-                    </div>
-                  </>
-                )}
-                {page === "resumes" && (
-                  <>
-                    <p>
-                      {[item.target_company, item.target_role]
-                        .filter(Boolean)
-                        .join(" / ") ||
-                        item.role_category ||
-                        "No target role yet"}
-                    </p>
-                    <p className="record-excerpt">
-                      {item.revision_notes ||
-                        item.job_description ||
-                        "No job description yet."}
-                    </p>
-                    <span className="material-count">
-                      <BookOpen size={13} />
-                      {item.matched_material_ids.length} linked materials
-                    </span>
-                  </>
-                )}
-                {page === "reviews" && (
-                  <div className="review-columns">
-                    <div>
-                      <span className="eyebrow">NEXT WEEK</span>
-                      <p>
-                        {item.next_week_priorities || "No priorities recorded."}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="eyebrow">REFLECTION</span>
-                      <p>
-                        {item.freeform_reflection ||
-                          item.main_blockers ||
-                          "No reflection recorded."}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </button>
-              <div className="record-footer">
-                <span>Updated {formatDate(item.updated_at)}</span>
-                <ArrowUpRight size={15} />
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-    </>
   );
 }
