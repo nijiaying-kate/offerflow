@@ -99,6 +99,7 @@ test("named resume tabs keep uploads together across reloads", async ({
     if (name === "Profile") await tab.fill("Review / A");
     await expect(tab).toHaveValue("Review / A");
     await click("保存到「Review / A」");
+    await expect(page.getByRole("dialog", { name: "上传简历" })).toHaveCount(0);
     await expect(page.getByLabel("简历名称")).toHaveValue(name);
   }
   await page.reload();

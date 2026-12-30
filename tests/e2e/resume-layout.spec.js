@@ -33,6 +33,7 @@ test("Word with optional PDF and independent read-only template", async ({
   await expect(page.getByTitle("原件版式预览")).toBeVisible();
   await click("编辑");
   await click("创建岗位版");
+  await expect(page.getByLabel("简历名称")).toHaveValue("Sample · 副本");
   const body = page.getByLabel("简历正文");
   await expect(body).toHaveValue("名前\nExample");
   await body.fill("名前\nEdited & <>");
