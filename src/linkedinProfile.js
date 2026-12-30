@@ -8,6 +8,12 @@ const defaults = import.meta.env.DEV
       }),
     )[0] || {}
   : {};
+export const applicationPolicy = {
+  floor: defaults.salaryFloorJP,
+  online: defaults.onlineVersions,
+  max: defaults.maxRequiredYears,
+  wording: defaults.approximateExperience,
+};
 const key = "offerflow.linkedin.plans.v1";
 export function loadPlans() {
   const result = {};
@@ -79,7 +85,7 @@ export function experienceHint(jd) {
       );
       if (
         /(?:preferred|歓迎|优先|尚可)/i.test(
-          prefix.slice(-15) + suffix.slice(0, 22),
+          prefix.slice(-15) + suffix.slice(0, 36),
         )
       )
         continue;

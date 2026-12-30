@@ -1,0 +1,113 @@
+.gp .gm-link,
+.gp-month > button,
+.gp-month header strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.gp .gm-link {
+  color: #096b61;
+  border-color: #a6cfc6;
+  font-weight: 600;
+}
+.gp-month header {
+  margin-top: 18px;
+}
+.gp-month header strong {
+  font-size: 18px;
+}
+.gm-table {
+  border: 1px solid #d9e4df;
+  border-radius: 14px;
+  overflow: hidden;
+  background: white;
+}
+.gm-row {
+  display: grid;
+  grid-template-columns: 175px minmax(0, 1fr) 105px 72px;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 20px;
+  color: #193c3b;
+  line-height: 1.6;
+}
+.gm-row + .gm-row {
+  border-top: 1px solid #e2ebe8;
+}
+.gm-row:hover {
+  background: #f8fbfa;
+}
+.gm-label,
+.gm-label:hover {
+  font-size: 13px;
+  background: #edf5f2;
+  color: #42625c;
+  padding-block: 11px;
+}
+.gm-row time {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.gm-row time b {
+  font-size: 16px;
+  margin-right: 5px;
+}
+.gm-row small {
+  display: block;
+  color: #56716d;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.gm-row time small {
+  color: #a2531a;
+}
+.gp .gm-job {
+  text-align: left;
+  padding: 0;
+  border: none;
+  background: none;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.gp .gm-job:hover b {
+  text-decoration: underline;
+  color: #096b61;
+}
+.gm-job b {
+  font-size: 15px;
+}
+.gm-row [data-status] {
+  font-weight: 600;
+  color: #617471;
+}
+.gm-row [data-status="已投递"] {
+  color: #08725e;
+}
+.gm-row [data-status="未投递"] {
+  color: #995018;
+}
+.gm-table p {
+  padding: 10px 20px;
+}
+@media (max-width: 740px) {
+  .gm-row {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding: 15px;
+  }
+  .gm-label {
+    display: none;
+  }
+  .gm-row time,
+  .gm-row .gm-job {
+    grid-column: 1/-1;
+  }
+  .gm-row time small {
+    display: inline-block;
+    margin-left: 6px;
+  }
+  .gp-month .gp-actions input {
+    width: 100%;
+    min-width: 0;
+  }
+}

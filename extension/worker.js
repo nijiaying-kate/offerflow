@@ -127,7 +127,7 @@ export async function collect(progress, full = false, conditions = {}) {
   );
   const unique = selectBatch(groups, []).map((r) => ({
     ...r,
-    searchGroups: [...memberships.get(r.platform_id)],
+    precisionGroups: [...memberships.get(r.platform_id)],
     isNew: fresh.has(r.platform_id),
   }));
   const pending = unique.filter(
@@ -182,7 +182,8 @@ const day = () =>
   new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
 const app = "http://127.0.0.1:5174";
 let progress = "";
-const filterVersion = "graduate-v2";
+const filterVersion = "precision-v1";
+
 async function run(full, conditions) {
   if (busy) return;
   busy = true;
@@ -217,7 +218,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     return;
   }
   if (msg.type !== "status") return;
-  chrome.storage.local.get("snapshot").then(({ snapshot }) =>
+  chrome.storage.local.get("snapshot").then(({ snapshot }) => {
+    if (snapshot && snapshot.filterVersion !== filterVersion) chrome.storage.local.remove("snapshot");
     reply({
       manualOnly: true,
       conditionSearch: true,
@@ -234,8 +236,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         snapshot.time !== msg.time
           ? snapshot
           : null,
-    }),
-  );
+    });
+  });
   return true;
 });
 
@@ -379,7 +381,7 @@ chrome.runtime.onConnect.addListener((port) => {
 
 import { interestStar } from "./interest.js";
 async function saveInterest(id,group) {
-  const url = ["1","2","12"].includes(group) ? searchUrl(searches[Number(group[0])-1]) : root+"/joboffers/"+id+"?job_referral=jobSearch";
+  const url = searches[Number(group)-1] ? searchUrl(searches[Number(group)-1]) : root+"/joboffers/"+id+"?job_referral=jobSearch";
   const tab = await createSearchTab({active:false, url});
   let clicked = false, saved = false;
   try {

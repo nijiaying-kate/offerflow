@@ -3,13 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { liveQuery } from "dexie";
 import { ChevronLeft, ChevronRight, Clock3, Send } from "lucide-react";
 import { readUsage } from "./storage";
-import { newReview, weeklyCounts, monday, today, validDate } from "./model";
+import { dateKey, newReview, weeklyCounts, monday, today, validDate } from "./model";
 import { offset, applicationDays, duration } from "./daily";
 import { StatusBadge, ExternalLink } from "./components";
 import "./daily.css";
 
 export default function DailyActivity({
   jobs,
+  notes = [],
   open,
   reviews,
   deleteItem,
@@ -50,6 +51,10 @@ export default function DailyActivity({
   const peak = Math.max(1, ...days.map(count));
   const counts = useMemo(() => weeklyCounts(jobs, week), [jobs, week]);
   const review = reviews.find((r) => r.week_start_date === week);
+  const feedback = notes
+    .filter(note => (note.feedback.trim() || note.improve.trim()) &&
+      days.includes(dateKey(new Date(note.updated))))
+    .sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
   const sources = new Map();
   for (const d of days)
     for (const { job } of grouped.get(d) || []) {
@@ -202,6 +207,21 @@ export default function DailyActivity({
             </div>
           ) : (
             <p>本周还没有周报，填写时会自动带入上面的统计。</p>
+          )}
+          {!!feedback.length && (
+            <div className="act-notes prep-week">
+              <h3>本周更新的面试复盘</h3>
+              {feedback.map(note => (
+                <div key={note.id}>
+                  <button onClick={() => navigate("interview/" +
+                    encodeURIComponent(note.jobId) + "/" + encodeURIComponent(note.id))}>
+                    {note.role || "通用准备"} · {note.round} ↗
+                  </button>
+                  {note.feedback.trim() && <p><b>反馈　</b>{note.feedback}</p>}
+                  {note.improve.trim() && <p><b>改进　</b>{note.improve}</p>}
+                </div>
+              ))}
+            </div>
           )}
           {!!reviews.length && (
             <details>

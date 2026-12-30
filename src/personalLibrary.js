@@ -1,3 +1,4 @@
+import { isGPFact } from "./guopinLibrary";
 // Patterns classify explicit headings only. Never calculate experience from dates.
 export const fields = [
   ["name", "姓名", /^(?:姓名|名字|氏名|お名前|full name|name)$/i],
@@ -195,9 +196,9 @@ export function saveLibrary(state, changes, original) {
         .map((r) => ({
           ...r,
           verified:
-            [...fields, ...extraFields].some(
+            (isGPFact(r.key) || [...fields, ...extraFields].some(
               (f) => f[0] === r.key && f[3] !== "check",
-            ) && r.verified,
+            )) && r.verified,
           updated: new Date().toISOString(),
         })),
     ],

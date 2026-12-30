@@ -27,6 +27,14 @@ test("Guopin reviews duplicate tabs once and persists locally", async ({
   await expect(page.locator(".gp article")).toContainText("Example Unit");
   await read();
   await expect(page.locator(".gp > form")).toHaveCount(0);
+  await page.reload();
+  const filter = (name) => page.getByRole("button", { name, exact: true });
+  await expect(filter("全部 1")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".gp article")).toContainText("Example Unit");
+  await filter("推荐 0").click();
+  await expect(filter("推荐 0")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".gp article")).not.toContainText("Example Unit");
+  await filter("待核实 1").click();
   await page.locator(".gp-review summary").click();
   await page.getByLabel("实际签约单位").fill("Example");
   await page.getByLabel("核实依据（").fill("Example");
@@ -37,5 +45,6 @@ test("Guopin reviews duplicate tabs once and persists locally", async ({
   await expect(page.locator(".gp-rating[data-kind=推荐]")).toHaveCount(1);
   await page.reload();
   await page.locator(".sectionLinks button").filter({ hasText: "国聘网" }).click();
+  await expect(filter("推荐 1")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".gp article")).toContainText("Example Role");
 });

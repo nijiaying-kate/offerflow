@@ -1,0 +1,140 @@
+.interview-prep {
+  max-width: 1120px;
+  margin: auto;
+  color: #203e34;
+}
+.interview-prep :is(header, .prep-source, .prep-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.interview-prep h1,
+.interview-prep .prep-actions span {
+  margin-right: auto;
+}
+.interview-prep button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: white;
+  border: 1px solid #d7e3dd;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #185944;
+}
+.interview-prep :is(.prep-add, .prep-save) {
+  background: #185944;
+  color: white;
+  border-color: #185944;
+}
+.interview-prep button:hover:not(:disabled) {
+  border-color: #185944;
+}
+.interview-prep .prep-layout {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: minmax(184px, 24%) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.interview-prep :is(.prep-history, .prep-card) {
+  border: 1px solid #dce6e1;
+  border-radius: 14px;
+  background: white;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+.interview-prep :is(p, span) {
+  color: #577065;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.interview-prep p {
+  margin: 6px 0;
+  white-space: pre-wrap;
+}
+.interview-prep .prep-history {
+  max-height: 75vh;
+  overflow: auto;
+}
+.interview-prep .prep-history button {
+  margin-top: 10px;
+  display: grid;
+  width: 100%;
+  text-align: left;
+  border-color: transparent;
+}
+.interview-prep .prep-history button[aria-pressed="true"] {
+  background: #e4f5ec;
+}
+.interview-prep fieldset {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.interview-prep .prep-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.interview-prep .prep-fields label {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.interview-prep .prep-fields label:first-child {
+  flex-basis: 240px;
+}
+.interview-prep label {
+  display: block;
+  font-weight: 550;
+}
+.interview-prep label :is(input, select, textarea),
+.interview-prep textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-weight: 400;
+}
+.interview-prep
+  .prep-card
+  :is(.prep-source, .prep-link, textarea + label, p + .prep-fields) {
+  margin-top: 14px;
+}
+.interview-prep .prep-source select {
+  margin-left: auto;
+  min-height: 30px;
+  max-width: min(100%, 240px);
+  font-size: 12px;
+  padding: 4px 6px;
+}
+.interview-prep .prep-link summary {
+  cursor: pointer;
+}
+.interview-prep .prep-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0;
+  background: white;
+}
+.activity .prep-week h3 {
+  margin-bottom: 10px;
+}
+.activity .prep-week button {
+  max-width: 100%;
+  text-align: left;
+}
+@media (max-width: 780px) {
+  .interview-prep .prep-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .interview-prep .prep-history {
+    max-height: 155px;
+    padding: 12px;
+  }
+  .interview-prep .prep-card {
+    padding: 14px;
+  }
+}

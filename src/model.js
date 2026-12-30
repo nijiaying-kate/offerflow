@@ -1,3 +1,5 @@
+import { mailList, interviewList } from "./mail";
+import { exclusionReason } from "./guopinExclusions";
 import { z } from "zod";
 import { searches } from "../extension/search.js";
 
@@ -89,8 +91,39 @@ const base = {
   created_at: z.string().datetime(),
   updated_at: z.string().datetime(),
 };
+const originalSchema = z.object({name:z.string().min(1).max(512).regex(/^[^/\\]+[.](?:docx?|pdf)$/i),ext:z.enum(["doc","docx","pdf"]),data:z.string().max(11184812).regex(/^[A-Za-z0-9+/]+={0,2}$/)}).refine(o=>o.data.length%4===0&&o.name.toLowerCase().endsWith("."+o.ext));
+const submissionSchema = z.object({
+  files: z.array(originalSchema.refine(file => file.ext !== "pdf" || file.data.startsWith("JVBERi0"))),
+  no_file: z.boolean().optional(),
+  motivation: text.optional(),
+  answers: text.optional(),
+  receipt: text.optional(),
+}).refine(record => !record.no_file || !record.files.length);
+export const guopinDecisionSchema = z.object({
+  posting: z.string().regex(/^\d{1,30}$/),
+  label: z.enum(["能投", "条件投", "暂缓", "备选"]),
+  reason: z.string().trim().min(1).max(800),
+  quota: z.string().trim().min(1).max(500),
+  reviewed: z.string().refine(validDate),
+  order: z.number().int().positive(),
+  priorityOrder: z.number().int().positive().optional(),
+  portal: z.string().max(1024).refine(v => safeUrl(v).startsWith("https://")).optional(),
+}).strict();
 const jobSchema = z.object({
-  guopin:z.object({owner:text,contract:text,eligible:text,signer:text,proof:text,business:text,hours:text,growth:text,pay:text,checked:z.boolean().optional()}).optional(),
+  submission: submissionSchema.optional(),
+  direct_question: z.string().trim().max(400).optional(),
+  direct_draft: submissionSchema.optional(),
+  gpSelected: z.string().datetime().optional(),
+  gpPrepared: z.string().datetime().optional(),
+  direct_ready: z.boolean().optional(),
+  direct_favorite: z.boolean().optional(),
+  desk: z.object({
+    group: text, limit: z.number().int().positive().optional(), choice: z.number().int().positive().optional(),
+    later: z.boolean().optional(), uncertain:z.boolean().optional(),
+    checked:z.string().optional(), resumeId:text, receipt:text, recorded:z.string().datetime().optional(),
+    snapshotId:z.string().optional()
+  }).optional(),
+  guopin:z.object({decision:guopinDecisionSchema.optional(),owner:text,contract:text,eligible:text,signer:text,proof:text,business:text,hours:text,growth:text,pay:text,checked:z.boolean().optional()}).optional(),
   ...base,
   company: z.string().trim().min(1),
   role: z.string().trim().min(1),
@@ -110,6 +143,13 @@ const jobSchema = z.object({
   linkedin_country:z.enum(["JP","CN"]).optional(),
   external_url:url.optional(),easy_apply:z.boolean().optional(),
   direct_country:z.enum(["JP","CN"]).optional(),
+  direct_hiring: z.enum(["graduate","experienced","both","intern"]).optional(),
+  direct_cohort: z.string().max(100).optional(),
+  direct_deadline_rule: z.enum(["unpublished","capacity","ongoing","portal","closed"]).optional(),
+  direct_cutoff_time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$|^$/).optional(),
+  direct_checked: z.preprocess(v => v === "" ? undefined : v, z.string().refine(validDate).optional()),
+  direct_receipt_pending: z.boolean().optional(),
+  direct_linkedin: z.enum(["applied","not_applied"]).optional(),
   registering:z.boolean().optional(),
   applied_date: date.optional(),
   requested_at: z.string().datetime().optional(),
@@ -124,7 +164,9 @@ const jobSchema = z.object({
   import_batch_id: text,
   r_agent: z.object({
     platform_id: text,
-    searchGroups: z.array(z.number().int().min(1).max(searches.length)).optional(),
+    // Preserve historical memberships when opening old workspaces and backups.
+    searchGroups: z.array(z.number().int().min(1).max(45)).optional(),
+    precisionGroups: z.array(z.number().int().min(1).max(searches.length)).optional(),
     holidayDays: z.number().optional(),
     evidence: z.string().optional(),
     verifiedAt: z.string().optional(),
@@ -160,7 +202,15 @@ const resumeSchema = z.object({
   job_description: text,
   job_description_keywords: text,
   matched_material_ids: z.array(z.string()),
-  original:z.object({name:z.string().min(1).max(512).regex(/^[^/\\]+[.](?:docx?|pdf)$/i),ext:z.enum(["doc","docx","pdf"]),data:z.string().max(11184812).regex(/^[A-Za-z0-9+/]+={0,2}$/)}).refine(o=>o.data.length%4===0&&o.name.toLowerCase().endsWith("."+o.ext)).optional(),
+  original: originalSchema.optional(),
+  is_template: z.boolean().optional(),
+  is_role_resume: z.boolean().optional(),
+  resume_tab: z.string().trim().min(1).max(40).optional(),
+  word_layout: z.object({
+    changes: z.record(z.string().regex(/^(0|[1-9]\d{0,4})$/), z.string().max(4000)),
+    pdf: z.string().max(1500000).regex(/^JVBERi0[A-Za-z0-9+/=]+$/),
+  }).optional(),
+  original_preview: z.string().max(1500000).regex(/^JVBERi0[A-Za-z0-9+/=]+$/).optional(),
   pdf_snapshot: z.string().max(1500000).regex(/^JVBERi0[A-Za-z0-9+/=]+$/).optional(),
   tailored: z.boolean().optional(),
   captured_at: z.string().datetime().optional(),
@@ -196,7 +246,21 @@ export const rulesSchema = z.object({
   company_types: text,
   openOnly: z.boolean().default(true),
 });
+const gpExclusion = z.object({
+  id: z.string().min(1),
+  company: z.string().trim().min(1),
+  targets: z.array(z.string().min(1)).min(1),
+});
 export const stateSchema = z.object({
+  mail: mailList.optional(),
+  interviewNotes: interviewList.optional(),
+  guopinExclusions: z.array(z.discriminatedUnion("scope", [
+    gpExclusion.extend({scope:z.literal("company")}),
+    gpExclusion.extend({
+      scope:z.literal("job"), role:z.string().trim().min(1),
+      location:text, posting:z.string().regex(/^\d*$/),
+    }),
+  ])).optional(),
   version: z.literal(1),
   platforms:z.array(z.object({
     id:z.string().min(1),country:z.enum(["JP","CN"]),name:z.string().trim().min(1),url,phase:text,
@@ -217,6 +281,7 @@ export const stateSchema = z.object({
   })).refine(rows => new Set(rows.map(r=>r.lang+":"+r.key)).size === rows.length).optional(),
   materials: z.array(materialSchema),
   resumes: z.array(resumeSchema),
+  deskResumes: z.array(z.object({id:z.string(),file:resumeSchema})).optional(),
   reviews: z.array(reviewSchema),
   imports: z.array(
     z.object({
@@ -356,6 +421,15 @@ export function upsert(state, collection, entry) {
   if (previous?.guopin && ["role","company","job_link"].some(k=>previous[k]!==next[k])) delete next.guopin;
   if(collection==="jobs" && !previous && next.status==="applied" && !next.events.some(e=>e.status==="applied"))
     next.events=[...next.events,{status:"applied",at:next.updated_at}];
+  if (collection === "jobs") {
+    if (!next.is_archived && ["to_review","to_apply","resume_in_progress","registering"].includes(next.status) &&
+        (!previous || previous.is_archived || ["role","company","job_link","location","source"].some(k => previous[k] !== next[k]))) {
+      const reason = exclusionReason(next, state.guopinExclusions);
+      if (reason) throw Error(reason + "，请先在国聘网「已归档」中解除排除。");
+    }
+    if (next.deadline) delete next.direct_deadline_rule;
+    else delete next.direct_cutoff_time;
+  }
   if(collection==="jobs"&&next.status!=="to_apply"&&next.registering)next.registering=false;
   if (collection === "jobs" && previous)
     next.events =
@@ -383,6 +457,12 @@ export function removeEntry(state, collection, id) {
     ...state,
     [collection]: state[collection].filter((x) => x.id !== id),
   };
+  if (collection === "jobs") {
+    for (const key of ["mail", "interviewNotes"]) {
+      if (state[key]) next[key] = state[key].map(entry =>
+        entry.jobId === id ? { ...entry, jobId:"", updated:new Date().toISOString() } : entry);
+    }
+  }
   if (collection === "jobs")
     next.resumes = state.resumes.map((x) =>
       x.job_id === id ? { ...x, job_id: "" } : x,
@@ -418,7 +498,9 @@ export function parseBackup(raw) {
     state.reviews.length
   )
     throw new Error("Backup contains duplicate weeks.");
+  const ids = new Set(state.jobs.map(j => j.id));
   if (
+    [state.mail, state.interviewNotes].some(list => list?.some(x => x.jobId && !ids.has(x.jobId))) ||
     state.resumes.some(
       (r) =>
         (r.job_id && !state.jobs.some((j) => j.id === r.job_id)) ||

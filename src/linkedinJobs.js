@@ -44,7 +44,7 @@ export function prepare(raw, jobs, country, mynavi = false) {
   if (parsed.errors.length)
     return { rows, duplicates, errors: ["表格引号或格式有误"] };
   parsed.data.forEach((cells, i) => {
-    let [url, company, role, location, method, external, deadline] = cells.map(
+    let [url, company, role, location, method, external, deadline, jd] = cells.map(
       (x) => x.trim(),
     );
     if (!i && /^(url|link|job_link|链接|岗位链接)$/i.test(url)) return;
@@ -52,7 +52,7 @@ export function prepare(raw, jobs, country, mynavi = false) {
     if (
       !id ||
       (mynavi && /^easy/i.test(method)) ||
-      cells.length > 7 ||
+      cells.length > (mynavi ? 7 : 8) ||
       (external && !safeUrl(external)) ||
       (deadline && !validDate(deadline)) ||
       (method &&
@@ -69,6 +69,7 @@ export function prepare(raw, jobs, country, mynavi = false) {
         role: role || (mynavi ? "待补充岗位" : "LinkedIn #" + id),
         location: location || "",
         source: mynavi ? serviceFor(url) : "LinkedIn",
+        ...(jd ? { linkedin_jd: jd } : {}),
         linkedin_country: mynavi ? undefined : country,
         job_link: mynavi
           ? url

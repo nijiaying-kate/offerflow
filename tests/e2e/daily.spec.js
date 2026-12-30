@@ -2,21 +2,30 @@ import { test, expect } from "@playwright/test";
 test("Daily activity tracks foreground use, stops on idle and resumes", async ({
   page,
 }) => {
-  await page.clock.install({ time: new Date("2026-12-24T10:00:00") });
+  // Freeze the activity timestamps during rendering and navigation. Advance
+  // the clock in intervals shorter than the 30s sleep guard in daily.js.
+  const start = new Date("2026-12-24T10:00:00").getTime();
+  let now = start;
+  await page.clock.setFixedTime(now);
+  const advance = async (ms) => {
+    now += ms;
+    await page.clock.setFixedTime(now);
+    await page.clock.runFor(ms);
+  };
   await page.goto("/");
   await page.getByRole("button", { name: "投递与复盘" }).click();
-  await page.clock.runFor(10000);
+  await advance(10000);
   await expect(page.locator(".act-detail .act-picker")).toContainText(
     /1[0-2] 秒/,
   );
-  await page.clock.runFor(150000);
+  for (let i = 0; i < 6; i++) await advance(25000);
   await expect(page.locator(".act-detail .act-picker")).toContainText(
     "2 分 0 秒",
   );
   await page.getByRole("button", { name: "上一周" }).click();
   await expect(page.locator(".act-detail")).toContainText("2026-12-17");
   await page.getByRole("button", { name: "今天" }).click();
-  await page.clock.runFor(10000);
+  await advance(10000);
   await expect(page.locator(".act-detail .act-picker")).toContainText(
     /2 分 (9|10|11) 秒/,
   );

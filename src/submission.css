@@ -1,0 +1,84 @@
+.submissionEdit {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #d6e5dd;
+  border-radius: 9px;
+  background: #f7faf8;
+  font-size: 13px;
+  color: #24483a;
+}
+.submissionEdit summary,
+.jpDirect .submissionView summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #115c45;
+}
+.submissionEdit fieldset {
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 10px 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.submissionEdit p {
+  color: #526d60;
+  line-height: 1.6;
+  margin: 0;
+}
+.submissionEdit input[type="file"] {
+  width: 100%;
+  padding: 6px;
+  height: auto;
+}
+.submissionEdit [role="alert"] {
+  color: #96351f;
+}
+.submissionCheck,
+.submissionFile,
+.submissionFile a,
+.submissionFile button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.submissionCheck input {
+  width: auto;
+  height: auto;
+}
+.submissionFile {
+  background: #fff;
+  flex-wrap: wrap;
+  border: 1px solid #dbe7e0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin: 6px 0;
+  gap: 10px;
+}
+.submissionFile span {
+  overflow-wrap: anywhere;
+  margin-right: auto;
+}
+.submissionFile a,
+.submissionFile button {
+  background: transparent;
+  border: none;
+  padding: 3px 0;
+  color: #105f49;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.submissionText {
+  margin: 14px 0 0;
+  max-width: 72ch;
+}
+.jpDirect .submissionText p {
+  white-space: pre-wrap;
+}
+.jpDirect .submissionView[open] .submissionFile svg {
+  transform: none;
+}

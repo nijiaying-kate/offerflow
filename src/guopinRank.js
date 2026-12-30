@@ -53,12 +53,57 @@ export const active = (j) =>
   ["to_review", "to_apply", "registering", "resume_in_progress"].includes(
     j.status,
   );
+// For a curated note, only the employer's job summary describes requirements.
+// Questions, applicant preferences and draft answers are not posting evidence.
+function workArrangements(job) {
+  const notes = job.notes || "";
+  const summary = notes.match(/^【岗位要点】([^\n]+)/m)?.[1];
+  const description =
+    summary || notes.split(/【(?:申请|拟向招聘方|本人意向|单位比较)/)[0];
+  const clauses = [job.role, description].join("\n").split(/[。！？；\n]/);
+  const mentionsWork =
+    /出差|驻场|驻点|驻厂|轮岗|轮换岗位|现场支援|现场实施|现场支持|深入一线|管培生/;
+  let review = false;
+  for (const clause of clauses) {
+    if (!mentionsWork.test(clause)) continue;
+    if (
+      /是否|有无|待核|尚未|若需|如果|暂缓|不接受|不考虑|不投|不承诺|可选|自愿|非强制|视情况/.test(
+        clause,
+      )
+    ) {
+      review = true;
+      continue;
+    }
+    const work = clause.replace(
+      /(?:无需|无须|不用|不需要|不涉及|不要求|不安排|没有|无)(?:接受|参加|安排|进行)?(?:频繁|长期|强制|异地|定期|技术)?(?:出差|驻场|驻点|驻厂|轮岗)(?:[、或及和](?:出差|驻场|驻点|驻厂|轮岗))*/g,
+      "",
+    );
+    if (
+      /(?:频繁|长期|经常|高频|常年|异地|跨省|全国各地|项目制)(?:性|到外地|异地)?出差/.test(
+        work,
+      ) ||
+      /(?:必须|要求|须|需|强制|入职后|实行|接受|服从|进行|参加|长期|定期|全员)(?:要|能|在)?(?:接受|参加|服从|适应|进行|安排)?(?:到|在)?(?:客户|客户现场|项目现场|项目|异地|外地|跨部门|基层|技术|多岗位)?(?:驻场|驻点|驻厂|轮岗|轮换岗位)/.test(
+        work,
+      ) ||
+      /^(?:驻场|驻点|驻厂|轮岗制)|(?:驻场|驻点|驻厂|轮岗)(?:工作|办公|一年|半年|[0-9一二三四五六]+个月)/.test(
+        work,
+      )
+    )
+      return "exclude";
+    if (mentionsWork.test(work)) review = true;
+  }
+  return review ? "check" : "";
+}
+
 export function rank(j, day) {
   const r = j.guopin || {},
     text = j.role + " " + (j.notes || "");
   const matched = skills.filter(([re]) => re.test(text));
   const exclude = [],
     check = [];
+  const work = workArrangements(j);
+  if (work === "exclude") exclude.push("明确要求特殊出差、驻场或轮岗");
+  if (work === "check" && !r.checked) check.push("核对出差、驻场及轮岗安排");
   if (j.deadline && j.deadline < day) exclude.push("报名已截止");
   if (
     r.owner === "非国企" ||
@@ -134,4 +179,40 @@ export function screeningNote(notes = "") {
   const label = /^核实优先级 ([SAB])｜(.{1,30}版)$/.exec(heading);
   if (!label) return { order: 3, heading: "" };
   return { order: "SAB".indexOf(label[1]), heading, match, risk };
+}
+
+// The local review note is the only source of the label and the user's order.
+// Never infer intent from a high score, a deadline, or a company name.
+export function priorityLabel(job) {
+  const marker = /^【必投\s*·\s*([^【】\r\n]{1,50}?)\s+([1-9]\d*)\/[1-9]\d*】/m;
+  const match = marker.exec(job.notes || "");
+  if (!match || job.is_archived || job.status === "abandoned") return null;
+  return { name: match[1].trim(), order: job.guopin?.decision?.priorityOrder ?? Number(match[2]) };
+}
+
+export function priorityCompanies(jobs) {
+  const companies = new Map();
+  for (const job of jobs) {
+    if (job.source !== "国聘网") continue;
+    const tag = priorityLabel(job);
+    if (!tag) continue;
+    if (!companies.has(job.company))
+      companies.set(job.company, { name: tag.name, jobs: [] });
+    companies.get(job.company).jobs.push(job);
+  }
+  for (const item of companies.values()) {
+    item.jobs.sort((a, b) => priorityLabel(a).order - priorityLabel(b).order);
+  }
+  return companies;
+}
+
+export function priorityDeadline(job, exact = false) {
+  if (!job.deadline) return "待查";
+  const stamp =
+    /^【报名截止】(\d{4}-\d\d-\d\d) ([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?（北京时间）/m.exec(
+      job.notes || "",
+    );
+  return stamp?.[1] === job.deadline
+    ? job.deadline + " " + stamp[2] + ":" + stamp[3] + (exact && stamp[4] ? stamp[4] : "")
+    : job.deadline;
 }

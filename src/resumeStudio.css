@@ -48,6 +48,33 @@
   color: #fff;
   padding: 10px 15px;
 }
+.rs-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--rule);
+  margin: -4px 0 16px;
+}
+.rs .rs-tabs a {
+  white-space: nowrap;
+  padding: 8px 14px 10px;
+  border-bottom: 2px solid transparent;
+  border-radius: 7px 7px 0 0;
+}
+.rs .rs-tabs a[aria-current] {
+  color: #105e50;
+  background: #e4f1ec;
+  border-color: currentColor;
+  font-weight: 650;
+}
+.rs-tabs span {
+  font-size: 12px;
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.rs-tab-field {
+  margin-top: 12px;
+}
 .rs-grid {
   display: grid;
   grid-template-columns: clamp(175px, 17%, 250px) minmax(0, 1fr);
@@ -343,6 +370,9 @@
     width: 32%;
     margin-bottom: 0;
   }
+  .rs-tabs + .rs-grid nav section:only-child {
+    width: 100%;
+  }
   .rs-header h1 {
     font-size: 20px;
   }
@@ -358,11 +388,13 @@
       .topbar,
       .workspace-footer,
       .rs-header,
+      .rs-tabs,
       .rs nav,
       .rs-name,
       .rs-tools,
       .rs-meta,
       .rs-notes,
+      .rs-layout-note,
       .rs-measure,
       [role="status"]
     ) {
@@ -527,4 +559,52 @@
   overflow-wrap: anywhere;
   padding: 10px;
   background: #f6f7f7;
+}
+
+.rs-upload .rs-template-choice {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+}
+.rs-upload .rs-template-choice input {
+  width: auto;
+  accent-color: #165d50;
+}
+.rs-original {
+  width: 100%;
+  height: 72vh;
+  border: 0;
+  display: block;
+}
+.rs-layout-note {
+  font-size: 13px;
+  color: #47665d;
+  padding: 10px 16px;
+  background: #f4f9f6;
+}
+.rs-name strong {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.rs button.rs-export-layout {
+  color: #fff;
+  background: #165d50;
+}
+
+.rs-direction {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 2px;
+}
+.rs nav .rs-direction .rs-download {
+  padding: 9px;
+  justify-content: center;
+  color: #116858;
+}
+.rs-direction > button:first-child {
+  min-width: 0;
+}
+.rs-direction > button > span {
+  min-width: 0;
 }

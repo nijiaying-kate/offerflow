@@ -1,3 +1,4 @@
+import ApplyDesk from "./ApplyDesk.jsx";
 import { services, isMynavi } from "./mynavi";
 import JobGrade, { gradeBreakdown } from "./JobGrade";
 import { rateJob, loadPlans, savePlans } from "./linkedinProfile";
@@ -155,6 +156,7 @@ export default function LinkedIn({
     <section className="ragent li-work">
       <div className="li-bar">
         <h1>{mynavi ? "Mynavi" : "LinkedIn"}</h1>
+        {!mynavi && <ApplyDesk {...{state,mutate,notify}} platform="LinkedIn"/>}
         <button className="li-main" onClick={() => setAdding(!adding)}>
           {adding ? "收起" : "+ 批量导入"}
         </button>
@@ -255,7 +257,7 @@ export default function LinkedIn({
             )}
           </div>
           也可从 Excel 粘贴或导入
-          CSV。前四列依次为链接、公司、岗位、地点，仅链接必填。兼容原七列格式。
+          CSV。前四列依次为链接、公司、岗位、地点，仅链接必填。{mynavi?"兼容原七列格式。":"后四列可选：申请方式、官网链接、截止日期、JD。仅链接不评级。"}
           <textarea
             rows={5}
             aria-label="岗位链接列表"

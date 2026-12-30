@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { salaryEligibility, analyze, importRagent, strictConditions, rescoreJobs } from "../src/ragent";
+import { precisionGroups, salaryEligibility, analyze, importRagent, strictConditions, rescoreJobs } from "../src/ragent";
 import { blankState, stateSchema } from "../src/model";
 
 it("accepts new and legacy search groups together but rejects invalid IDs", () => {
@@ -7,6 +7,19 @@ it("accepts new and legacy search groups together but rejects invalid IDs", () =
   expect(groups.safeParse([1,30,31,32,45]).success).toBe(true);
   expect(groups.safeParse([46]).success).toBe(false);
   expect(groups.safeParse([0]).success).toBe(false);
+});
+
+it("reclassifies legacy jobs without reusing historical numbers",()=>{
+  expect(precisionGroups({role:"AI品質保証 研究開発",r_agent:{searchGroups:[2,45]}})).toEqual([1,3]);
+  expect(precisionGroups({role:"信用リスクモデル開発"})).toEqual([2]);
+  expect(precisionGroups({role:"製造品質保証",r_agent:{searchGroups:[1]}})).toEqual([]);
+});
+
+it("checks language score thresholds only against supplied evidence", () => {
+  const job = { role: "AI engineer", r_agent: { description: "機械学習 求める能力・経験 TOEIC 750" } };
+  expect(analyze(job, {}).risks).toContain("TOEIC 分数要求待核实");
+  expect(analyze(job, {toeic: 700}).risks).toContain("TOEIC 要求高于已记录的成绩");
+  expect(analyze(job, {toeic: 800}).risks.join(" ")).not.toContain("TOEIC 要求高于");
 });
 
 describe("mandatory groups and secondary experience", () => {
@@ -456,7 +469,7 @@ it("keeps unresolved mandatory experience out of applications and scopes rescori
 });
 it("keeps employer priority independent from application blocks",()=>{
   const rank=(role,salary="700〜1000万")=>analyze({role,r_agent:{salary,description:"機械学習モデル開発"}});
-  expect(rank("外資系企業 AI開発").grade).toBe("S");
+  expect(rank("外資系企業 AI開発").score).toBe(rank("AI開発").score);
   expect(rank("外資系企業向け AI開発").grade).not.toBe("S");
   for(const title of ["主任","Leader","Manager","マネージャー","リーダー"])
     expect(rank("外資系企業 AI開発 "+title).grade).toBe("D");

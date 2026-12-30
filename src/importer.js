@@ -1,3 +1,4 @@
+import { exclusionReason } from "./guopinExclusions";
 import Papa from "papaparse";
 import { validDate, safeUrl, today, newJob } from "./model";
 
@@ -220,7 +221,7 @@ export function screenJob(job, rules) {
       return reason;
   return "Recommended";
 }
-export function previewRows(table, mapping, jobs, rules, source = "") {
+export function previewRows(table, mapping, jobs, rules, source = "", exclusions) {
   const seen = [...jobs];
   return table.rows.map((row, index) => {
     const job = Object.fromEntries(
@@ -243,6 +244,8 @@ export function previewRows(table, mapping, jobs, rules, source = "") {
     if (job.job_link && !safeUrl(job.job_link))
       warnings.push("Invalid job link");
     job.source ||= source;
+    const blocked = exclusionReason(job, exclusions);
+    if (blocked) warnings.push(blocked);
     const duplicate = seen.some((j) => isDuplicate(job, j));
     seen.push(job);
     return {
@@ -250,12 +253,14 @@ export function previewRows(table, mapping, jobs, rules, source = "") {
       job,
       warnings,
       duplicate,
-      screening: screenJob(job, rules),
+      screening: blocked || screenJob(job, rules),
     };
   });
 }
 export function commitImport(state, entries, source, method) {
   if (!entries.length) throw new Error("Select at least one valid row.");
+  if (entries.some(({job}) => exclusionReason({...job,source:job.source || source}, state.guopinExclusions)))
+    throw Error("含已排除的国聘岗位，请重新选择。");
   const batch = {
     id: crypto.randomUUID(),
     source,

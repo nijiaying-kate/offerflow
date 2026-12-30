@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import { gpTracks, gpFields } from "./guopinLibrary";
 import {
   extraFields,
   fields,
   collectSuggestions,
   saveLibrary,
-} from "./personalLibrary";
+} from "./personalLibrary.js";
 
 export default function PersonalLibrary({
   tab,
@@ -15,15 +16,17 @@ export default function PersonalLibrary({
   notify,
 }) {
   const [privateOpen, reveal] = useState(false);
+  const [scope, setScope] = useState("");
   useEffect(() => reveal(false), [tab]);
   const [lang, language] = useState("zh"),
     [drafts, set] = useState({}),
     [busy, lock] = useState(false);
+  const hidden = tab === "素材" || tab === "性格分析";
   const suggestions = useMemo(
-    () => (tab === "素材" ? new Map() : collectSuggestions(items, resumes)),
-    [items, resumes, tab === "素材"],
+    () => (hidden ? new Map() : collectSuggestions(items, resumes)),
+    [items, resumes, hidden],
   );
-  if (tab === "素材") return null;
+  if (hidden) return null;
   const review = tab === "集中确认";
   const custom = [
     ...new Set(
@@ -33,11 +36,11 @@ export default function PersonalLibrary({
       ].filter((k) => k.startsWith("custom:")),
     ),
   ];
-  const cards = [
+  const cards = (scope ? gpFields(scope) : [
     ...fields,
     ...extraFields.filter(([k]) => library.some((r) => r.key === k)),
     ...custom.map((k) => [k, k.slice(7), null, "check"]),
-  ].map(([key, title, , kind]) => {
+  ]).map(([key, title, , kind]) => {
     const id = lang + ":" + key;
     const old = library.find((r) => r.key === key && r.lang === lang);
     const related = {
@@ -65,7 +68,7 @@ export default function PersonalLibrary({
     for (const x of suggestions.get(related[key]) || [])
       if (!choices.some((y) => y.value === x.value)) choices.push(x);
     if (
-      old?.verified ||
+      scope || old?.verified ||
       old?.source.startsWith("申请草稿") ||
       key.startsWith("private")
     )
@@ -157,6 +160,12 @@ export default function PersonalLibrary({
   return (
     <section className="personal-library">
       <div className="personal-tabs">
+        <select aria-label="资料适用范围" value={scope} disabled={busy}
+          onChange={e => { reveal(false); setScope(e.target.value); }}>
+          <option value="">通用</option>
+          {Object.entries(gpTracks).map(([k,label]) =>
+            <option key={k} value={k}>{label}</option>)}
+        </select>
         {Object.entries({ zh: "中文", en: "English", ja: "日本語" }).map(
           ([k, label]) => (
             <button
@@ -176,20 +185,20 @@ export default function PersonalLibrary({
           {cards.filter((c) => c.verified).length} 项
         </span>
       </div>
-      <p>
+      {scope ? <p>仅用于对应的国聘岗位。国聘共用项适用于四个方向，申请答案每次使用前需核对。</p> : <p>
         从 {items.length} 段素材和{" "}
         {resumes.filter((r) => r.resume_draft).length}{" "}
         份简历正文提取。请核对原文和保存语言，不自动翻译。未保存的编辑离开页面后会丢失。
-      </p>
-      {tab === "个人资料" &&
-        library.some((r) => r.key.startsWith("private")) && (
+      </p>}
+      {!scope && tab === "个人资料" &&
+        cards.some((c) => c.key.startsWith("private")) && (
           <button onClick={() => reveal(!privateOpen)}>
             {privateOpen
               ? "隐藏私人记录"
               : "显示私人记录（仅限本地，禁止自动填写）"}
           </button>
         )}
-      {tab === "申请答案" && (
+      {!scope && tab === "申请答案" && (
         <button
           disabled={busy}
           onClick={() => {
@@ -276,7 +285,7 @@ export default function PersonalLibrary({
                 edit(c, {
                   value: e.target.value,
                   selected: false,
-                  source: "本人编辑",
+                  source: scope ? (key.startsWith("gp:shared:") ? "国聘共用" : gpTracks[scope]) : "本人编辑",
                 })
               }
             />

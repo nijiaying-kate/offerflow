@@ -18,7 +18,7 @@ export default function Review({ job, day, mutate, notify, select }) {
         return upsert(s, "jobs", { ...current, guopin: r });
       });
       select(a.bucket);
-      notify("已保存核实结果 · " + a.bucket);
+      notify(job.guopin?.decision ? "已保存签约与评分依据" : "已保存核实结果 · " + a.bucket);
     } catch (err) {
       notify(err.message, true);
     }

@@ -1,10 +1,11 @@
+import { documentText, applyWordEdits } from "./wordEdits";
 import { newResume, download } from "./model";
 const mime = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   doc: "application/msword",
   pdf: "application/pdf",
 };
-async function docxText(bytes) {
+export async function openDocx(bytes) {
   const { default: JSZip } = await import("jszip");
   const archive = await JSZip.loadAsync(bytes);
   const part = archive.file("word/document.xml");
@@ -28,29 +29,37 @@ async function docxText(bytes) {
   const document = new DOMParser().parseFromString(xml, "application/xml");
   if (document.querySelector("parsererror"))
     throw Error("无法读取 Word 文档。");
-  return Array.from(document.getElementsByTagNameNS("*", "p"), (p) => {
-    let text = "";
-    for (const node of p.getElementsByTagNameNS("*", "*")) {
-      if (node.localName === "t") text += node.textContent;
-      if (node.localName === "tab") text += "    ";
-      if (["br", "cr"].includes(node.localName)) text += "\n";
-    }
-    return text.trim();
-  })
-    .filter(Boolean)
-    .join("\n");
+  return { archive, document };
 }
-async function pdfText(bytes) {
+export async function downloadEditedWord(original, draft) {
+  const bytes = Uint8Array.from(atob(original.data), (c) => c.charCodeAt(0));
+  const { archive, document } = await openDocx(bytes);
+  if (documentText(document) === draft) return downloadOriginal(original);
+  applyWordEdits(document, draft);
+  if (documentText(document) !== draft)
+    throw Error("导出前核对未通过，请下载原件后用 Word 调整。");
+  const xml = new XMLSerializer().serializeToString(document);
+  archive.file("word/document.xml", xml);
+  const edited = await archive.generateAsync({
+    type: "uint8array",
+    compression: "DEFLATE",
+  });
+  download(edited, "edited-" + original.name, mime.docx);
+}
+export async function openPdf(bytes) {
   const [pdf, { default: worker }] = await Promise.all([
     import("pdfjs-dist"),
     import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
   ]);
   pdf.GlobalWorkerOptions.workerSrc = worker;
-  const task = pdf.getDocument({
+  return pdf.getDocument({
     data: bytes,
     isEvalSupported: false,
     useSystemFonts: true,
   });
+}
+async function pdfText(bytes) {
+  const task = await openPdf(bytes);
   try {
     const doc = await task.promise;
     if (doc.numPages > 100) return "";
@@ -86,7 +95,7 @@ function encode(bytes) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
   return btoa(binary);
 }
-export async function readResume(file) {
+async function readFile(file) {
   if (!file.size || file.size > 8 * 1024 * 1024)
     throw Error("请选择非空且不超过 8 MB 的文件。");
   const ext = file.name.split(".").pop().toLowerCase();
@@ -101,12 +110,19 @@ export async function readResume(file) {
     !signatures[ext].every((n, i) => bytes[i] === n)
   )
     throw Error("文件格式不符，请选择 Word 或 PDF 原件。");
-  const original = { name: file.name, ext, data: encode(bytes) };
+  return { bytes, original: { name: file.name, ext, data: encode(bytes) } };
+}
+export async function readOriginal(file) {
+  return (await readFile(file)).original;
+}
+export async function readResume(file) {
+  const { bytes, original } = await readFile(file);
+  const { ext } = original;
   let draft = "",
     warning = "";
   if (ext === "docx") {
     try {
-      draft = await docxText(bytes);
+      draft = documentText((await openDocx(bytes)).document);
     } catch {
       throw Error("无法读取 Word 文档，请解除密码或重新另存为 DOCX。");
     }
@@ -144,4 +160,19 @@ export async function readResume(file) {
 export function downloadOriginal(original) {
   const bytes = Uint8Array.from(atob(original.data), (c) => c.charCodeAt(0));
   download(bytes, original.name, mime[original.ext]);
+}
+
+export async function readResumePair(files) {
+  if (files.length === 1) return readResume(files[0]);
+  const word = files.find((f) => /\.docx?$/i.test(f.name));
+  const pdf = files.find((f) => /\.pdf$/i.test(f.name));
+  const stem = (f) => f.name.replace(/\.[^.]+$/, "").normalize("NFC");
+  if (files.length !== 2 || !word || !pdf || stem(word) !== stem(pdf))
+    throw Error("请选择一份简历，或同时选择 Word 与同名 PDF 预览。");
+  const preview = await readOriginal(pdf);
+  if (preview.data.length > 1500000)
+    throw Error("配套预览过大，请压缩至 1 MB 或单独上传 Word。");
+  const result = await readResume(word);
+  result.record.original_preview = preview.data;
+  return result;
 }

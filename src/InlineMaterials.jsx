@@ -1,3 +1,4 @@
+import WorkStyle from "./WorkStyle.jsx";
 import PersonalLibrary from "./PersonalLibrary.jsx";
 import { useState, useRef, useLayoutEffect } from "react";
 import { newMaterial, upsert } from "./model";
@@ -101,8 +102,34 @@ function Line({ item, mutate, remove, notify, fresh }) {
     </section>
   );
 }
-export default function InlineMaterials({ resumes, library, items, mutate, deleteItem, notify }) {
-  const [tab, switchTab] = useState("素材");
+const tabs = [
+  ["素材", "#materials"],
+  ["个人资料", "#materials/profile"],
+  ["申请答案", "#materials/answers"],
+  ["集中确认", "#materials/verify"],
+  ["性格分析", "#materials/style"],
+];
+const currentTab = () =>
+  tabs.find(([, hash]) => hash === window.location.hash)?.[0] || "素材";
+
+export default function InlineMaterials({
+  resumes,
+  library,
+  items,
+  mutate,
+  deleteItem,
+  notify,
+}) {
+  const [tab, setTab] = useState(currentTab);
+  useLayoutEffect(() => {
+    const sync = () => setTab(currentTab());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const switchTab = (title) => {
+    window.location.hash = tabs.find(([t]) => t === title)[1];
+    setTab(title);
+  };
   const [added, add] = useState(null);
   const pending = added && !items.some((x) => x.id === added.id);
   useLayoutEffect(() => {
@@ -117,32 +144,56 @@ export default function InlineMaterials({ resumes, library, items, mutate, delet
       <div className="page-heading">
         <div>
           <h1>个人资料库</h1>
-          <span>{tab==="素材"?"直接编辑 · 自动保存":"仅在本机处理 · 完整导出包含个人资料和答案"}</span>
+          <span>
+            {tab === "素材"
+              ? "直接编辑 · 自动保存"
+              : "仅在本机处理 · 完整导出包含个人资料和答案"}
+          </span>
         </div>
-        <button disabled={!!pending} onClick={() => {switchTab("素材");add(newMaterial())}}>
+        <button
+          disabled={!!pending}
+          onClick={() => {
+            switchTab("素材");
+            add(newMaterial());
+          }}
+        >
           <Plus size={15} />
           新增一段
         </button>
       </div>
       <div role="group" className="personal-tabs" aria-label="个人资料管理">
-        {["素材","个人资料","申请答案","集中确认"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>switchTab(t)}>{t}</button>)}
+        {tabs.map(([t]) => (
+          <button key={t} aria-pressed={tab === t} onClick={() => switchTab(t)}>
+            {t}
+          </button>
+        ))}
       </div>
-      <PersonalLibrary tab={tab} items={items} resumes={resumes} library={library} mutate={mutate} notify={notify}/>
-      <div hidden={tab!=="素材"}>
-      {rows.map((item) => (
-        <Line
-          key={item.id}
-          item={item}
-          fresh={item === added}
-          mutate={mutate}
-          notify={notify}
-          remove={() =>
-            item === added
-              ? add(null)
-              : deleteItem("materials", item, "material")
-          }
-        />
-      ))}
+      <PersonalLibrary
+        tab={tab}
+        items={items}
+        resumes={resumes}
+        library={library}
+        mutate={mutate}
+        notify={notify}
+      />
+      <div hidden={tab !== "性格分析"}>
+        <WorkStyle library={library} mutate={mutate} notify={notify} />
+      </div>
+      <div hidden={tab !== "素材"}>
+        {rows.map((item) => (
+          <Line
+            key={item.id}
+            item={item}
+            fresh={item === added}
+            mutate={mutate}
+            notify={notify}
+            remove={() =>
+              item === added
+                ? add(null)
+                : deleteItem("materials", item, "material")
+            }
+          />
+        ))}
       </div>
     </div>
   );

@@ -1,0 +1,46 @@
+.gp-cities .gm-row {
+  grid-template-columns: 155px minmax(0, 1fr) 214px;
+  align-items: start;
+  font-size: 14px;
+}
+.gp-cities .gc-reason {
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+}
+.gp-cities .gc-tools {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.gp-cities .gp-decline {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.gp-cities [data-result] {
+  color: #976111;
+}
+.gp-cities [data-result="能投"] {
+  color: #076b5e;
+}
+.gp-cities .gp-batch {
+  margin-top: 16px;
+}
+.gp-cities .gp-actions input {
+  margin-left: auto;
+}
+@media (max-width: 800px) {
+  .gp-cities .gm-row {
+    grid-template-columns: 1fr;
+  }
+  .gp-cities .gm-label {
+    display: none;
+  }
+  .gp-cities time br {
+    display: none;
+  }
+  .gp-cities .gp-actions input {
+    width: 100%;
+  }
+}

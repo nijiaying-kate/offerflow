@@ -79,5 +79,6 @@
 .personal-card textarea{width:100%;box-sizing:border-box;resize:vertical;line-height:1.55;margin-top:8px}
 .personal-card select{font-size:12px;max-width:min(220px,100%)}
 .personal-card pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font:inherit;font-size:13px}
+.personal-tabs select{font:inherit;font-size:13px;color:#185944;background:#fff;border:1px solid #b9d6cb;border-radius:6px;padding:6px 8px}
 .personal-library button:disabled{opacity:.55}
 .personal-library input[type=checkbox]{width:auto;accent-color:#185944}

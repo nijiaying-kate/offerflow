@@ -14,6 +14,7 @@ import {
 import { markets, stages, getPlatforms, summarize, urgency } from "./channels";
 import { newJob, newResume, safeUrl, upsert, today } from "./model";
 import { useShortlist } from "./Shortlist";
+import { directCountry, directQueue, deadlineText, hiringText } from "./directChannels";
 import "./applications.css";
 
 export function Cell({
@@ -191,6 +192,7 @@ export default function Applications({
   goJobs,
   goAgent,
   goGuopin,
+  goJapan,
   goLinked,
   goMynavi,
   goResume,
@@ -223,9 +225,10 @@ export default function Applications({
   const guopin = state.jobs.filter(j => j.source === "国聘网");
   const mynavi = state.jobs.filter(isMynavi);
   const platforms = getPlatforms(state).filter((p) => include(p.country));
-  const jobs = state.jobs.filter(
-    (j) => j.direct_country && include(j.direct_country),
-  );
+  const jobs = state.jobs.filter((j) => {
+    const region = directCountry(j);
+    return region && include(region);
+  });
   const direct = jobs.filter((j) => j.is_archived === archive);
   const total = summarize(
     [
@@ -299,7 +302,10 @@ export default function Applications({
     return (
       <>
         <div className="hub-line">
-          <h2>{d ? "公司官网投递" : "招聘平台 / 猎头"}</h2>
+          <div className="hub-tools">
+            <h2>{d ? "公司官网投递" : "招聘平台 / 猎头"}</h2>
+            {d && include("JP") && <button onClick={goJapan}>查看日本官网岗位 <ChevronRight size={14}/></button>}
+          </div>
           {!archive && (
             <button onClick={() => add(key)}>
               <Plus size={15} />
@@ -602,9 +608,10 @@ export default function Applications({
                       />
                       {isMynavi(j) && <small>{j.source}</small>}
                       {isLinked(j) && <small>LinkedIn</small>}
+                      {directQueue(j) === "receipt" && <small>提交结果未确认，请勿重投</small>}
                     </td>
                     <td>
-                      {region(j.direct_country, (v) =>
+                      {region(directCountry(j), (v) =>
                         save("direct_country", v),
                       )}
                     </td>
@@ -615,6 +622,7 @@ export default function Applications({
                         value={j.role}
                         onSave={(v) => save("role", v)}
                       />
+                      {directCountry(j)==="JP" && <div className="muted">{hiringText(j)}{j.direct_cohort && " · " + j.direct_cohort}</div>}
                     </td>
                     <td>
                       <Site
@@ -641,6 +649,8 @@ export default function Applications({
                         value={j.deadline}
                         onSave={(v) => save("deadline", v)}
                       />
+                      {directCountry(j)==="JP" && (!j.deadline || j.direct_cutoff_time) &&
+                        <div className="muted">{j.deadline ? j.direct_cutoff_time + " JST" : deadlineText(j)}</div>}
                     </td>
                     <td>
                       <select

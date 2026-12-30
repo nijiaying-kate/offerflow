@@ -74,24 +74,18 @@ it("uses structured nationwide filters and retains both finance occupations", ()
     expect(q.has("fw")).toBe(true);
     const i = urls.indexOf(q) + 1;
     expect(q.getAll("occ_lv1")).toEqual(
-      (i >= 9 && i <= 15 && i !== 13) || (i >= 21 && i <= 24) || i >= 29
+      i !== 2
         ? ["110"]
         : ["110", "120"],
     );
     expect(q.getAll("cc")).toEqual(["0101", "0207", "0301", "0506"]);
-    expect(q.has("ind_lv1")).toBe([1, 3, 5, 7, 8].includes(i));
+    expect(q.has("ind_lv1")).toBe(false);
   }
-  const q = urls.find((x) => x.get("fw") === "金融 データサイエンティスト");
-  expect(q.getAll("occ_lv1")).toEqual(["110", "120"]);
-  expect(q.get("ind_lv1")).toBe("2500");
-  expect(q.get("cc")).toBe("0101");
-  expect(urls.find((x) => x.get("fw") === "AI 博士").has("ind_lv1")).toBe(
-    false,
-  );
+  expect(urls.map(q=>q.get("fw"))).toEqual(["AI 品質保証","金融 機械学習","AI 研究開発"]);
 });
 
-it("keeps all 45 conditions and evaluates every unique job above the old limits", () => {
-  expect(new Set(searches.map(searchUrl)).size).toBe(45);
+it("keeps all three conditions and evaluates every unique job above the old limits", () => {
+  expect(new Set(searches.map(searchUrl)).size).toBe(3);
   const rows = Array.from({ length: 125 }, (_, i) => ({
     platform_id: String(i),
   }));
@@ -141,7 +135,7 @@ it("manual action checks job, description, closure and ambiguity before clicking
   expect(clickApplication("8", "仕事内容")).toBe(false);
   expect(button.click).toHaveBeenCalledTimes(1);
 });
-it("manual new-only search scans 45 groups without alarms or automatic retries", async () => {
+it("manual new-only search scans three groups without alarms or automatic retries", async () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date("2026-12-17T01:00:00Z"));
@@ -226,7 +220,7 @@ it("manual new-only search scans 45 groups without alarms or automatic retries",
     await vi.runAllTimersAsync();
     expect(cache.snapshot.full).toBe(false);
     expect(tabs).toHaveLength(searches.length + 3);
-    expect(cache.snapshot.groups).toBe(45);
+    expect(cache.snapshot.groups).toBe(3);
     expect(cache.snapshot.salaryExcluded).toBe(1);
     expect(cache.snapshot.rows.map((r) => r.observed)).toEqual([
       "closed",
@@ -408,8 +402,8 @@ it("full scans continue past old cards, deduplicate across all pages and retain 
     const task = collect(() => {}, true);
     await vi.runAllTimersAsync();
     const data = await task;
-    expect(data.groups, data.errors[0]).toBe(45);
-    expect(expanded.size).toBe(45);
+    expect(data.groups, data.errors[0]).toBe(3);
+    expect(expanded.size).toBe(3);
     expect(data.errors).toEqual([]);
     expect(details).toEqual(["1", "2", "3"]);
     expect(data.rows.filter((r) => r.isNew).map((r) => r.platform_id)).toEqual([

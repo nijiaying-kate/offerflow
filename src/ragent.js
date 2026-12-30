@@ -124,6 +124,17 @@ function requirementGroups(text, profile) {
   return {pending, active, matched};
 }
 
+export function precisionGroups(job) {
+  const text = (job.role+" "+(job.r_agent?.description||"").split(/求める能力|応募資格|【必須/)[0]).normalize("NFKC").toLowerCase();
+  const ai = /\bai\b|人工知能|機械学習|深層学習|llm|machine learning/.test(text);
+  const groups = new Set(job.r_agent?.precisionGroups || []);
+  if (ai && /品質保証|信頼性|安全性|ロバスト|モデル.{0,6}(検証|評価|監査)|説明可能|不確実性/.test(text)) groups.add(1);
+  if (/金融|銀行|保険|証券|信用リスク|与信|fintech|決済|不正検知|カード/.test(job.company+" "+text) &&
+      (ai || /リスクモデル|モデル検証|スコアリング|予測モデル|データサイエン|信用リスク分析/.test(text))) groups.add(2);
+  if (ai && /研究開発|応用研究|研究員|研究者|先端研究|研究所|アルゴリズム開発|research scientist/.test(text)) groups.add(3);
+  return [...groups].sort();
+}
+
 export function applicationBlocks(job) {
   const a = job.r_agent || {};
   const text = [job.role, a.description || job.notes, a.evidence].join("\n").normalize("NFKC");
@@ -362,8 +373,11 @@ export function analyze(job, profile = {}, customWeights = weights, conditions =
     risks.push("可走预测建模路径，研究或实习是否计入业务经验待确认");
   else if (/資産運用に関する知見|金融工学|デリバティブ|投資スキーム/.test(required))
     gap("资管或金融工程专业知识待核实", 7);
-  if (/toeic\s*[:：]?\s*(\d{3})/.exec(required)?.[1] > 815)
-    gap("英语分数要求高于 TOEIC 815", 5);
+  const toeic = /toeic\s*[:：]?\s*(\d{3})/.exec(required);
+  if (toeic) {
+    if (!Number.isFinite(profile.toeic)) risks.push("TOEIC 分数要求待核实");
+    else if (Number(toeic[1]) > profile.toeic) gap("TOEIC 要求高于已记录的成绩", 5);
+  }
   if (/n2/.test(required) || /n2\s*(必須|required)/.test(body))
     risks.push("需核实 N2 资格");
   if (unspecified) risks.push("必須条件待核实");
@@ -560,9 +574,7 @@ export function analyze(job, profile = {}, customWeights = weights, conditions =
     score = Math.min(score,cap);
     risks.unshift("职级岗位：D");
   } else if (foreign) {
-    reasons.unshift("外资企业优先：S（仍须通过应募条件）");
-    score = Math.max(85,score);
-    cap = Math.max(score,cap);
+    reasons.unshift("外资企业：同分优先");
   }
   // Keep evidence gaps in the rating, not in the outreach clearance gate.
   if (outreach && eligibility !== "exclude") {
@@ -574,7 +586,7 @@ export function analyze(job, profile = {}, customWeights = weights, conditions =
     if (eligibility === "pass") missing.length = 0;
   }
   return {
-    facts, failed, missing, points, unverified, cap, evidenceBonus,
+    foreign, facts, failed, missing, points, unverified, cap, evidenceBonus,
     score,
     grade: gradeFor(score),
     gradeType: outreach && gradeFor(score)==="A" ? (challenge ? "挑战型" : "匹配型") : "",
@@ -690,6 +702,7 @@ export function importRagent(state, rows, profile, customWeights) {
         observed: row.observed,
         platform_id: row.platform_id,
         searchGroups,
+        precisionGroups: [...new Set([...(old?.precisionGroups||[]), ...(row.precisionGroups||[])])],
         evidence: row.evidence ?? old?.evidence,
         verifiedAt: old?.verifiedAt,
         holidayDays: row.holidayDays ?? old?.holidayDays,
@@ -700,7 +713,7 @@ export function importRagent(state, rows, profile, customWeights) {
       },
     };
     const hash = JSON.stringify([
-      "candidate-fit-v6",
+      "candidate-fit-v7", source.r_agent.precisionGroups,
       source.r_agent.evidence,
       source.r_agent.holidayDays,
       row.company,

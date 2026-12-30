@@ -1,9 +1,13 @@
+import { Mailbox, useOutlook } from "./Mailbox";
+import InterviewPrep from "./InterviewPrep";
 import Today from "./Today";
 import Journey, {Alerts} from "./Journey"
 import Guopin from "./Guopin";
 import LinkedIn from "./LinkedIn";
 import Applications from "./Applications";
+import DirectJapan from "./DirectJapan";
 import DailyActivity from "./DailyActivity";
+import WebsiteAnalytics from "./WebsiteAnalytics";
 import {monitor} from "./daily";
 import {readUsage,recordUsage} from "./storage";
 import ResumeStudio from "./ResumeStudio";
@@ -11,6 +15,7 @@ import InlineMaterials from "./InlineMaterials";
 import { useEffect, useState } from "react";
 import { liveQuery } from "dexie";
 import {
+  ChartNoAxesCombined,
   ArrowUpRight,
   ArrowRight,
   ArrowDownToLine,
@@ -81,11 +86,12 @@ import { version } from "../package.json";
 import RAgent from "./RecruitAgent";
 
 const NAV = [
-  ["plan","今日求职",ListChecks, [["plan","今日安排"],["daily","投递与复盘"]]],
-  ["applications","招聘平台",Search, [["applications","平台总览与官网投递"],["r_agent","R-Agent"],["linkedin","LinkedIn"],["guopin","国聘网"],["mynavi","Mynavi"]]],
+  ["plan","今日求职",ListChecks, [["plan","求职工作台"],["mail","求职邮箱"],["interview","面试准备"],["daily","投递与复盘"]]],
+  ["applications","招聘平台",Search, [["applications","平台总览与官网投递"],["jp-direct","日本官网投递"],["r_agent","R-Agent"],["linkedin","LinkedIn"],["guopin","国聘网"],["mynavi","Mynavi"]]],
   ["tracker","岗位管理",BriefcaseBusiness, [["tracker","全部岗位"],["journey","求职全流程"]]],
   ["resumes","简历工作室",Files],
   ["materials","个人资料库",BookOpen],
+  ["website","网站访问",ChartNoAxesCombined],
 ];
 function currentPage() {
   const key = window.location.hash.slice(1).split("/")[0].replace("r-agent","r_agent");
@@ -199,7 +205,8 @@ export default function App() {
     if(window.location.hash!==hash)history.pushState(null,"",hash);
     if(next==="journey")window.dispatchEvent(new Event("flowList"));
     window.scrollTo(0,0);
-    setPage(next);
+    setPage(next.split("/")[0]);
+    if (next.includes("/") || next==="materials") window.dispatchEvent(new Event("hashchange"));
     setSidebar(false);
     setQuery("");
   };
@@ -231,6 +238,7 @@ export default function App() {
     setSourceFilter("");
     setDueOnly(due);
   };
+  const inbox = useOutlook(state, mutate, notify);
   if (loadError)
     return (
       <div className="boot">
@@ -333,7 +341,7 @@ export default function App() {
       const restored = parseBackup(await file.text());
       setConfirmation({
         title: "Restore this backup?",
-        body: `Replace this device's workspace with ${restored.tasks.length} tasks, ${restored.jobs.length} jobs, ${restored.materials.length} materials, ${restored.resumes.length} resumes, and ${restored.reviews.length} reviews. Export your current backup first if needed.`,
+        body: `Replace this device's workspace with ${restored.tasks.length} tasks, ${restored.jobs.length} jobs, ${restored.materials.length} materials, ${restored.resumes.length} resumes, ${restored.reviews.length} reviews, ${restored.mail?.length || 0} saved emails and ${restored.interviewNotes?.length || 0} interview notes. Export your current backup first if needed.`,
         action: "Replace & restore",
         onConfirm: async () => {
           await mutate(() => restored,{replaceUsage:restored.daily_usage || {}});
@@ -444,10 +452,12 @@ export default function App() {
               onClick={()=>key==="tracker"?filterTracker():navigate(key)}>{title}</button>)}
           </div>}
           {(page==="linkedin" || page==="mynavi") && <LinkedIn key={page} mynavi={page==="mynavi"} state={state} mutate={mutate} notify={notify} open={open} />}
-          {page==="guopin" && <Guopin jobs={state.jobs} open={open} mutate={mutate} notify={notify}/>}
-          {page==="applications" && <Applications goGuopin={()=>navigate("guopin")} state={state} mutate={mutate} notify={notify} goJobs={()=>filterTracker()} goMynavi={()=>navigate("mynavi")} goLinked={()=>navigate("linkedin")} goAgent={()=>navigate("r_agent")} goResume={id=>{setResumeId(id);navigate("resumes")}}/>}
+          {page==="guopin" && <Guopin state={state} jobs={state.jobs} open={open} mutate={mutate} notify={notify}/>}
+          {page==="jp-direct" && <DirectJapan state={state} open={open} mutate={mutate} notify={notify} goResume={id=>{setResumeId(id);navigate("resumes")}}/>}
+          {page==="applications" && <Applications goJapan={()=>navigate("jp-direct")} goGuopin={()=>navigate("guopin")} state={state} mutate={mutate} notify={notify} goJobs={()=>filterTracker()} goMynavi={()=>navigate("mynavi")} goLinked={()=>navigate("linkedin")} goAgent={()=>navigate("r_agent")} goResume={id=>{setResumeId(id);navigate("resumes")}}/>}
 
-          {page==="daily" && <DailyActivity jobs={state.jobs} reviews={state.reviews} open={open} deleteItem={deleteItem} navigate={navigate}/>}
+          {page==="website" && <WebsiteAnalytics />}
+          {page==="daily" && <DailyActivity notes={state.interviewNotes} jobs={state.jobs} reviews={state.reviews} open={open} deleteItem={deleteItem} navigate={navigate}/>}
           {page==="tracker" && (
             <>
               <div className="page-heading">
@@ -846,7 +856,9 @@ export default function App() {
               </div>
             </>
           )}
-          {page==="plan" && <Today jobs={state.jobs} {...{due,interviews,navigate,filterTracker,openJob}}/>}
+          {page==="mail" && <Mailbox {...{state,mutate,notify,navigate,inbox,openJob}} />}
+          {page==="interview" && <InterviewPrep {...{state,mutate,notify,navigate,openJob}} />}
+          {page==="plan" && <Today inbox={inbox} state={state} mutate={mutate} notify={notify} jobs={state.jobs} {...{due,interviews,navigate,filterTracker,openJob}}/>}
           <div hidden={page!=="journey"}><Journey setResumeId={setResumeId} {...{state,mutate,notify,navigate}} /></div>
           {page === "r_agent" && <RAgent state={state} mutate={mutate} notify={notify} />}
           {page==="materials" && <InlineMaterials resumes={state.resumes} library={state.library} items={state.materials} mutate={mutate} deleteItem={deleteItem} notify={notify}/>}
@@ -913,7 +925,7 @@ export default function App() {
                     <h2>Backup & restore</h2>
                     <p>
                       A backup includes your tasks, applications, materials, resume
-                      drafts, original uploads, personal profiles, application answers, reviews, daily usage, and import preferences. Backup files
+                      drafts, original uploads, personal profiles, application answers, saved mail, interview notes, reviews, daily usage, and import preferences. Backup files
                       contain private information.
                     </p>
                     <div className="inline-actions">
@@ -980,7 +992,7 @@ export default function App() {
                           state.materials.length ||
                           state.resumes.length ||
                           state.reviews.length ||
-                          state.library?.length || state.tasks.length || state.imports.length || state.platforms?.length
+                          state.mail?.length || state.interviewNotes?.length || state.library?.length || state.tasks.length || state.imports.length || state.platforms?.length
                         )
                       }
                       onClick={() =>
@@ -990,7 +1002,7 @@ export default function App() {
                             s.materials.length ||
                             s.resumes.length ||
                             s.reviews.length ||
-                            s.library?.length || s.tasks.length || s.imports.length || s.platforms?.length
+                            s.mail?.length || s.interviewNotes?.length || s.library?.length || s.tasks.length || s.imports.length || s.platforms?.length
                           )
                             throw new Error(
                               "The workspace is no longer empty.",

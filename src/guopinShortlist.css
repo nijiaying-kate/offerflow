@@ -1,0 +1,119 @@
+.gp .gp-decline .gs-toggle,
+.gp .gs-toggle {
+  border-color: #9dcfc2;
+  color: #06665b;
+  background: #effaf6;
+  font-weight: 600;
+}
+.gp .gs-toggle[aria-pressed="true"] {
+  background: #e5f1ed;
+  color: #315853;
+}
+.gs .gs-row {
+  gap: 16px;
+  line-height: 1.55;
+}
+.gs .gs-index {
+  color: #10766b;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gs .gs-row .gs-title {
+  text-align: left;
+  flex: 1 1 225px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: none;
+  padding: 0;
+}
+.gs .gs-row small,
+.gs footer small {
+  display: block;
+  color: #556d69;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.gs .gs-packet,
+.gs .gs-note {
+  flex-basis: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-top: 1px solid #deebe8;
+  padding-top: 10px;
+}
+.gs .gs-note {
+  color: #8d4c10;
+}
+.gs summary {
+  cursor: pointer;
+  color: #096b61;
+  font-weight: 600;
+}
+.gs .gs-packet p,
+.gs .gs-packet pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.gs .gs-packet > div,
+.gs .gs-packet details {
+  padding: 9px 0;
+}
+.gs footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: white;
+  border: 1px solid #d6e6e1;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 18px 0;
+  box-shadow: 0 -5px 18px #123f420a;
+}
+.gs footer > div {
+  flex: 1 1 320px;
+  line-height: 1.6;
+}
+.gs footer [role="status"] {
+  color: #086960;
+}
+.gs-empty {
+  padding: 32px 12px;
+  text-align: center;
+  color: #556d69;
+}
+@media (max-width: 650px) {
+  .gs footer {
+    position: static;
+    padding: 12px;
+  }
+  .gs footer button {
+    flex: 1;
+  }
+  .gs .gs-row .gs-title {
+    flex-basis: 80%;
+  }
+  .gp .gp-decline {
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+}
+.gp-month .gm-row:has(.gs-toggle),
+.gp-month .gm-table:has(.gs-toggle) .gm-label {
+  grid-template-columns: 165px minmax(0, 1fr) 110px 160px;
+}
+.gp-month .gm-row .gs-toggle {
+  display: block;
+  margin-top: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+@media (max-width: 740px) {
+  .gp-month .gm-row:has(.gs-toggle) {
+    grid-template-columns: 1fr auto;
+  }
+}

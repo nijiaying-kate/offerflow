@@ -1,3 +1,7 @@
+import { outlookBridge } from "./outlookBridge.js";
+import { gmailBridge } from "./gmailBridge.js";
+import { websiteAnalytics } from "./websiteAnalytics.js";
+import { wordLayoutServer } from "./wordLayoutServer.js";
 import {bloomBridge} from "./bloomBridge.js"
 import {journeyAI} from "./journeyAI.js"
 import {readPosting} from "./posting.js"
@@ -23,11 +27,25 @@ export default defineConfig(({ command, mode }) => {
       if (Number.isFinite(local[key])) defaults[key] = local[key];
     }
   }
+  if (command === "serve" && mode === "development") {
+    const evidence = new URL("./private/linkedin-evidence.json", import.meta.url);
+    if (existsSync(evidence)) {
+      const { toeic } = JSON.parse(readFileSync(evidence, "utf8"));
+      if (Number.isFinite(toeic)) defaults.toeic = toeic;
+    }
+  }
   return {
   define: { "import.meta.env.LOCAL_RESUME_SKILLS": JSON.stringify(localSkills), "import.meta.env.EXPERIENCE_DEFAULTS": JSON.stringify(defaults) },
   plugins: [react(), {
     name: "local-candidate-profile",
+    configurePreviewServer(server) {
+      server.middlewares.use("/_websiteAnalytics", websiteAnalytics());
+    },
     configureServer(server) {
+      server.middlewares.use("/_websiteAnalytics", websiteAnalytics());
+      server.middlewares.use("/_wordLayout", wordLayoutServer);
+      outlookBridge(server);
+      gmailBridge(server);
       bloomBridge(server)
       server.middlewares.use("/_journeyAI",journeyAI)
       server.middlewares.use("/_posting",readPosting)

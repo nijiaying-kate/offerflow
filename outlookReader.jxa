@@ -1,0 +1,91 @@
+// The native helper accepts a single request over stdin, never executable input.
+// Use account.inbox only. Outlook's application.inbox is the default account.
+function readInbox(outlook, request) {
+  function matches(account) {
+    return (
+      String(account.emailAddress()).trim().toLowerCase() === request.email
+    );
+  }
+  var account;
+  var groups = ["imapAccounts", "exchangeAccounts", "popAccounts"];
+  for (var i = 0; i < groups.length; i++) {
+    var rows = outlook[groups[i]].whose({ emailAddress: request.email })();
+    if (rows.length > 1) return { error: "account" };
+    if (rows.length === 1) {
+      account = rows[0];
+      break;
+    }
+  }
+  if (!account || !matches(account)) return { error: "account" };
+  var inbox = account.inbox();
+  if (!matches(inbox.account())) return { error: "account" };
+
+  // Sort by receipt date before fetching any bodies. Outlook's display sort is user-defined.
+  var query = inbox.messages.whose({
+    timeReceived: { _greaterThanEquals: new Date(request.since) },
+  });
+  var dates = query.timeReceived();
+  var refs = query();
+  if (
+    !Array.isArray(dates) ||
+    !Array.isArray(refs) ||
+    dates.length !== refs.length
+  ) {
+    return { error: "unavailable" };
+  }
+  var recent = dates
+    .map(function (date, index) {
+      return { date: date.getTime(), message: refs[index] };
+    })
+    .filter(function (item) {
+      return item.date >= request.since && item.date <= request.until;
+    })
+    .sort(function (a, b) {
+      return b.date - a.date;
+    });
+
+  var truncated = recent.length > request.limit;
+  var messages = [];
+  for (var j = 0; j < recent.length && j < request.limit; j++) {
+    var entry = recent[j];
+    var msg = entry.message;
+    // Check owner and time again in case Outlook refreshed during the two queries.
+    if (!matches(msg.account())) return { error: "account" };
+    if (msg.timeReceived().getTime() !== entry.date)
+      return { error: "unavailable" };
+    var sender = msg.sender() || {};
+    var name = sender.name || "";
+    var address = sender.address || "";
+    var from = name && address ? name + " <" + address + ">" : name || address;
+    var subject = msg.subject() || "";
+    var body = msg.plainTextContent() || "";
+    if (body.length > 30000 || !body.trim()) truncated = true;
+    messages.push({
+      id: String(msg.id()) + "-" + entry.date,
+      receivedAt: new Date(entry.date).toISOString(),
+      from: from.slice(0, 512),
+      subject: subject.slice(0, 1024),
+      body: body.slice(0, 30000),
+    });
+  }
+  return { email: request.email, messages: messages, truncated: truncated };
+}
+
+function run() {
+  try {
+    ObjC.import("Foundation");
+    var bytes = $.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile;
+    var input = $.NSString.alloc.initWithDataEncoding(
+      bytes,
+      $.NSUTF8StringEncoding,
+    );
+    var request = JSON.parse(ObjC.unwrap(input));
+    var outlook = Application("com.microsoft.Outlook");
+    if (!outlook.running()) return JSON.stringify({ error: "closed" });
+    return JSON.stringify(readInbox(outlook, request));
+  } catch (error) {
+    return JSON.stringify({
+      error: error.errorNumber === -1743 ? "denied" : "unavailable",
+    });
+  }
+}

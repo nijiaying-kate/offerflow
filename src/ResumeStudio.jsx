@@ -1,7 +1,10 @@
 import { resumeTemplates } from "./resumeTemplates";
 import ResumeSkills from "./ResumeSkills.jsx";
 import ResumeUpload from "./ResumeUpload";
-import { downloadOriginal } from "./resumeImport";
+import QuestionDirectory from "./QuestionDirectory";
+import VisualResume from "./VisualResume";
+import { findLayout } from "./visualLayout";
+import { downloadOriginal, downloadEditedWord } from "./resumeImport";
 import { Upload } from "lucide-react";
 import { useState, useRef, useLayoutEffect, useEffect, useMemo } from "react";
 import {
@@ -137,7 +140,8 @@ function JobLink({ jobs, record, change }) {
               e.currentTarget.closest("details").open = false;
               change({
                 job_id: j.id,
-                job_description: j.linkedin_jd || j.r_agent?.description || j.notes || "",
+                job_description:
+                  j.linkedin_jd || j.r_agent?.description || j.notes || "",
                 target_company: j.company,
                 target_role: j.role,
                 job_link: j.job_link || "",
@@ -151,7 +155,61 @@ function JobLink({ jobs, record, change }) {
     </details>
   );
 }
-function Document({ item, state, mutate, notify, create, deleteItem }) {
+function OriginalPreview({ data }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const link = URL.createObjectURL(
+      new Blob([bytes], { type: "application/pdf" }),
+    );
+    setUrl(link);
+    return () => URL.revokeObjectURL(link);
+  }, [data]);
+  return (
+    url && (
+      <iframe
+        className="rs-original"
+        title="原件版式预览"
+        src={url + "#view=FitH&navpanes=0"}
+      />
+    )
+  );
+}
+
+function Template({ item, deleteItem }) {
+  return (
+    <div className="rs-doc">
+      <div className="rs-name">
+        <strong>{item.name}</strong>
+        <button
+          aria-label="删除模板"
+          onClick={() => deleteItem("resumes", item, "resume")}
+        >
+          <Trash2 size={15} />
+        </button>
+      </div>
+      <div className="rs-tools">
+        <button onClick={() => downloadOriginal(item.original)}>
+          <Download size={14} />
+          下载原件 · {item.original.ext.toUpperCase()}
+        </button>
+        <small>只读模板 · 下载后另存副本填写</small>
+      </div>
+      {item.original_preview && (
+        <OriginalPreview data={item.original_preview} />
+      )}
+    </div>
+  );
+}
+const rolePDF = (r) =>
+  r.is_role_resume &&
+  r.original?.ext === "pdf" &&
+  !r.is_template &&
+  !r.captured_at &&
+  !r.job_id &&
+  !r.tailored;
+
+function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
   const [r, set] = useState(item),
     [previewOnly, setPreviewOnly] = useState(false),
     [status, say] = useState("已保存");
@@ -160,6 +218,29 @@ function Document({ item, state, mutate, notify, create, deleteItem }) {
     version = useRef(0),
     latest = useRef(item);
   const frozen = !!r.captured_at;
+  const isWord = r.original?.ext === "docx";
+  const [showOriginal, setShowOriginal] = useState(
+    !!rolePDF(item) || !!(item.resume_tab && item.original_preview),
+  );
+  const previewData =
+    r.original_preview || (r.original?.ext === "pdf" && r.original.data);
+  const [source, setSource] = useState(
+    isWord && item.original_preview ? undefined : null,
+  );
+  useEffect(() => {
+    if (!isWord || !item.original_preview) return;
+    let cancelled = false;
+    findLayout(item)
+      .then((value) => {
+        if (!cancelled) setSource(value);
+      })
+      .catch((e) => {
+        if (!cancelled) setSource({ error: e.message });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [item.id]);
   const rows = useMemo(() => paragraphs(r.resume_draft), [r.resume_draft]);
   async function flush() {
     clearTimeout(timer.current);
@@ -212,6 +293,7 @@ function Document({ item, state, mutate, notify, create, deleteItem }) {
     }
   }
   function print() {
+    setShowOriginal(false);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const title = document.title;
@@ -224,33 +306,143 @@ function Document({ item, state, mutate, notify, create, deleteItem }) {
       }),
     );
   }
+  const header = (
+    <div className="rs-name">
+      <input
+        aria-label="简历名称"
+        readOnly={frozen}
+        value={r.name}
+        onChange={(e) => change({ name: e.target.value })}
+        onBlur={() => {
+          if (!r.name.trim()) change({ name: item.name });
+          flush();
+        }}
+      />
+      <button onClick={flush}>
+        <Check size={14} />
+        {frozen ? "只读快照" : status}
+      </button>
+      <button
+        aria-label="删除简历"
+        onClick={() => deleteItem("resumes", r, "resume")}
+      >
+        <Trash2 size={15} />
+      </button>
+    </div>
+  );
+  const actions = (
+    <div className="rs-meta">
+      {!frozen && <JobLink jobs={state.jobs} record={r} change={change} />}
+      {frozen && (
+        <small>
+          {new Date(r.captured_at).toLocaleString()}　{r.target_company}{" "}
+          {r.target_role}
+        </small>
+      )}
+      <button
+        onClick={() =>
+          create({
+            ...newResume(),
+            name: r.name + " · 副本",
+            ...(isWord && {
+              original: r.original,
+              original_preview: r.original_preview,
+              word_layout: r.word_layout,
+            }),
+            resume_draft: r.resume_draft,
+            tailored: true,
+          })
+        }
+      >
+        <Files size={14} />
+        创建岗位版
+      </button>
+      {!frozen && (
+        <button
+          disabled={!r.resume_draft.trim()}
+          onClick={() =>
+            create({
+              ...newResume(),
+              name: r.name + " · " + new Date().toLocaleDateString(),
+              resume_draft: r.resume_draft,
+              job_id: r.job_id,
+              target_company: r.target_company,
+              target_role: r.target_role,
+              job_link: r.job_link,
+              ...(isWord && {
+                original: r.original,
+                original_preview: r.original_preview,
+                word_layout: r.word_layout,
+              }),
+              captured_at: new Date().toISOString(),
+              is_final_version: true,
+            })
+          }
+        >
+          <History size={14} />
+          保存投递快照
+        </button>
+      )}
+    </div>
+  );
+  if (source === undefined)
+    return (
+      <div className="rs-doc">
+        {header}
+        <p className="wl-wait">正在检查文档版式…</p>
+      </div>
+    );
+  if (source?.error)
+    return (
+      <div className="rs-doc">
+        {header}
+        <div role="alert" className="wl-error">
+          {source.error}
+          <button onClick={() => downloadOriginal(item.original)}>
+            下载原件
+          </button>
+        </div>
+        <OriginalPreview data={item.original_preview} />
+      </div>
+    );
+  if (source)
+    return (
+      <VisualResume
+        record={r}
+        source={source}
+        {...{ header, copy, mutate, notify, lock }}
+        actions={
+          <>
+            {actions}
+            <ResumeSkills
+              key={r.job_id}
+              r={r}
+              jobs={state.jobs}
+              copy={copy}
+              create={create}
+            />
+            {r.revision_notes && (
+              <details className="rs-notes">
+                <summary>核对备注 · 不参与导出</summary>
+                {r.revision_notes}
+              </details>
+            )}
+          </>
+        }
+        updated={(patch) => {
+          latest.current = { ...latest.current, ...patch };
+          set(latest.current);
+          say("已保存");
+        }}
+      />
+    );
   return (
     <div className="rs-doc">
-      <div className="rs-name">
-        <input
-          aria-label="简历名称"
-          readOnly={frozen}
-          value={r.name}
-          onChange={(e) => change({ name: e.target.value })}
-          onBlur={() => {
-            if (!r.name.trim()) change({ name: item.name });
-            flush();
-          }}
-        />
-        <button onClick={flush}>
-          <Check size={14} />
-          {frozen ? "只读快照" : status}
-        </button>
-        <button
-          aria-label="删除简历"
-          onClick={() => deleteItem("resumes", r, "resume")}
-        >
-          <Trash2 size={15} />
-        </button>
-      </div>
+      {header}
       <div className="rs-tools">
         {r.original && (
           <button
+            className={rolePDF(r) ? "rs-export-layout" : undefined}
             title={r.original.name}
             onClick={() => downloadOriginal(r.original)}
           >
@@ -259,14 +451,45 @@ function Document({ item, state, mutate, notify, create, deleteItem }) {
           </button>
         )}
         <button
-          aria-pressed={!previewOnly}
-          onClick={() => setPreviewOnly(false)}
+          aria-pressed={!showOriginal && !previewOnly}
+          onClick={() => {
+            setShowOriginal(false);
+            setPreviewOnly(false);
+          }}
         >
           {frozen ? "正文" : "编辑"}
         </button>
-        <button aria-pressed={previewOnly} onClick={() => setPreviewOnly(true)}>
-          A4 预览
+        {previewData && (
+          <button
+            aria-pressed={showOriginal}
+            title="上传时的 PDF，不含后续修改"
+            onClick={() => setShowOriginal(true)}
+          >
+            原件预览
+          </button>
+        )}
+        <button
+          aria-pressed={!showOriginal && previewOnly}
+          onClick={() => {
+            setShowOriginal(false);
+            setPreviewOnly(true);
+          }}
+        >
+          {isWord ? "文字预览" : "A4 预览"}
         </button>
+        {isWord && (
+          <button
+            className="rs-export-layout"
+            onClick={() =>
+              downloadEditedWord(r.original, r.resume_draft).catch((e) =>
+                notify(e.message, true),
+              )
+            }
+          >
+            <Download size={14} />
+            保留版式导出 Word
+          </button>
+        )}
         <button onClick={() => copy(r.resume_draft)}>
           <Copy size={14} />
           复制全文
@@ -293,74 +516,55 @@ function Document({ item, state, mutate, notify, create, deleteItem }) {
           }
         >
           <Download size={14} />
-          Word
+          {isWord ? "重排 Word" : "Word"}
         </button>
         <button title="在打印窗口中选择另存为 PDF" onClick={print}>
           <Printer size={14} />
-          PDF
+          {isWord || rolePDF(r) ? "重排 PDF" : "PDF"}
         </button>
       </div>
-      <div className="rs-meta">
-        {!frozen && (
-          <JobLink jobs={state.jobs} record={r} change={change} />
-        )}
-        {frozen && (
-          <small>
-            {new Date(r.captured_at).toLocaleString()}　{r.target_company}{" "}
-            {r.target_role}
-          </small>
-        )}
-        <button
-          onClick={() =>
-            create({
-              ...newResume(),
-              name: r.name + " · 副本",
-              resume_draft: r.resume_draft,
-              tailored: true,
-            })
-          }
-        >
-          <Files size={14} />
-          创建岗位版
-        </button>
-        {!frozen && (
-          <button
-            disabled={!r.resume_draft.trim()}
-            onClick={() =>
-              create({
-                ...newResume(),
-                name: r.name + " · " + new Date().toLocaleDateString(),
-                resume_draft: r.resume_draft,
-                job_id: r.job_id,
-                target_company: r.target_company,
-                target_role: r.target_role,
-                job_link: r.job_link,
-                captured_at: new Date().toISOString(),
-                is_final_version: true,
-              })
-            }
-          >
-            <History size={14} />
-            保存投递快照
-          </button>
-        )}
-      </div>
-      <ResumeSkills key={r.job_id} r={r} jobs={state.jobs} copy={copy} create={create} />
-      <div className={previewOnly ? "rs-content" : "rs-split"}>
-        {!previewOnly && (
-          <textarea
-            aria-label="简历正文"
-            className="rs-editor"
-            readOnly={frozen}
-            spellCheck={false}
-            placeholder="输入或粘贴简历正文，每个小节标题单独一行。"
-            value={r.resume_draft}
-            onChange={(e) => change({ resume_draft: e.target.value })}
-            onBlur={flush}
+      {actions}
+      {showOriginal ? (
+        <>
+          <div className="rs-layout-note">
+            {rolePDF(r)
+              ? "直接投递可下载 PDF 原件。编辑正文不会改变原件，单独定制请创建岗位版。"
+              : "此处显示上传时的 PDF。查看当前文字请切回编辑。"}
+          </div>
+          <OriginalPreview data={previewData} />
+        </>
+      ) : (
+        <>
+          {isWord && (
+            <div className="rs-layout-note">
+              保留版式导出时请保留原换行。调整表格或增删段落，请在 Word
+              中编辑原件副本。
+            </div>
+          )}
+          <ResumeSkills
+            key={r.job_id}
+            r={r}
+            jobs={state.jobs}
+            copy={copy}
+            create={create}
           />
-        )}
-        <Paper rows={rows} />
-      </div>
+          <div className={previewOnly ? "rs-content" : "rs-split"}>
+            {!previewOnly && (
+              <textarea
+                aria-label="简历正文"
+                className="rs-editor"
+                readOnly={frozen}
+                spellCheck={false}
+                placeholder="输入或粘贴简历正文，每个小节标题单独一行。"
+                value={r.resume_draft}
+                onChange={(e) => change({ resume_draft: e.target.value })}
+                onBlur={flush}
+              />
+            )}
+            <Paper rows={rows} />
+          </div>
+        </>
+      )}
       {r.revision_notes && (
         <details className="rs-notes">
           <summary>核对备注 · 不参与导出</summary>
@@ -370,6 +574,10 @@ function Document({ item, state, mutate, notify, create, deleteItem }) {
     </div>
   );
 }
+const PlainDirectory = ({ children }) => children;
+const tabHash = (name) =>
+  name ? "#resumes/" + encodeURIComponent(name) : "#resumes";
+
 export default function ResumeStudio({
   state,
   mutate,
@@ -379,8 +587,37 @@ export default function ResumeStudio({
   select,
 }) {
   const [upload, setUpload] = useState(false);
+  const [locked, lock] = useState(false);
   const list = state.resumes;
-  const current = list.find((r) => r.id === selected) || list[0];
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const sync = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
+  }, []);
+  const counts = new Map();
+  for (const { resume_tab: name } of list) {
+    if (name) counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  const tabs = [...counts.keys()];
+  const activeTab = tabs.find((name) => tabHash(name) === hash) || "";
+  const visible = useMemo(
+    () => activeTab ? list.filter((r) => r.resume_tab === activeTab) : list,
+    [activeTab, list],
+  );
+  const interviews = !!activeTab && (
+    /面试稿|面接|想定問答|interview/i.test(activeTab) ||
+    visible.some((r) => /想定問答|面试稿/.test(r.name))
+  );
+  const current =
+    visible.find((r) => r.id === selected) ||
+    visible.find(rolePDF) ||
+    visible.find((r) => !r.is_template) ||
+    visible[0];
   async function create(r) {
     try {
       const base = r.name;
@@ -388,19 +625,78 @@ export default function ResumeStudio({
       while (list.some((other) => other.name === r.name))
         r.name = base + " (" + n++ + ")";
       await mutate((s) => upsert(s, "resumes", r));
+      if ((r.resume_tab || "") !== activeTab)
+        window.location.hash = tabHash(r.resume_tab);
       select(r.id);
       return true;
     } catch (e) {
       notify(e.message, true);
     }
   }
-  const group = (r) => (r.captured_at ? 2 : r.job_id || r.tailored ? 1 : 0);
+  const [refreshIndex, remount] = useState(0);
+  async function refreshRole(previous, record) {
+    try {
+      await mutate((s) => {
+        const current = s.resumes.find((r) => r.id === previous.id);
+        if (
+          !current ||
+          !rolePDF(current) ||
+          current.is_final_version ||
+          current.updated_at !== previous.updated_at ||
+          current.original.data !== previous.original.data ||
+          current.resume_draft !== previous.resume_draft ||
+          current.original.name !== record.original?.name ||
+          record.original.ext !== "pdf" ||
+          !record.resume_draft?.trim()
+        )
+          throw Error("简历已变化或 PDF 未能读取，请核对后重试。");
+        return upsert(s, "resumes", {
+          ...current,
+          original: record.original,
+          resume_draft: record.resume_draft,
+        });
+      });
+      remount((x) => x + 1);
+      if (activeTab) window.location.hash = tabHash("");
+      select(previous.id);
+      notify("岗位方向简历的 PDF 和正文已更新");
+      return true;
+    } catch (e) {
+      notify(e.message, true);
+      return false;
+    }
+  }
+  const group = (r) => {
+    if (r.is_template) return 3;
+    if (r.captured_at) return 2;
+    if (r.resume_tab) return r.resume_tab;
+    if (r.job_id || r.tailored) return 1;
+    return rolePDF(r) ? 4 : 0;
+  };
+  const groups = activeTab
+    ? [[activeTab, activeTab]]
+    : [
+        ["岗位方向简历", 4],
+        ["基础简历", 0],
+        ...tabs.map((name) => [name, name]),
+        ["我的原模板", 3],
+        ["岗位定制", 1],
+        ["投递快照", 2],
+      ];
+  const Directory = interviews ? QuestionDirectory : PlainDirectory;
   return (
     <div className="rs">
       {upload && (
-        <ResumeUpload create={create} close={() => setUpload(false)} />
+        <ResumeUpload
+          create={create}
+          tabs={tabs}
+          activeTab={activeTab}
+          close={() => setUpload(false)}
+          directions={list.filter((r) => rolePDF(r) && !r.is_final_version)}
+          refreshRole={refreshRole}
+        />
       )}
-      <div className="rs-header">
+      <div className="rs-header" inert={locked}>
         <h1>简历工作室</h1>
         <button className="rs-import" onClick={() => setUpload(true)}>
           <Upload size={16} />
@@ -408,61 +704,112 @@ export default function ResumeStudio({
         </button>
         <button
           onClick={() =>
-            create({ ...newResume(), name: "新简历 " + (list.length + 1) })
+            create({
+              ...newResume(),
+              name: "新简历 " + (list.length + 1),
+              ...(activeTab && { resume_tab: activeTab }),
+            })
           }
         >
           <Plus size={16} />
           新建简历
         </button>
       </div>
+      {tabs.length > 0 && (
+        <div
+          className="rs-tabs"
+          role="group"
+          aria-label="简历分页"
+          inert={locked}
+        >
+          {["", ...tabs].map((name) => (
+            <a
+              key={name}
+              href={tabHash(name)}
+              aria-current={name === activeTab ? "page" : undefined}
+            >
+              {name || "全部简历"}
+              <span>{counts.get(name) ?? list.length}</span>
+            </a>
+          ))}
+        </div>
+      )}
+      <Directory
+        key={interviews ? activeTab : undefined}
+        items={visible}
+        select={select}
+        notify={notify}
+        locked={locked}
+      >
       <div className="rs-grid">
-        <nav aria-label="简历目录">
-          <section>
-            <h3>从模板新建</h3>
-            {Object.entries(resumeTemplates).map(([name, resume_draft]) => (
-              <button
-                key={name}
-                onClick={() => create({ ...newResume(), name, resume_draft })}
-              >
-                <Plus size={15} />
-                {name}
-              </button>
-            ))}
-          </section>
-          {["基础简历", "岗位定制", "投递快照"].map((label, i) => {
-            const items = list.filter((r) => group(r) === i);
+        <nav aria-label="简历目录" inert={locked}>
+          {groups.map(([label, i]) => {
+            const items = visible.filter((r) => group(r) === i);
+            if ((i === 3 || i === 4) && !items.length) return null;
             if (i === 2) items.reverse();
             return (
-              <section key={label}>
+              <section key={typeof i + ":" + i}>
                 <h3>
                   {label} <span>{items.length}</span>
                 </h3>
                 {items.map((r) => (
-                  <button
-                    aria-current={current?.id === r.id ? "page" : undefined}
+                  <div
                     key={r.id}
-                    onClick={() => select(r.id)}
+                    className={
+                      (i === 4 || r.resume_tab) && r.original
+                        ? "rs-direction"
+                        : undefined
+                    }
                   >
-                    {i === 2 ? <History size={15} /> : <FileText size={15} />}
-                    <span>
-                      {r.name}
-                      {r.original && (
-                        <small>
-                          {r.original.ext.toUpperCase()} · 已保留原件
-                        </small>
-                      )}
-                      {i === 2 && (
-                        <small>
-                          {new Date(r.captured_at).toLocaleTimeString()}
-                        </small>
-                      )}
-                    </span>
-                  </button>
+                    <button
+                      aria-current={current?.id === r.id ? "page" : undefined}
+                      onClick={() => select(r.id)}
+                    >
+                      {i === 2 ? <History size={15} /> : <FileText size={15} />}
+                      <span>
+                        {r.name}
+                        {r.original && (
+                          <small>
+                            {r.original.ext.toUpperCase()} · 已保留原件
+                          </small>
+                        )}
+                        {i === 2 && (
+                          <small>
+                            {new Date(r.captured_at).toLocaleTimeString()}
+                          </small>
+                        )}
+                      </span>
+                    </button>
+                    {(i === 4 || r.resume_tab) && r.original && (
+                      <button
+                        className="rs-download"
+                        title={"下载 " + r.name + " 原件"}
+                        aria-label={"下载 " + r.name + " 原件"}
+                        onClick={() => downloadOriginal(r.original)}
+                      >
+                        <Download size={16} />
+                      </button>
+                    )}
+                  </div>
                 ))}
               </section>
             );
           })}
-          {list.some((r) => r.pdf_snapshot) && (
+          {!activeTab && (
+            <section>
+              <h3>从示例新建</h3>
+              {Object.entries(resumeTemplates).map(([name, resume_draft]) => (
+                <button
+                  key={name}
+                  onClick={() => create({ ...newResume(), name, resume_draft })}
+                >
+                  <Plus size={15} />
+                  {name}
+                </button>
+              ))}
+            </section>
+          )}
+          {!activeTab && list.some((r) => r.pdf_snapshot) && (
             <details>
               <summary>历史原件</summary>
               {list
@@ -479,16 +826,19 @@ export default function ResumeStudio({
             </details>
           )}
         </nav>
-        {current ? (
+        {current?.is_template && current.original ? (
+          <Template key={current.id} item={current} deleteItem={deleteItem} />
+        ) : current ? (
           <Document
-            key={current.id}
+            key={current.id + ":" + refreshIndex}
             item={current}
-            {...{ state, mutate, notify, create, deleteItem }}
+            {...{ state, mutate, notify, create, deleteItem, lock }}
           />
         ) : (
           <p>上传 Word 或 PDF，或新建一份简历。</p>
         )}
       </div>
+      </Directory>
     </div>
   );
 }

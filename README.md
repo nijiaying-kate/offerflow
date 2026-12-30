@@ -4,6 +4,12 @@ A local-first job application tracker with live A4 resume previews, English and 
 
 **[v2.2.0](https://github.com/nijiaying-kate/offerflow/tree/v2.2.0)** · [Release notes](CHANGELOG.md) · [2.1](https://github.com/nijiaying-kate/offerflow/tree/v2.1.0) · [2.0](https://github.com/nijiaying-kate/offerflow/tree/v2.0.0) · [1.0](https://github.com/nijiaying-kate/offerflow/tree/v1.0.0)
 
+## Start from a download
+
+Download the source ZIP from GitHub, extract it, and open a terminal in the folder containing `package.json`. Follow [Run Locally](#run-locally) below. Use Node.js 24 with npm. Keep the local server running and open the URL it prints.
+
+The workspace starts in your own browser. You can manage applications, resumes and interviews without connecting an email account. The [job search workbench](docs/workbench.md) has separate Outlook/Gmail and NetEase/Guopin views, manual email imports and a combined agenda. Mail integrations, scheduled checks and portfolio analytics are optional and require your own setup. The download contains no personal workspace, account credentials or scheduled tasks.
+
 ## Read-only career tasks
 
 Manage tasks in Life in Bloom. The local OfferFlow career view reads open job-search actions from its desktop JSON backup. It does not send tasks back, migrate old tasks, or change application stages.

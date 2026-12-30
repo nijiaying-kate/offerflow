@@ -1,0 +1,251 @@
+.jpDirect {
+  color: #203e35;
+  max-width: 1500px;
+  margin: auto;
+}
+.jpDirect header,
+.jpControls,
+.jpControls [role="group"],
+.jpOps,
+.jpDirect summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.jpDirect header,
+.jpControls {
+  justify-content: space-between;
+  gap: 16px;
+}
+.jpDirect header p {
+  color: #60796d;
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+.jpControls {
+  margin: 22px 0 16px;
+}
+.jpControls [role="group"] {
+  gap: 4px;
+}
+.jpControls [role="group"] button,
+.jpOps button {
+  border: 0;
+  background: none;
+  color: #316151;
+  border-radius: 7px;
+  padding: 7px 9px;
+  font-size: 13px;
+}
+.jpControls [role="group"] button svg {
+  vertical-align: -2px;
+  margin-right: 4px;
+  fill: currentColor;
+}
+.jpControls b {
+  font-variant-numeric: tabular-nums;
+  margin-left: 3px;
+}
+.jpControls button:hover,
+.jpOps button:hover {
+  background: #edf5f1;
+}
+.jpControls button[aria-pressed="true"] {
+  background: #185944;
+  color: white;
+}
+.jpControls .search-box {
+  max-width: 100%;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.jpDirect section {
+  border: 1px solid #dfe9e2;
+  border-radius: 13px;
+  overflow: hidden;
+  background: white;
+}
+.jpRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(
+      115px,
+      0.8fr
+    ) 132px 80px minmax(0, 1fr) 110px 86px;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 20px 6px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.jpHead {
+  background: #f5f8f6;
+  color: #61766b;
+  padding-block: 11px;
+  font-weight: 500;
+}
+.jpDirect article {
+  border-top: 1px solid #e5ece6;
+}
+.jpRole,
+.jpHiring,
+.jpDeadline,
+.jpStage,
+.jpLink {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.jpIdentity {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 6px;
+}
+.jpIdentity .jpStar {
+  margin: -5px 0 0 -6px;
+  color: #647b71;
+  border: none;
+  border-radius: 7px;
+}
+.jpIdentity .jpStar:hover,
+.jpIdentity .jpStar[aria-pressed="true"] {
+  color: #a56405;
+  background: #fff5da;
+}
+.jpStar[aria-pressed="true"] svg {
+  fill: #f9bb3d;
+}
+.jpRole {
+  min-width: 0;
+}
+.jpRole strong {
+  font-size: 15px;
+}
+.jpRole span,
+.jpNext {
+  color: #435a51;
+}
+.jpStage span {
+  border-radius: 6px;
+  font-weight: 550;
+  font-size: 12px;
+  padding: 3px 8px;
+  color: #53675e;
+  background: #f2f5f3;
+}
+.jpStage [data-group="ready"],
+.jpStage [data-group="review"] {
+  color: #155c49;
+  background: #dff3eb;
+}
+.jpStage [data-group="receipt"] {
+  color: #94500d;
+  background: #fff1d7;
+}
+.jpStage [data-group="sent"] {
+  color: #225f94;
+  background: #e8f2fe;
+}
+.jpDirect small {
+  color: #62776f;
+  font-size: 12px;
+}
+.jpDeadline strong,
+.jpHiring strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.jpHiring small {
+  line-height: 1.45;
+}
+.jpDeadline .past {
+  color: #8b7871;
+}
+.jpDirect .urgent {
+  color: #ab3429;
+}
+.jpDirect .soon {
+  color: #a25b08;
+}
+.jpDirect summary {
+  width: fit-content;
+  color: #246651;
+  cursor: pointer;
+  font-size: 12px;
+  gap: 4px;
+  padding: 3px 20px 13px;
+}
+.jpDirect details[open] svg {
+  transform: rotate(180deg);
+}
+.jpDirect details > div {
+  background: #f6faf8;
+  border-radius: 8px;
+  padding: 14px;
+  margin: 0 20px 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.jpDirect details p {
+  white-space: pre-line;
+  margin: 5px 0 0;
+  line-height: 1.8;
+}
+.jpEmpty {
+  text-align: center;
+  color: #61766b;
+  padding: 38px 14px;
+}
+@media (max-width: 1210px) {
+  .jpHead {
+    display: none;
+  }
+  .jpRow:not(.jpHead) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 14px 14px 6px;
+  }
+  .jpNext {
+    grid-column: 1/-1;
+  }
+  .jpNext:before {
+    content: "下一步 · ";
+    color: #61766b;
+  }
+  .jpHiring::before,
+  .jpDeadline::before {
+    font-size: 11px;
+    color: #647970;
+  }
+  .jpHiring::before {
+    content: "招聘类型";
+  }
+  .jpDeadline::before {
+    content: "申请截止日期";
+  }
+  .jpDeadline {
+    justify-items: end;
+    text-align: right;
+  }
+  .jpStage {
+    grid-column: 2;
+    grid-row: 1;
+    justify-items: end;
+  }
+  .jpLink {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .jpOps {
+    justify-content: flex-end;
+  }
+  .jpDirect summary {
+    padding-left: 14px;
+  }
+  .jpDirect header h1 {
+    font-size: 22px;
+  }
+}

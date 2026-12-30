@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("five sections, shortcuts and legacy platform addresses", async ({
+test("six sections, shortcuts and legacy platform addresses", async ({
   page,
 }) => {
   await page.goto("/");
@@ -11,6 +11,7 @@ test("five sections, shortcuts and legacy platform addresses", async ({
     "岗位管理",
     "简历工作室",
     "个人资料库",
+    "网站访问",
   ]);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();

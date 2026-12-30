@@ -1,23 +1,14 @@
 import JobGrade, {gradeBreakdown} from "./JobGrade";
+import { db } from "./storage";
 import { useShortlist } from "./Shortlist";
 import { canFavorite, ready, inJobView } from "./mypage";
 import { searches } from "../extension/search";
 import { useState, useEffect, useRef, useMemo } from "react";
-import { analyze, importRagent, weights, rescoreJobs, strictConditions, verifyHistory } from "./ragent";
+import { precisionGroups, analyze, importRagent, weights, rescoreJobs, strictConditions, verifyHistory } from "./ragent";
 import { upsert } from "./model";
 import "./ragent.css";
 
-const names = [
-  "信用风险模型", "AI 授信", "授信评分", "欺诈检测与机器学习", "金融数据科学",
-  "金融 AI 开发", "模型验证", "量化与机器学习", "机器学习模型研发", "AI 研究员",
-  "AI 博士", "机器学习算法开发", "信用风险与机器学习", "数理优化", "可解释 AI",
-  "数据科学与 Python", "时间序列预测", "机器学习需求预测", "统计分析模型", "预测模型开发",
-  "生成式 AI 研发", "自然语言处理与机器学习", "大模型微调", "AI 智能体研发", "金融模型风险",
-  "英语与机器学习研发", "AI 与中文", "异常检测与机器学习", "博士数据分析", "数据科学潜力岗位",
-  "AI 应用研究", "AI 社会应用", "AI 原型开发", "AI 概念验证", "AI 产品研发",
-  "AI 新业务研发", "AI 解决方案开发", "机器学习实现", "AI 技术验证", "前沿 AI 研发",
-  "可解释 AI（连写）", "AI 模型评估", "金融生成式 AI", "AI 模型治理", "AI 博士与博士后",
-];
+const names = searches.map(([term])=>term);
 const applicationsPaused = false;
 const grades = ["S", "A", "B", "C", "D"];
 const statuses = {screened:"待投递", requested:"已应募", skipped:"已跳过", pending:"待核实", excluded:"已排除"};
@@ -39,6 +30,17 @@ function initialFilters() {
 
 export default function RAgent({ state, mutate, notify }) {
   const list = useShortlist();
+  useEffect(()=>{
+    const obsolete = ["ragent-snapshot-time","ragent-full-ids","offerflow-filtered-last-search"];
+    for (const key of Object.keys(localStorage)) {
+      if (obsolete.includes(key) || /^ragent-(new|summary)-\d{4}-\d{2}-\d{2}$/.test(key)) localStorage.removeItem(key);
+    }
+  },[]);
+  const [archive,setArchive] = useState(null);
+  async function inspectArchive() {
+    const row = await db.workspace.get("before-rescore");
+    setArchive((row?.data?.jobs || []).filter(j=>j.source==="R-Agent"));
+  }
   const [interest, setInterest] = useState({});
   useEffect(() => {
     function receive({ detail }) {
@@ -65,14 +67,14 @@ export default function RAgent({ state, mutate, notify }) {
       return import.meta.env.EXPERIENCE_DEFAULTS || {};
     }
   });
-  const lastKey = "offerflow-filtered-last-search";
+  const lastKey = "precision-last-search";
   const [last, setLast] = useState(() => localStorage.getItem(lastKey));
   const dateKey = () =>
     new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   const [pageIds, setPageIds] = useState(
     () =>
       new Set(
-        JSON.parse(localStorage.getItem("ragent-new-" + dateKey()) || "[]"),
+        JSON.parse(localStorage.getItem("precision-new-" + dateKey()) || "[]"),
       ),
   );
 
@@ -91,7 +93,7 @@ export default function RAgent({ state, mutate, notify }) {
     if (!historyReady || checking || syncing) return;
     stopCheck.current=false;
     const remaining=scope ? [...scope.keys()].map(platform_id=>({r_agent:{platform_id}})) :
-      jobs.filter(j=>j.r_agent?.searchGroups?.some(n=>n===5||n===6) && !j.r_agent.verifiedAt && j.analysis.facts.technical===true && inJobView(j,"pending",pageIds)).sort((a,b)=>b.analysis.score-a.analysis.score);
+      jobs.filter(j=>j.r_agent?.precisionGroups?.length && !j.r_agent.verifiedAt && j.analysis.facts.technical===true && inJobView(j,"pending",pageIds)).sort((a,b)=>b.analysis.score-a.analysis.score);
     setChecking("正在连接");
     try {
       const saveRows=part=>mutate(state=>{
@@ -100,7 +102,7 @@ export default function RAgent({ state, mutate, notify }) {
           const incoming=part.filter(r=>!known.has(r.id)&&r.title&&r.description).map(r=>({
             ...r,platform_id:r.id,role:r.title,location:scope.get(r.id).location,
             job_link:"https://mypage.r-agent.com/joboffers/"+r.id+"?job_referral=jobSearch",
-            searchGroups:scope.get(r.id).groups,
+            precisionGroups:scope.get(r.id).groups,
           }));
           if (incoming.length) state=importRagent(state,incoming,profile,weights).state;
         }
@@ -155,7 +157,7 @@ export default function RAgent({ state, mutate, notify }) {
   async function rescore(scoped=false) {
     setRescoring(true);
     try {
-      const groups = j => [...(memberships.get(String(j.r_agent?.platform_id)) || [])].filter(g=>+g>=1 && +g<=(scoped ? 10 : searches.length));
+      const groups = j => [...(memberships.get(String(j.r_agent?.platform_id)) || [])].filter(g=>+g>=1 && +g<=(searches.length));
       const include = j => !scoped || (groups(j).length>0 &&
         (scoped !== "weekend" || j.r_agent?.analysis?.failed?.includes("周六日双休")));
       const changes=[];
@@ -182,7 +184,7 @@ export default function RAgent({ state, mutate, notify }) {
     setFilters(next);
   }
   const yesterday = new Date(Date.parse(dateKey()) - 86400000).toISOString().slice(0, 10);
-  const snapshot = filter === "yesterday" ? localStorage.getItem("ragent-new-" + yesterday) : null;
+  const snapshot = filter === "yesterday" ? localStorage.getItem("precision-new-" + yesterday) : null;
   const previousIds = useMemo(() => {
     if (filter !== "yesterday") return new Set();
     if (snapshot !== null) return new Set(JSON.parse(snapshot));
@@ -225,6 +227,7 @@ export default function RAgent({ state, mutate, notify }) {
             r_agent: j.r_agent
               ? {
                   ...j.r_agent,
+                  precisionGroups: precisionGroups(j),
                   analysis,
                   observed: verified.has(j.r_agent.platform_id)
                     ? "requested"
@@ -249,7 +252,7 @@ export default function RAgent({ state, mutate, notify }) {
   },[jobs,pageIds]);
 
   const reviewPool = useMemo(() => jobs.filter(j =>
-    j.r_agent?.searchGroups?.some(g=>g>=31 && g<=45)), [jobs]);
+    j.r_agent?.precisionGroups?.length), [jobs]);
   const outstanding = reviewPool.filter(j => !j.r_agent.verifiedAt &&
     !j.is_archived && ["to_review","to_apply"].includes(j.status) &&
     !inJobView(j,"requested",pageIds) && j.analysis.facts.holidays!==false);
@@ -258,7 +261,7 @@ export default function RAgent({ state, mutate, notify }) {
   function resumePool() {
     const scope = new Map();
     for (const j of outstanding.sort((a,b)=>b.analysis.score-a.analysis.score)) {
-      scope.set(j.r_agent.platform_id,{groups:j.r_agent.searchGroups,location:j.location});
+      scope.set(j.r_agent.platform_id,{groups:j.r_agent.precisionGroups,location:j.location});
     }
     if (scope.size) checkHistory(scope);
   }
@@ -294,7 +297,7 @@ export default function RAgent({ state, mutate, notify }) {
   const [syncing, setSyncing] = useState(false);
   const applying = useRef(false);
   const importing = useRef(false);
-  const snapshotKey = "ragent-snapshot-time";
+  const snapshotKey = "precision-snapshot-time";
   function poll(refresh = false) {
     if (applying.current || importing.current) return;
     window.dispatchEvent(
@@ -318,7 +321,7 @@ export default function RAgent({ state, mutate, notify }) {
       if (importing.current || applying.current) return;
       if (!detail.progress && !detail.error) {
         setLegacy(!detail.manualOnly);
-        setExtensionReady(!!detail.conditionSearch);
+        setExtensionReady(!!detail.conditionSearch && detail.total === searches.length);
         setHistoryReady(!!detail.historyCheck);
         if (!detail.manualOnly) {
           setSyncing(false);
@@ -332,7 +335,7 @@ export default function RAgent({ state, mutate, notify }) {
       }
       const data = detail.snapshot;
       if (
-        !data ||
+        !data || data.total !== searches.length ||
         data.date !== dateKey() ||
         data.time <= Number(localStorage.getItem(snapshotKey))
       )
@@ -347,16 +350,16 @@ export default function RAgent({ state, mutate, notify }) {
               (r) => r.isNew && (!data.started || data.started === data.date),
             )
             .map((r) => r.platform_id);
-          localStorage.setItem("ragent-new-" + data.date, JSON.stringify(ids));
+          localStorage.setItem("precision-new-" + data.date, JSON.stringify(ids));
           setPageIds(new Set(ids));
           const scope = new Set(rows.map((r) => r.platform_id));
-          if (data.full || localStorage.getItem("ragent-full-ids")) {
+          if (data.full || localStorage.getItem("precision-full-ids")) {
             if (!data.full)
               for (const id of JSON.parse(
-                localStorage.getItem("ragent-full-ids") || "[]",
+                localStorage.getItem("precision-full-ids") || "[]",
               ))
                 scope.add(id);
-            localStorage.setItem("ragent-full-ids", JSON.stringify([...scope]));
+            localStorage.setItem("precision-full-ids", JSON.stringify([...scope]));
           }
           setSelected([]);
           setConfirm(false);
@@ -373,7 +376,7 @@ export default function RAgent({ state, mutate, notify }) {
           (data.full ? "全量搜索 " : "新着搜索 ") +
           groups +
           "/" +
-          (data.total || 15) +
+          (data.total || searches.length) +
           " 组，薪资排除 " +
           (data.salaryExcluded || 0) +
           " 条，去重筛选后 " +
@@ -385,7 +388,7 @@ export default function RAgent({ state, mutate, notify }) {
             ? "，" + errors.length + " 项未完成，请手动重试。" + errors[0]
             : "");
         setMessage(summary);
-        localStorage.setItem("ragent-summary-" + data.date, summary);
+        localStorage.setItem("precision-summary-" + data.date, summary);
         localStorage.setItem(snapshotKey, String(time));
       } catch (e) {
         setMessage(e.message);
@@ -394,7 +397,7 @@ export default function RAgent({ state, mutate, notify }) {
       }
     }
     window.addEventListener("offerflow-result", receive);
-    setMessage(localStorage.getItem("ragent-summary-" + day) || "");
+    setMessage(localStorage.getItem("precision-summary-" + day) || "");
     function tick() {
       if (day !== dateKey()) {
         day = dateKey();
@@ -494,55 +497,7 @@ export default function RAgent({ state, mutate, notify }) {
       new CustomEvent("offerflow-manual-v2", { detail: rows }),
     );
   }
-  const [savedLists] = useState(() => {
-    const result = {};
-    for (const pair of ["23", "45", "67"]) {
-      try {
-        const data = JSON.parse(localStorage.getItem("ragent-list-" + pair));
-        if (Array.isArray(data?.rows)) result[pair] = data;
-      } catch {}
-    }
-    return result;
-  });
-  const [legacyGroups, setLegacyGroups] = useState({});
-  useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    fetch("/private/groups89.json", { cache:"no-store" })
-      .then(r => r.json()).then(setLegacyGroups).catch(() => {});
-  }, []);
-  const memberships = useMemo(() => {
-    const index = new Map();
-    function add(id, group) {
-      if (!id || !searches[Number(group)-1]) return;
-      const key = String(id);
-      if (!index.has(key)) index.set(key, new Set());
-      index.get(key).add(String(Number(group)));
-    }
-    for (const g of [8,9]) {
-      for (const id of legacyGroups[g] || []) add(id, g);
-    }
-    for (const key of ["1011","1213"]) {
-      try {
-        const data = JSON.parse(localStorage.getItem("ragent-"+key));
-        for (const row of data?.rows || []) {
-          for (const g of [].concat(row.group)) add(row.id,g);
-        }
-      } catch {}
-    }
-    for (const [pair, data] of Object.entries({...savedLists, "12":list})) {
-      for (const row of data?.rows || []) {
-        for (const g of [].concat(row.group ?? [])) {
-          // Early batches used "12" to mean both 1 and 2.
-          if (String(g) === pair) pair.split("").forEach(n => add(row.id,n));
-          else if (pair.includes(String(Number(g)))) add(row.id,g);
-        }
-      }
-    }
-    for (const j of jobs) {
-      for (const g of j.r_agent?.searchGroups || []) add(j.r_agent.platform_id,g);
-    }
-    return index;
-  }, [jobs, legacyGroups, savedLists, list]);
+  const memberships = useMemo(()=>new Map(jobs.map(j=>[String(j.r_agent?.platform_id),new Set((j.r_agent?.precisionGroups||[]).map(String))])),[jobs]);
   const visible = jobs
     .filter(j => {
       const id = j.r_agent?.platform_id;
@@ -555,6 +510,7 @@ export default function RAgent({ state, mutate, notify }) {
     .sort(
       (a, b) =>
         b.analysis.score - a.analysis.score ||
+        Number(b.analysis.foreign) - Number(a.analysis.foreign) ||
         downrank(a) - downrank(b) ||
         b.created_at.localeCompare(a.created_at),
     );
@@ -579,9 +535,7 @@ export default function RAgent({ state, mutate, notify }) {
   const bAndAbove = cAndAbove.filter((j) => j.analysis.grade !== "C");
   const aAndAbove = bAndAbove.filter((j) => j.analysis.grade !== "B");
   const saving = Object.values(interest).some((v) => v.pending);
-  const groupFor = (id) =>
-    savedLists["23"]?.rows.find((row) => row.id === id)?.group ||
-    list?.rows.find((row) => row.id === id)?.group;
+  const groupFor = id => memberships.get(String(id))?.values().next().value || "detail";
   const abc = allEligible.filter((j) =>
     ["A", "B", "C"].includes(j.analysis.grade),
   );
@@ -645,10 +599,21 @@ export default function RAgent({ state, mutate, notify }) {
   return (
     <div className="ragent">
       <h1>R-Agent 岗位筛选</h1>
+      {!jobs.length && <details onToggle={e=>{if(e.currentTarget.open && !archive) inspectArchive();}}>
+        <summary>重评前快照 · 只读核对</summary>
+        {archive && <><p>历史岗位 {archive.length} · 非当前应募状态</p>
+          {archive.filter(j=>j.r_agent?.description && precisionGroups(j).length && !inJobView(j,"requested",pageIds))
+            .map(j=><details key={j.id} className="archived-jd">
+              <summary>{j.company} · {j.role}</summary>
+              <a href={j.job_link} target="_blank" rel="noreferrer">原始岗位</a>
+              <div>{j.r_agent.salary} {j.r_agent.evidence}</div>
+              <p>{j.r_agent.description}</p>
+            </details>)}</>}
+      </details>}
       <div>
         官网已核实 {jobs.filter(j=>j.r_agent?.verifiedAt).length} / {jobs.length}
         {checking ? <>{checking}<button onClick={()=>{stopCheck.current=true;}}>暂停核实</button></> :
-          <button disabled={!historyReady || syncing || rescoring} onClick={()=>checkHistory()}>低频核实 05、06 组技术候选</button>}
+          <button disabled={!historyReady || syncing || rescoring} onClick={()=>checkHistory()}>低频核实 核心技术候选</button>}
         <details>
           <summary>按编号核实</summary>
           <form onSubmit={async e=>{
@@ -666,7 +631,7 @@ export default function RAgent({ state, mutate, notify }) {
                 if(!company || !role || !Number.isInteger(days)) return setMessage("请检查岗位信息");
                 const old=existing.get(id);
                 if(!old) cards.push({company,role,location,salary,holidayDays:days||undefined,
-                  platform_id:id,searchGroups:item.groups,observed:"review",
+                  platform_id:id,precisionGroups:item.groups,observed:"review",
                   job_link:"https://mypage.r-agent.com/joboffers/"+id+"?job_referral=jobSearch"});
                 if(old?.r_agent.verifiedAt || old?.r_agent.observed==="requested" ||
                   old?.status==="applied" || old?.status==="abandoned" || old?.is_archived ||
@@ -680,7 +645,7 @@ export default function RAgent({ state, mutate, notify }) {
               return rescoreJobs({...merged,jobs:merged.jobs.map(j=>{
               const item=groups.get(j.r_agent?.platform_id);
               if(!item || j.source!=="R-Agent") return j;
-              return {...j,r_agent:{...j.r_agent,searchGroups:[...new Set([...(j.r_agent.searchGroups||[]),...item.groups])]}};
+              return {...j,r_agent:{...j.r_agent,precisionGroups:[...new Set([...(j.r_agent.precisionGroups||[]),...item.groups])]}};
               })},profile,j=>groups.has(j.r_agent.platform_id));
             });
             setMessage("已保存 "+groups.size+" 个岗位，需低频核实 "+scope.size+" 个");
@@ -693,10 +658,10 @@ export default function RAgent({ state, mutate, notify }) {
                 const scope=new Map();
                 for(const j of jobs){
                   const a=j.r_agent;
-                  if(!a?.searchGroups?.includes(Number(filters.group)) || a.verifiedAt ||
+                  if(!a?.precisionGroups?.includes(Number(filters.group)) || a.verifiedAt ||
                     a.observed==="requested" || j.is_archived || !["to_review","to_apply"].includes(j.status) ||
                     j.analysis.facts.holidays===false) continue;
-                  scope.set(a.platform_id,{groups:a.searchGroups,location:j.location});
+                  scope.set(a.platform_id,{groups:a.precisionGroups,location:j.location});
                 }
                 if(scope.size) checkHistory(scope);
               }}>续查当前组未核实岗位</button>
@@ -705,9 +670,9 @@ export default function RAgent({ state, mutate, notify }) {
         {!historyReady && <small>请重新加载扩展及本页</small>}
         {!!reviewPool.length && <>
           <button disabled={!historyReady || !!checking || syncing || rescoring || !outstanding.length}
-            onClick={resumePool}>续查 31–45 组（{outstanding.length}）</button>
+            onClick={resumePool}>续查核心三组（{outstanding.length}）</button>
           <details>
-            <summary>31–45 组 S/A 待投递（{topReady.length}）</summary>
+            <summary>核心三组 S/A 待投递（{topReady.length}）</summary>
             <table><tbody>{topReady.map(j=><tr key={j.id}>
               <td>{j.analysis.grade} {j.analysis.score} {j.analysis.gradeType}</td>
               <td>{j.company}</td>
@@ -738,8 +703,8 @@ export default function RAgent({ state, mutate, notify }) {
       {!extensionReady && <small>请重新加载 Chrome 扩展及本页后再刷新岗位。</small>}
       <div className="ragent-controls">
         <span>{visible.length} 个岗位</span>
-        {profile.resume_rules?.strictEvidence && <button disabled={syncing || rescoring || !!checking || !legacyGroups[8]} onClick={()=>rescore(true)}>重评第 1–10 组</button>}
-        {profile.resume_rules?.strictEvidence && <button disabled={syncing || rescoring || !!checking || !legacyGroups[8]} onClick={()=>rescore("weekend")}>复核第 1–10 组周末排除项</button>}
+        {profile.resume_rules?.strictEvidence && <button disabled={!jobs.length || syncing || rescoring || !!checking} onClick={()=>rescore(true)}>重评核心三组</button>}
+        {profile.resume_rules?.strictEvidence && <button disabled={!jobs.length || syncing || rescoring || !!checking} onClick={()=>rescore("weekend")}>复核核心三组周末排除项</button>}
         {report && <details><summary>评级变化（{report.length}）</summary>
           {report.filter(row=>row[11] && row[11]!=="仍不符合").map(row=>
             <p key={row[8]} title={row[12]}>周末{row[11]} · {row[1]} {row[2]} · {row[3]} → {row[4]} · {row[7]}</p>)}
@@ -762,7 +727,7 @@ export default function RAgent({ state, mutate, notify }) {
             setTimeout(()=>URL.revokeObjectURL(a.href),10000);
           }}>导出评级对照 CSV</button>
         </details>}
-        <button disabled={syncing || rescoring || !Object.values(conditions).every(Boolean)} onClick={()=>rescore()}>
+        <button disabled={!jobs.length || syncing || rescoring || !Object.values(conditions).every(Boolean)} onClick={()=>rescore()}>
           {rescoring ? "重新评分中…" : "重新评分全部岗位"}
         </button>
         {
@@ -882,6 +847,7 @@ export default function RAgent({ state, mutate, notify }) {
                   </details>}
                   <br />
                   {j.role}
+                  {j.r_agent?.description && <details className="local-jd"><summary>本地招聘原文 · {j.r_agent.verifiedAt?.slice(0,10) || "日期未确认"}</summary><div style={{whiteSpace:"pre-wrap"}}>{j.r_agent.description}</div></details>}
                   <div>{j.analysis.facts.days ? "年休 "+j.analysis.facts.days+" 天" : ""}
                     {j.analysis.facts.weekend && " 土日休み"}
                     {j.analysis.facts.permanent && " 正社員"}
