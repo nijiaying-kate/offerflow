@@ -146,6 +146,7 @@ test("work style self-assessment saves privately and can be reopened", async ({
   page,
 }) => {
   await page.goto("/#plan");
+  await click(page,"个人资料库");
   await click(page, "性格分析");
   await page.getByLabel("和对方确认目标和验收标准").check();
   await page.getByLabel(/哪次经历能体现/).fill("Example of alignment");
@@ -256,7 +257,7 @@ test("mail alerts and connection errors stay in the selected account", async ({
   context,
 }, testInfo) => {
   await context.grantPermissions(["notifications"], {
-    origin: "http://127.0.0.1:5178",
+    origin: new URL(testInfo.project.use.baseURL).origin,
   });
   await page.route("**/__outlook", (route) => {
     const { action } = route.request().postDataJSON();

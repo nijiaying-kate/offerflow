@@ -1,6 +1,6 @@
 import { serviceFor, mynaviId } from "./mynavi";
 import Papa from "papaparse";
-import { newJob, safeUrl, validDate, dateKey } from "./model";
+import { newJob, safeUrl, validDate, applicationDay } from "./model";
 export const isLinked = (j) =>
   !!j.linkedin_country || /^linkedin$/i.test(j.source.trim());
 export const market = (j) =>
@@ -83,13 +83,7 @@ export function prepare(raw, jobs, country, mynavi = false) {
   });
   return { rows, duplicates, errors };
 }
-export const sentDay = (j) =>
-  j.applied_date ||
-  j.events
-    .filter((e) => e.status === "applied")
-    .map((e) => dateKey(new Date(e.at)))
-    .sort()[0] ||
-  "";
+export const sentDay = applicationDay;
 export function patchJobs(state, ids, changes, belongs = isLinked) {
   const at = new Date().toISOString();
   return {

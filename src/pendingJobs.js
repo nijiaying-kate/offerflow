@@ -1,3 +1,4 @@
+import { pendingApplication } from "./lifecycle";
 import { isLinked, market } from "./linkedinJobs";
 
 export function pendingJobs(jobs, today, country, rows = []) {
@@ -8,20 +9,8 @@ export function pendingJobs(jobs, today, country, rows = []) {
   for (const job of jobs) {
     if (
       job.status !== "to_apply" ||
-      job.is_archived ||
-      job.applied_date ||
-      job.requested_at ||
-      (job.deadline && job.deadline < today) ||
-      job.events.some((e) =>
-        [
-          "applied",
-          "assessment",
-          "interviewing",
-          "waiting_for_response",
-          "offer",
-          "rejected",
-        ].includes(e.status),
-      )
+      !pendingApplication(job) ||
+      (job.deadline && job.deadline < today)
     )
       continue;
     const channel = isLinked(job) ? "LinkedIn" : job.source;

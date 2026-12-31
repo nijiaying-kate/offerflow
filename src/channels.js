@@ -1,4 +1,11 @@
-import { dateKey, dayDistance } from "./model";
+import {
+  hasSubmission,
+  pendingApplication,
+  cutoff,
+  expired,
+  localTime,
+} from "./lifecycle";
+import { applicationDay, dayDistance } from "./model";
 export const markets = { JP: "日本", CN: "中国" };
 export const platforms = [
   {
@@ -23,7 +30,11 @@ export const platforms = [
     phase: "待启动",
   },
   {
-    id: "guopin-cn", country: "CN", name: "国聘网", url: "https://www.iguopin.com/", phase: "待启动",
+    id: "guopin-cn",
+    country: "CN",
+    name: "国聘网",
+    url: "https://www.iguopin.com/",
+    phase: "待启动",
   },
   {
     id: "linkedin-cn",
@@ -60,7 +71,7 @@ export const stages = {
   rejected: "未通过",
   abandoned: "已放弃",
 };
-const closed = new Set(["offer", "abandoned", "rejected"]);
+
 export function urgency(day, now) {
   if (!day) return "";
   const n = dayDistance(day, now);
@@ -75,28 +86,25 @@ export function summarize(jobs, verified = new Set(), now) {
     due = 0,
     submitted = 0,
     deadline = "";
+  const current = localTime(Date.now());
+  const clock = now && now !== current.slice(0, 10) ? now : current;
+  const seen = new Set();
   for (const j of jobs) {
+    if (j.id && seen.has(j.id)) continue;
+    if (j.id) seen.add(j.id);
     const has = (status) =>
       j.status === status || j.events.some((e) => e.status === status);
     const confirmed = has("applied");
     const agent = j.r_agent;
-    const sent =
-      confirmed ||
-      j.applied_date ||
-      j.requested_at ||
-      agent?.observed === "requested" ||
-      verified.has(agent?.platform_id) ||
-      ["assessment", "interviewing", "waiting_for_response", "offer"].some(has);
-    if (
-      !j.is_archived &&
-      !closed.has(j.status) &&
-      j.deadline &&
-      (!agent || (!sent && agent.observed !== "closed"))
-    ) {
-      const u = urgency(j.deadline, now);
+    const verifiedStatus = verified.has(agent?.platform_id)
+      ? "requested"
+      : undefined;
+    const sent = hasSubmission(j, verifiedStatus);
+    const end = cutoff(j).slice(0, 10);
+    if (end && pendingApplication(j, verifiedStatus) && !expired(j, clock)) {
+      const u = urgency(end, now);
       if (u === "soon" || u === "urgent") due++;
-      if (u !== "past" && (!deadline || deadline > j.deadline))
-        deadline = j.deadline;
+      if (u !== "past" && (!deadline || deadline > end)) deadline = end;
     }
     if (!sent) continue;
     const key = j.company.normalize("NFKC").replace(/\s/g, "").toLowerCase();
@@ -105,14 +113,7 @@ export function summarize(jobs, verified = new Set(), now) {
     if (confirmed) submitted++;
     if (key !== "待补充" && has("interviewing")) interviews.add(key);
     if (key !== "待补充" && has("offer")) offers.add(key);
-    const dates = [
-      j.requested_at,
-      ...j.events.filter((e) => e.status === "applied").map((e) => e.at),
-    ]
-      .filter(Boolean)
-      .sort();
-    const day =
-      j.applied_date || (dates.length ? dateKey(new Date(dates[0])) : "");
+    const day = applicationDay(j);
     if (day > last) last = day;
   }
   return {

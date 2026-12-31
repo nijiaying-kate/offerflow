@@ -1,3 +1,4 @@
+import { hasSubmission, pendingApplication } from "./lifecycle";
 import { applicationBlocks, excludesJapanese, salaryEligibility } from "./ragent";
 export function offerId(link) {
   return /^https:\/\/mypage\.r-agent\.com\/joboffers\/(\d+)\/?(?:\?|$)/.exec(
@@ -87,7 +88,7 @@ export function readPage(data, jobs) {
 }
 export function ready(j) {
   return (
-    !!offerId(j.job_link) &&
+    pendingApplication(j) && !!offerId(j.job_link) &&
     !applicationBlocks(j).length &&
     salaryEligibility(j.r_agent?.salary) === "pass" &&
     !excludesJapanese(
@@ -111,10 +112,7 @@ export const jobViews = [
 
 export function inJobView(job, view, todayIds) {
   const agent = job.r_agent;
-  const applied =
-    agent?.observed === "requested" ||
-    job.status === "applied" ||
-    job.events.some((event) => event.status === "applied");
+  const applied=hasSubmission(job);
   if (applied) return view === "requested";
   if (job.status === "abandoned") return view === "skipped";
   if (view === "excluded") return job.analysis.eligibility === "exclude" || agent?.observed === "closed" || job.is_archived;
@@ -140,7 +138,6 @@ export function canFavorite(job) {
   return (
     Boolean(job.r_agent?.platform_id) &&
     !["requested", "closed"].includes(job.r_agent.observed) &&
-    job.status !== "applied" &&
-    !job.events?.some((e) => e.status === "applied")
+    !hasSubmission(job)
   );
 }

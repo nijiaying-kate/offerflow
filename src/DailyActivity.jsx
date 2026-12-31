@@ -9,6 +9,7 @@ import { StatusBadge, ExternalLink } from "./components";
 import "./daily.css";
 
 export default function DailyActivity({
+  observed,
   jobs,
   notes = [],
   open,
@@ -37,7 +38,7 @@ export default function DailyActivity({
   }, []);
   const day = picked || now,
     week = monday(new Date(day + "T12:00:00"));
-  const grouped = useMemo(() => applicationDays(jobs), [jobs]);
+  const grouped = useMemo(() => applicationDays(jobs,observed), [jobs,observed]);
   const days = Array.from({ length: 7 }, (_, i) => offset(week, i));
   const count = (d) => grouped.get(d)?.length || 0;
   const rows = grouped.get(day) || [];

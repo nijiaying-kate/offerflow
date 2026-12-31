@@ -1,3 +1,4 @@
+import { pendingApplication, cutoff, localTime } from "./lifecycle";
 import { z } from "zod";
 import { extractMailActions } from "./mailDates.js";
 
@@ -162,15 +163,10 @@ export function reviseMail(state, original, revised) {
     ),
   };
 }
-export const localTime = (date) => {
-  const d = new Date(date);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-};
+export { localTime };
 export const sortTime = (at) => (at.length === 10 ? at + "T23:59" : at);
 
-export function agenda(state) {
+export function agenda(state, observed = new Map()) {
   const jobs = new Map(state.jobs.map((j) => [j.id, j]));
   const rows = [];
   for (const mail of state.mail || []) {
@@ -207,21 +203,8 @@ export function agenda(state) {
         label,
       });
     };
-    if (
-      !job.applied_date &&
-      !job.desk?.recorded &&
-      !job.requested_at &&
-      ["to_review", "to_apply", "resume_in_progress"].includes(job.status) &&
-      job.deadline
-    ) {
-      add(
-        "apply",
-        job.direct_cutoff_time
-          ? localTime(job.deadline + "T" + job.direct_cutoff_time + ":00+09:00")
-          : job.deadline,
-        "申请截止",
-      );
-    }
+    if (pendingApplication(job,observed.get(job.r_agent?.platform_id)) && job.deadline)
+      add("apply",cutoff(job),"申请截止");
     if (job.journey?.due) {
       const t = job.journey.due;
       add(

@@ -1,3 +1,4 @@
+import { pendingApplication, cutoff, hasSubmission } from "./lifecycle";
 import {offerId} from "./mypage"
 import {findPosting,agentPosting} from "./agentPosting"
 import JobList from "./JobList";
@@ -54,7 +55,7 @@ function calendar(job, time) {
     ].join("\r\n"),
   );
 }
-export function Alerts({ jobs, enter }) {
+export function Alerts({ jobs, enter, observed }) {
   const [now, tick] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => tick(Date.now()), 30000);
@@ -66,7 +67,7 @@ export function Alerts({ jobs, enter }) {
       [
         [j.journey.due, j.next_action],
         [
-          !applied.includes(j.status) && j.deadline && j.deadline + "T23:59",
+          pendingApplication(j, observed?.get(j.r_agent?.platform_id)) && j.deadline && (j.direct_cutoff_time ? cutoff(j) : j.deadline + "T23:59"),
           "申请截止",
         ],
       ]
@@ -145,6 +146,7 @@ function matchMaterials(list, jd) {
     .slice(0, 5);
 }
 export default function Journey({
+  observed,
   setResumeId,
   state,
   mutate,
@@ -480,13 +482,14 @@ export default function Journey({
             launch,
           }}
           key={id}
+          observed={observed.get(job.r_agent?.platform_id)}
           {...{ setResumeId, job, state, mutate, notify, navigate }}
           score={grade(job.role, job.journey.jd)}
         />
       ) : (
         <JobList
           {...{ jobs, view, setView, msg }}
-          resumes={state.resumes}
+          observed={observed} resumes={state.resumes}
           open={select}
           active={busy ? owner : ""}
         />
@@ -511,6 +514,7 @@ function Summary({ score: s }) {
   );
 }
 function Detail({
+  observed,
   coach,
   setResumeId,
   job: j,
@@ -529,7 +533,7 @@ function Detail({
   const matches = matchMaterials(state.materials, j.role + " " + f.jd);
   const resumes = state.resumes.filter((r) => r.job_id === j.id);
   const done = closed.includes(j.status),
-    sent = applied.includes(j.status);
+    sent = hasSubmission(j,observed);
   const business = lines(
     f.jd,
     /事業|顧客|製品|サービス|客户|业务|产品|business|customer|product/i,

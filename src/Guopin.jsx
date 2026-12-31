@@ -1,3 +1,5 @@
+import {QueueFocus,useQueueTarget} from "./QueueFocus";
+import { pendingApplication } from "./lifecycle";
 import GuopinCities from "./GuopinCities.jsx";
 import { cityList } from "./guopinCities";
 import GuopinShortlist, { QueueLink } from "./GuopinShortlist.jsx";
@@ -28,10 +30,7 @@ const empty = {
 };
 const valid = (url) =>
   /^https:\/\/(?:[\w-]+\.)*iguopin\.com\//.test(safeUrl(url));
-const pending = (j) =>
-  ["to_review", "to_apply", "registering", "resume_in_progress"].includes(
-    j.status,
-  );
+const pending = pendingApplication;
 const routes = {
   三城: "#guopin/cities",
   筛选后待投递: "#guopin/shortlist",
@@ -46,7 +45,7 @@ const filters = {
   已排除: () => true,
   事业单位: () => true,
   全部: () => true,
-  待评估: (j) => j.status === "to_review",
+  待评估: (j) => j.status === "to_review" && pending(j),
   "7 天内截止": (j) =>
     pending(j) && ["urgent", "soon"].includes(urgency(j.deadline)),
   跟进中: (j) =>
@@ -56,10 +55,11 @@ const filters = {
   已归档: (j) => j.is_archived,
 };
 export default function Guopin({ state,jobs, open, mutate, notify }) {
+  const target=useQueueTarget(state.jobs);
   const rules = state.guopinExclusions;
   const [queue, setQueue] = useState([]),
     [message, setMessage] = useState(""),
-    [selectedFilter, setFilter] = useState(initialFilter),
+    [selectedFilter, setFilter] = useState(()=>target?"全部":initialFilter()),
     [undoId, setUndo] = useState(""),
     [saving, lock] = useState(false),
     [query, search] = useState(""),
@@ -208,7 +208,7 @@ export default function Guopin({ state,jobs, open, mutate, notify }) {
   const filtered = pinned
     ? Array.from(companies.values()).flatMap((item) => item.jobs)
     : group(filter);
-  const visible = filtered.filter((j) =>
+  const visible = filtered.filter((j) => (!target||target.id===j.id) &&
     [j.company, j.role, j.location, j.role_category, reviews.get(j.id).heading, companies.get(j.company)?.name]
       .join(" ")
       .toLowerCase()
@@ -273,6 +273,7 @@ export default function Guopin({ state,jobs, open, mutate, notify }) {
           打开国聘网 ↗
         </a>
       </header>
+      <QueueFocus target={target}/>
       <div className="gp-actions">
         <ApplyDesk {...{state,mutate,notify}} platform="国聘网"/>
         <button

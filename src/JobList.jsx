@@ -1,3 +1,4 @@
+import { hasSubmission, pendingApplication, cutoff } from "./lifecycle";
 import React from "react";
 import {
   ArrowUpRight,
@@ -18,7 +19,7 @@ const labels = {
   rejected: "未通过",
   abandoned: "已停止",
 };
-function rowFor(job, drafts) {
+function rowFor(job, drafts, observed) {
   const outputs = stageOutputs(
     job.journey.ai,
     drafts.get(job.journey.ai?.resumeId),
@@ -33,10 +34,10 @@ function rowFor(job, drafts) {
       offer: 5,
       rejected: 5,
       abandoned: 5,
-    }[job.status] ?? (count === 7 ? 2 : 1);
+    }[job.status] ?? (hasSubmission(job,observed) ? 3 : count === 7 ? 2 : 1);
   const dates = [];
-  if (group < 3 && job.deadline)
-    dates.push([job.deadline + "T23:59", "申请截止"]);
+  if (group < 3 && job.deadline && pendingApplication(job,observed))
+    dates.push([job.direct_cutoff_time ? cutoff(job) : job.deadline + "T23:59", "申请截止"]);
   if (group !== 5 && job.journey.due)
     dates.push([job.journey.due, job.next_action || "下一步"]);
   const [date = "", task] =
@@ -52,6 +53,7 @@ function rowFor(job, drafts) {
   };
 }
 export default function JobList({
+  observed,
   jobs,
   resumes,
   view,
@@ -63,7 +65,7 @@ export default function JobList({
   const { query, filter, order } = view;
   const change = (patch) => setView({ ...view, ...patch });
   const drafts = new Map(resumes.map((r) => [r.id, r]));
-  const rows = jobs.map((j) => rowFor(j, drafts));
+  const rows = jobs.map((j) => rowFor(j, drafts, observed?.get(j.r_agent?.platform_id)));
   const shown = rows
     .filter(
       ({ job, group }) =>

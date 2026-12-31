@@ -1,3 +1,4 @@
+import WorkQueue from "./WorkQueue.jsx";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X, ArrowUpRight, Copy, Check } from "lucide-react";
@@ -27,7 +28,7 @@ const titles = Object.fromEntries(
 titles.approxYears = "全职年限 · 只用于约数";
 const langs = { zh: "中文", en: "English", ja: "日本語" };
 const stages = ["可处理", "待核实", "结果待查", "稍后", "不宜投递", "已记录"];
-export default function ApplyDesk({ state, platform, mutate, notify }) {
+export default function ApplyDesk({ state, platform, mutate, notify, observed, clock, navigate, openJob }) {
   const [entries, feed] = useState([]);
   const [saving, save] = useState(false);
   useEffect(() => {
@@ -66,7 +67,7 @@ export default function ApplyDesk({ state, platform, mutate, notify }) {
   const [open, start] = useState(false);
   const queue = useMemo(
     () => queueOf(state, platform),
-    [state.jobs, state.library, state.guopinExclusions, platform, open],
+    [state.jobs, state.library, state.guopinExclusions, platform, !!open, clock?.slice(0,10)],
   );
   const counts = stages.map((k) => queue.filter((x) => x.bucket === k).length);
   return (
@@ -76,25 +77,21 @@ export default function ApplyDesk({ state, platform, mutate, notify }) {
           连续投递 · {counts[0] + counts[1]}
         </button>
       ) : (
-        <section className="deskPanel quick-start">
-          <header>
-            <h2>今日投递</h2>
+        <WorkQueue {...{state,queue,observed,clock,navigate,openJob,start,mutate,notify}}>
+          <div className="wqBatch">
+            <small>国聘网 · LinkedIn 连续投递　可处理 {counts[0]} · 待核实 {counts[1]} · 结果待查 {counts[2]}</small>
             {fresh > 0 && (
               <button disabled={saving} onClick={receive}>
                 接收搜岗结果 · {fresh}
               </button>
             )}
             <button onClick={() => start(true)}>开始连续投递 →</button>
-          </header>
-          <div>
-            国聘网 · LinkedIn　<span>可处理 {counts[0]}</span>　待核实{" "}
-            {counts[1]}　结果待查 {counts[2]}　稍后 {counts[3]}
           </div>
-        </section>
+        </WorkQueue>
       )}
       {open &&
         createPortal(
-          <Session
+          <Session initial={open.j ? open : null}
             {...{ state, platform, queue, mutate, notify }}
             close={() => start(false)}
           />,
@@ -103,13 +100,13 @@ export default function ApplyDesk({ state, platform, mutate, notify }) {
     </>
   );
 }
-function Session({ state, platform, queue, mutate, close }) {
+function Session({ initial,state, platform, queue, mutate, close }) {
   const ref = useRef();
   const [src, choose] = useState(platform || ""),
     [tab, view] = useState(
-      () => stages.find((k) => queue.some((x) => x.bucket === k)) || stages[0],
+      () => initial?.bucket || stages.find((k) => queue.some((x) => x.bucket === k)) || stages[0],
     ),
-    [selected, pick] = useState(""),
+    [selected, pick] = useState(initial?.j.id || ""),
     [method, setMethod] = useState(""),
     [q, search] = useState(""),
     [msg, say] = useState(""),

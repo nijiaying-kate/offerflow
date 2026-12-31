@@ -1,3 +1,4 @@
+import { awaitingReply, pendingApplication, cutoff, localTime, expired, observations } from "./lifecycle";
 import { Mailbox, useOutlook } from "./Mailbox";
 import InterviewPrep from "./InterviewPrep";
 import Today from "./Today";
@@ -12,7 +13,8 @@ import {monitor} from "./daily";
 import {readUsage,recordUsage} from "./storage";
 import ResumeStudio from "./ResumeStudio";
 import InlineMaterials from "./InlineMaterials";
-import { useEffect, useState } from "react";
+import {useShortlist} from "./Shortlist";
+import { useEffect, useMemo, useState } from "react";
 import { liveQuery } from "dexie";
 import {
   ChartNoAxesCombined,
@@ -91,11 +93,11 @@ const NAV = [
   ["tracker","岗位管理",BriefcaseBusiness, [["tracker","全部岗位"],["journey","求职全流程"]]],
   ["resumes","简历工作室",Files],
   ["materials","个人资料库",BookOpen],
-  ["website","网站访问",ChartNoAxesCombined],
+
 ];
 function currentPage() {
   const key = window.location.hash.slice(1).split("/")[0].replace("r-agent","r_agent");
-  return key==="settings" || NAV.some(([id,,,tabs])=>id===key || tabs?.some(([k])=>k===key)) ? key : "plan";
+  return key==="website" || key==="settings" || NAV.some(([id,,,tabs])=>id===key || tabs?.some(([k])=>k===key)) ? key : "plan";
 }
 const CLOSED = ["offer", "rejected", "abandoned"];
 const meaningfulError = (e) =>
@@ -103,21 +105,20 @@ const meaningfulError = (e) =>
     ? "Some fields are missing or invalid. Check required fields, dates, and links."
     : e.message || "Could not save. Please try again.";
 
-function Deadline({ job }) {
+function Deadline({ job, observed }) {
   if (!job.deadline) return <span className="muted">No deadline</span>;
-  const days = dayDistance(job.deadline);
-  const pending =
-    !job.is_archived &&
-    ["to_review", "to_apply", "resume_in_progress"].includes(job.status);
+  const end=cutoff(job);
+  const days = dayDistance(end.slice(0,10));
+  const pending = pendingApplication(job,observed);
   return (
     <div className={`deadline ${pending && days <= 3 ? "urgent" : ""}`}>
-      <span>{formatDate(job.deadline)}</span>
+      <span>{formatDate(end.slice(0,10))}{end.length>10?" "+end.slice(11):""}</span>
       {pending && days <= 7 && (
         <small>
           {days < 0
             ? `${Math.abs(days)}d overdue`
             : days === 0
-              ? "Due today"
+              ? expired(job,localTime(Date.now())) ? "已截止" : "Due today"
               : `${days}d left`}
         </small>
       )}
@@ -238,6 +239,8 @@ export default function App() {
     setSourceFilter("");
     setDueOnly(due);
   };
+  const shortlist=useShortlist();
+  const observed=useMemo(()=>observations(shortlist?.rows),[shortlist]);
   const inbox = useOutlook(state, mutate, notify);
   if (loadError)
     return (
@@ -263,15 +266,13 @@ export default function App() {
       </div>
     );
   const active = state.jobs.filter((j) => !j.is_archived);
-  const pending = active.filter((j) =>
-    ["to_apply", "to_review", "resume_in_progress"].includes(j.status),
-  );
-  const due = pending.filter(
-    (j) =>
-      j.deadline &&
-      dayDistance(j.deadline) >= 0 &&
-      dayDistance(j.deadline) <= 7,
-  );
+  const clock=localTime(inbox.now);
+  const evidence=j=>observed.get(j.r_agent?.platform_id);
+  const due=active.filter(j=>j.deadline && pendingApplication(j,evidence(j)) &&
+    !expired(j,clock) && dayDistance(cutoff(j).slice(0,10),clock.slice(0,10))<=7);
+  const matchesStatus=(j,key)=>key==="awaiting" ? awaitingReply(j,evidence(j)) :
+    key==="actionable" ? j.status==="to_apply" && pendingApplication(j,evidence(j)) && !expired(j,clock) :
+    !key || j.status===key;
   const interviews = active.filter((j) => j.status === "interviewing");
   const offers = active.filter((j) => j.status === "offer");
   const stats = [
@@ -287,10 +288,10 @@ export default function App() {
     },
     {
       name: "Awaiting application",
-      value: active.filter((j) => j.status === "to_apply").length,
+      value: active.filter(j=>matchesStatus(j,"actionable")).length,
       icon: Send,
       color: "blue",
-      action: () => filterTracker("to_apply"),
+      action: () => filterTracker("actionable"),
     },
     {
       name: "Interviews",
@@ -312,7 +313,7 @@ export default function App() {
       (j) =>
         (view === "archived" ? j.is_archived : !j.is_archived) &&
         (view !== "open" || !CLOSED.includes(j.status)) &&
-        (!status || j.status === status) &&
+        matchesStatus(j,status) &&
         (!priority || j.priority === priority) &&
         (!category || j.role_category === category) &&
         (!location || j.location === location) &&
@@ -359,7 +360,7 @@ export default function App() {
   };
   return (
     <div className="app-shell">
-      <Alerts jobs={state.jobs} enter={()=>navigate("journey")} />
+      <Alerts observed={observed} jobs={state.jobs} enter={()=>navigate("journey")} />
       {sidebar && (
         <button
           className="sidebar-backdrop"
@@ -400,7 +401,7 @@ export default function App() {
         </nav>
         <div className="sidebar-bottom">
           <button
-            className={page === "settings" ? "selected" : ""}
+            className={["settings","website"].includes(page) ? "selected" : ""}
             onClick={() => navigate("settings")}
           >
             <Settings2 size={18} />
@@ -429,7 +430,7 @@ export default function App() {
             <span className="muted">Workspace</span>
             <ChevronRight size={14} />
             <span>
-              {section?.[1] || "Settings & data"}
+              {section?.[1] || (page==="website"?"网站访问":"Settings & data")}
             </span>
           </div>
           <div className="topbar-right">
@@ -454,10 +455,10 @@ export default function App() {
           {(page==="linkedin" || page==="mynavi") && <LinkedIn key={page} mynavi={page==="mynavi"} state={state} mutate={mutate} notify={notify} open={open} />}
           {page==="guopin" && <Guopin state={state} jobs={state.jobs} open={open} mutate={mutate} notify={notify}/>}
           {page==="jp-direct" && <DirectJapan state={state} open={open} mutate={mutate} notify={notify} goResume={id=>{setResumeId(id);navigate("resumes")}}/>}
-          {page==="applications" && <Applications goJapan={()=>navigate("jp-direct")} goGuopin={()=>navigate("guopin")} state={state} mutate={mutate} notify={notify} goJobs={()=>filterTracker()} goMynavi={()=>navigate("mynavi")} goLinked={()=>navigate("linkedin")} goAgent={()=>navigate("r_agent")} goResume={id=>{setResumeId(id);navigate("resumes")}}/>}
+          {page==="applications" && <Applications list={shortlist} goQueue={region=>navigate("plan/queue/"+region)} goJapan={()=>navigate("jp-direct")} goGuopin={()=>navigate("guopin")} state={state} mutate={mutate} notify={notify} goJobs={()=>filterTracker()} goMynavi={()=>navigate("mynavi")} goLinked={()=>navigate("linkedin")} goAgent={()=>navigate("r_agent")} goResume={id=>{setResumeId(id);navigate("resumes")}}/>}
 
-          {page==="website" && <WebsiteAnalytics />}
-          {page==="daily" && <DailyActivity notes={state.interviewNotes} jobs={state.jobs} reviews={state.reviews} open={open} deleteItem={deleteItem} navigate={navigate}/>}
+          {page==="website" && <><Button onClick={()=>navigate("settings")}>← 设置与数据</Button><WebsiteAnalytics /></>}
+          {page==="daily" && <DailyActivity observed={observed} notes={state.interviewNotes} jobs={state.jobs} reviews={state.reviews} open={open} deleteItem={deleteItem} navigate={navigate}/>}
           {page==="tracker" && (
             <>
               <div className="page-heading">
@@ -502,8 +503,8 @@ export default function App() {
                     <span className="count">{active.length}</span>
                   </button>
                   <button
-                    className={status === "to_apply" ? "active" : ""}
-                    onClick={() => filterTracker("to_apply")}
+                    className={status === "actionable" ? "active" : ""}
+                    onClick={() => filterTracker("actionable")}
                   >
                     To apply
                   </button>
@@ -554,7 +555,7 @@ export default function App() {
                   <Select
                     aria-label="Filter status"
                     empty="All statuses"
-                    options={STATUSES}
+                    options={[{value:"awaiting",label:"等待企业回复（含已投递）"},{value:"actionable",label:"待申请（未过期）"},...STATUSES]}
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                   />
@@ -744,7 +745,7 @@ export default function App() {
                           )}
                         </td>
                         <td>
-                          <Deadline job={job} />
+                          <Deadline job={job} observed={evidence(job)} />
                         </td>
                         <td>
                           <button
@@ -858,8 +859,8 @@ export default function App() {
           )}
           {page==="mail" && <Mailbox {...{state,mutate,notify,navigate,inbox,openJob}} />}
           {page==="interview" && <InterviewPrep {...{state,mutate,notify,navigate,openJob}} />}
-          {page==="plan" && <Today inbox={inbox} state={state} mutate={mutate} notify={notify} jobs={state.jobs} {...{due,interviews,navigate,filterTracker,openJob}}/>}
-          <div hidden={page!=="journey"}><Journey setResumeId={setResumeId} {...{state,mutate,notify,navigate}} /></div>
+          {page==="plan" && <Today observed={observed} inbox={inbox} state={state} mutate={mutate} notify={notify} jobs={state.jobs} {...{due,interviews,navigate,filterTracker,openJob}}/>}
+          <div hidden={page!=="journey"}><Journey observed={observed} setResumeId={setResumeId} {...{state,mutate,notify,navigate}} /></div>
           {page === "r_agent" && <RAgent state={state} mutate={mutate} notify={notify} />}
           {page==="materials" && <InlineMaterials resumes={state.resumes} library={state.library} items={state.materials} mutate={mutate} deleteItem={deleteItem} notify={notify}/>}
           {page==="resumes" && <ResumeStudio state={state} mutate={mutate} notify={notify} deleteItem={deleteItem} selected={resumeId} select={setResumeId}/>}
@@ -873,6 +874,7 @@ export default function App() {
                 <span className="version">v{version}</span>
               </div>
               <div className="settings-layout">
+                <section className="settings-section"><ChartNoAxesCombined size={23}/><div><h2>网站访问</h2><Button onClick={()=>navigate("website")}>查看网站访问统计</Button></div></section>
                 <section className="settings-section">
                   <HardDrive size={23} />
                   <div>

@@ -1,3 +1,5 @@
+import {QueueFocus,useQueueTarget} from "./QueueFocus";
+import { hasSubmission, pendingApplication } from "./lifecycle";
 import ApplyDesk from "./ApplyDesk.jsx";
 import { services, isMynavi } from "./mynavi";
 import JobGrade, { gradeBreakdown } from "./JobGrade";
@@ -17,18 +19,10 @@ import {
 import { safeUrl } from "./model";
 import "./linkedin.css";
 const tabs = {
-  新发现: (j) => j.status === "to_review",
-  待投递: (j) => j.status === "to_apply",
+  新发现: (j) => j.status === "to_review" && pendingApplication(j),
+  待投递: (j) => j.status === "to_apply" && pendingApplication(j),
   全部岗位: () => true,
-  已投递: (j) =>
-    !!sentDay(j) ||
-    [
-      "applied",
-      "waiting_for_response",
-      "assessment",
-      "interviewing",
-      "offer",
-    ].includes(j.status),
+  已投递: (j) => hasSubmission(j) || !!sentDay(j),
   面试: (j) => j.status === "interviewing",
   Offer: (j) => j.status === "offer",
   已归档: (j) => j.is_archived,
@@ -40,6 +34,7 @@ export default function LinkedIn({
   open,
   mynavi = false,
 }) {
+  const target=useQueueTarget(state.jobs);
   const belongs = mynavi ? isMynavi : isLinked;
   const [plans, setPlans] = useState(loadPlans);
   const [grade, setGrade] = useState("");
@@ -54,7 +49,7 @@ export default function LinkedIn({
     }
   };
   const [description, showDescription] = useState(null);
-  const [tab, setTab] = useState("待投递"),
+  const [tab, setTab] = useState(target?"全部岗位":"待投递"),
     [q, setQuery] = useState(""),
     [region, setRegion] = useState(""),
     [picked, setPicked] = useState([]),
@@ -93,7 +88,7 @@ export default function LinkedIn({
   );
   const matches = jobs.filter(
     (j) =>
-      (!region || (mynavi ? j.source : market(j)) === region) &&
+      (!target || j.id===target.id) && (!region || (mynavi ? j.source : market(j)) === region) &&
       norm(
         [j.company, j.role, j.location, j.job_link, j.linkedin_term].join(" "),
       ).includes(norm(q)),
@@ -154,6 +149,7 @@ export default function LinkedIn({
     });
   return (
     <section className="ragent li-work">
+      <QueueFocus target={target}/>
       <div className="li-bar">
         <h1>{mynavi ? "Mynavi" : "LinkedIn"}</h1>
         {!mynavi && <ApplyDesk {...{state,mutate,notify}} platform="LinkedIn"/>}

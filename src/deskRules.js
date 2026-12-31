@@ -1,3 +1,4 @@
+import { hasSubmission, expired, localTime, needsReceipt } from "./lifecycle";
 import { exclusionReason } from "./guopinExclusions";
 import { trackFor, priority, checkConditions } from "./screening";
 import Papa from "papaparse";
@@ -18,23 +19,7 @@ export const dayCN = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format(
     new Date(),
   );
-export const sent = (j) =>
-  !!(
-    j.applied_date ||
-    j.requested_at ||
-    j.desk?.recorded ||
-    j.r_agent?.observed === "requested" ||
-    [j.status, ...j.events.map((e) => e.status)].some((s) =>
-      [
-        "applied",
-        "waiting_for_response",
-        "assessment",
-        "interviewing",
-        "offer",
-        "rejected",
-      ].includes(s),
-    )
-  );
+export const sent = (j) => hasSubmission(j) || j.status==="rejected" || j.events.some(e=>e.status==="rejected");
 export function clean(raw, guopin = false) {
   try {
     const u = new URL(raw);
@@ -322,7 +307,8 @@ export function assess(j, index) {
     flags.push(
       related.some(sent) ? "同公司同岗位有投递历史" : "疑似重复，请核对编号",
     );
-  if (j.deadline && j.deadline < date) blocks.push("已过截止日");
+  if (needsReceipt(j) && !j.desk?.uncertain) blocks.push("请先核对官网回执");
+  if (j.direct_deadline_rule==="closed" || (j.direct_cutoff_time ? expired(j,localTime(Date.now())) : j.deadline && j.deadline < date)) blocks.push("已过截止日");
   if (jd.startsWith("公开摘要")) flags.push("官网在招状态与完整要求待核实");
   if (aboveLimit(jd))
     blocks.push("经验硬门槛超过 " + applicationPolicy.max + " 年");

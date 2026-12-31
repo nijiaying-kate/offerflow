@@ -1,3 +1,4 @@
+import {QueueFocus,useQueueTarget} from "./QueueFocus";
 import { useMemo, useState } from "react";
 import { Archive, ArchiveRestore, ChevronDown, Plus, Star } from "lucide-react";
 import { Button, ExternalLink, IconButton, SearchBox } from "./components";
@@ -18,6 +19,7 @@ import "./directJapan.css";
 const isFavorite = ({ job, queue }) => queue !== "archive" && job.direct_favorite;
 
 export default function DirectJapan({ state, open, mutate, notify, goResume }) {
+  const target=useQueueTarget(state.jobs);
   const [filter, select] = useState("all");
   const [hiring, chooseHiring] = useState("");
   const [query, search] = useState("");
@@ -25,7 +27,7 @@ export default function DirectJapan({ state, open, mutate, notify, goResume }) {
   const term = norm(query);
   const matches = rows.filter(
     ({ job, text }) =>
-      text.includes(term) &&
+      (!target || target.id===job.id) && text.includes(term) &&
       (!hiring ||
         job.direct_hiring === hiring ||
         (job.direct_hiring === "both" &&
@@ -83,6 +85,7 @@ export default function DirectJapan({ state, open, mutate, notify, goResume }) {
           添加企业
         </Button>
       </header>
+      <QueueFocus target={target}/>
       <div className="jpControls">
         <div role="group" aria-label="官网岗位筛选">
           {Object.entries(groups).map(([key, label]) => (

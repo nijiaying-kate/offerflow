@@ -688,7 +688,8 @@ export function MailEditor({
 export function Mailbox(props) {
   const { state, inbox, navigate } = props;
   const hash = useSyncExternalStore(listen, () => window.location.hash);
-  const account = hash.split("/")[1] === "guopin" ? "guopin" : "outlook";
+  const combined = hash.startsWith("#mail/all");
+  const account = combined ? "all" : hash.split("/")[1] === "guopin" ? "guopin" : "outlook";
   const replies = hash.endsWith("/replies");
   const [editing, edit] = useState(false);
   const [views, setViews] = useState({});
@@ -707,7 +708,7 @@ export function Mailbox(props) {
   const jobs = new Map(state.jobs.map((j) => [j.id, label(j)]));
   const boxes = { outlook: [], guopin: [] };
   for (const m of state.mail || []) boxes[mailboxOf(m)].push(m);
-  const all = boxes[account].sort((a, b) =>
+  const all = (combined ? [...(state.mail || [])] : boxes[account]).sort((a, b) =>
     (b.receivedAt || b.updated).localeCompare(a.receivedAt || a.updated),
   );
   const open = (m) => m.actions.filter((a) => !a.done);
@@ -762,7 +763,7 @@ export function Mailbox(props) {
           );
         })}
       </div>
-      {account === "guopin" ? (
+      {combined ? <p>全部邮箱 · Outlook 与网易国聘</p> : account === "guopin" ? (
         <GuopinSource inbox={inbox} />
       ) : (
         <OutlookSource inbox={inbox} />
@@ -790,7 +791,7 @@ export function Mailbox(props) {
           />
         </div>
       </div>
-      <section className="wb-list" aria-label={accountNames[account]}>
+      <section className="wb-list" aria-label={combined ? "全部邮箱" : accountNames[account]}>
         {!rows.length && (
           <div className="wb-blank">
             <Inbox size={30} />
@@ -816,7 +817,7 @@ export function Mailbox(props) {
             <div>
               <strong>{m.subject}</strong>
               <p>
-                {[m.from, jobs.get(m.jobId), providers[m.source]]
+                {[combined && accountNames[mailboxOf(m)],m.from, jobs.get(m.jobId), providers[m.source]]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
@@ -844,7 +845,7 @@ export function Mailbox(props) {
       {editing !== false && (
         <MailEditor
           {...props}
-          account={account}
+          account={combined ? "outlook" : account}
           initial={editing}
           onClose={() => edit(false)}
         />

@@ -1,4 +1,5 @@
-import { dateKey } from "./model";
+import { hasSubmission } from "./lifecycle";
+import { dateKey, applicationDay } from "./model";
 
 export const idleLimit = 120000;
 export function offset(day, n) {
@@ -6,22 +7,14 @@ export function offset(day, n) {
   d.setDate(d.getDate() + n);
   return dateKey(d);
 }
-export function applicationDays(jobs) {
+export function applicationDays(jobs,observed) {
   const days = new Map();
   for (const job of jobs) {
     let at = job.requested_at ? Date.parse(job.requested_at) : Infinity;
     for (const e of job.events)
       if (e.status === "applied") at = Math.min(at, Date.parse(e.at));
-    if (
-      !Number.isFinite(at) &&
-      !job.applied_date &&
-      job.r_agent?.observed !== "requested" &&
-      job.status !== "applied"
-    )
-      continue;
-    const day =
-      job.applied_date ||
-      (Number.isFinite(at) ? dateKey(new Date(at)) : "unknown");
+    if (!hasSubmission(job,observed?.get(job.r_agent?.platform_id))) continue;
+    const day = applicationDay(job) || "unknown";
     if (job.applied_date || !Number.isFinite(at)) at = null;
     if (!days.has(day)) days.set(day, []);
     days.get(day).push({ job, at });

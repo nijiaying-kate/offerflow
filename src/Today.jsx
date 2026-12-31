@@ -1,7 +1,8 @@
+import { awaitingReply } from "./lifecycle";
 import ApplyDesk from "./ApplyDesk.jsx";
 import { useMemo, useState } from "react";
 import {
-  Bell,
+  ArrowDown,
   CalendarDays,
   ArrowUpRight,
   ChevronRight,
@@ -9,7 +10,6 @@ import {
   Clock3,
   ListChecks,
   Send,
-  BookOpen,
   Folders,
   FilePenLine,
   MessagesSquare,
@@ -27,6 +27,7 @@ import "./workbench.css";
 export default function Today(props) {
   const {
     state,
+    observed,
     mutate,
     notify,
     jobs,
@@ -37,20 +38,23 @@ export default function Today(props) {
     openJob,
     inbox,
   } = props;
-  const [tab, choose] = useState("近 7 天"),
+  const [tab, choose] = useState("优先处理"),
     [edit, show] = useState(false);
   const day = today(),
     clock = localTime(inbox.now);
   const week = monday(new Date(day + "T12:00:00"));
-  const days = useMemo(() => applicationDays(jobs), [jobs]);
+  const days = useMemo(() => applicationDays(jobs, observed), [jobs, observed]);
   const total = Array.from(
     { length: 7 },
     (_, i) => days.get(offset(week, i))?.length || 0,
   ).reduce((a, b) => a + b, 0);
-  const waiting = jobs.filter(
-    (j) => !j.is_archived && j.status === "waiting_for_response",
+  const waiting = jobs.filter((j) =>
+    awaitingReply(j, observed.get(j.r_agent?.platform_id)),
   );
-  const rows = useMemo(() => agenda(state), [state.jobs, state.mail]);
+  const rows = useMemo(
+    () => agenda(state, observed),
+    [state.jobs, state.mail, observed],
+  );
   const uncertain = rows.filter((r) => r.uncertain);
   const scheduled = rows.filter((r) => !r.uncertain);
   const late = scheduled.filter((r) => sortTime(r.at) < clock);
@@ -59,11 +63,15 @@ export default function Today(props) {
     (r) => sortTime(r.at) >= clock && r.at.slice(0, 10) <= horizon,
   );
   const replies = rows.filter((r) => r.kind === "reply");
-  const replyAccount =
-    replies.length && replies.every((r) => mailboxOf(r.mail) === "guopin")
-      ? "guopin"
-      : "outlook";
+  const pendingFacts = state.library?.filter((r) => !r.verified).length || 0;
+  const priority = [
+    ...soon.filter((r) => r.at.startsWith(day)),
+    ...late.slice(-2).reverse(),
+    ...uncertain.slice(0, 2),
+    ...soon.filter((r) => !r.at.startsWith(day)),
+  ].slice(0, 5);
   const groups = {
+    优先处理: priority,
     "近 7 天": soon,
     已逾期: [...late].reverse(),
     待核对: uncertain,
@@ -83,13 +91,21 @@ export default function Today(props) {
               weekday: "long",
             })}{" "}
             · {next ? "今天还有 " + next + " 项安排" : "今天暂无定时安排"}
+            {late.length ? " · " + late.length + " 项逾期" : ""}
           </p>
         </div>
         <div className="inline-actions">
-          <Button icon={Bell} onClick={() => navigate("mail")}>
-            管理邮件提醒
+          <Button
+            icon={ArrowDown}
+            onClick={() =>
+              document
+                .getElementById("work-queue")
+                ?.scrollIntoView({ block: "start" })
+            }
+          >
+            查看投递队列
           </Button>
-          <Button icon={Mail} variant="primary" onClick={() => show(null)}>
+          <Button icon={Mail} onClick={() => show(null)}>
             导入邮件
           </Button>
         </div>
@@ -101,7 +117,7 @@ export default function Today(props) {
           [
             "等待企业回复",
             waiting.length,
-            () => filterTracker("waiting_for_response"),
+            () => filterTracker("awaiting"),
             MessagesSquare,
           ],
           [
@@ -184,6 +200,9 @@ export default function Today(props) {
                           : "Outlook"
                         : "岗位"}{" "}
                       · {r.label}
+                      {!r.uncertain && sortTime(r.at) < clock
+                        ? " · 已逾期"
+                        : ""}
                       {r.uncertain ? " · 待核对" : ""}
                     </small>
                   </span>
@@ -242,9 +261,7 @@ export default function Today(props) {
               );
             })}
             <div className="wb-counts">
-              <button
-                onClick={() => navigate("mail/" + replyAccount + "/replies")}
-              >
+              <button onClick={() => navigate("mail/all/replies")}>
                 <b>{new Set(replies.map((r) => r.mail.id)).size}</b>待我回复
               </button>
               <button onClick={() => choose("待核对")}>
@@ -254,8 +271,15 @@ export default function Today(props) {
           </section>
           <section className="wb-box wb-tools">
             {[
-              [FilePenLine, "核对预填资料", "materials/verify"],
-              [BookOpen, "性格分析", "materials/style"],
+              ...(pendingFacts
+                ? [
+                    [
+                      FilePenLine,
+                      "核对预填资料 · " + pendingFacts,
+                      "materials/verify",
+                    ],
+                  ]
+                : []),
               [Folders, "准备面试与记录反馈", "interview"],
               [ListChecks, "分析新岗位", "journey"],
             ].map(([Icon, t, key]) => (
@@ -268,7 +292,9 @@ export default function Today(props) {
           </section>
         </div>
       </div>
-      <ApplyDesk {...{ state, mutate, notify }} />
+      <ApplyDesk
+        {...{ state, mutate, notify, navigate, openJob, observed, clock }}
+      />
       <CareerView />
       {edit !== false && (
         <MailEditor {...props} initial={edit} onClose={() => show(false)} />

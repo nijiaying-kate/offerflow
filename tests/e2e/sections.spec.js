@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("six sections, shortcuts and legacy platform addresses", async ({
+test("five sections, shortcuts and legacy platform addresses", async ({
   page,
 }) => {
   await page.goto("/");
@@ -11,7 +11,6 @@ test("six sections, shortcuts and legacy platform addresses", async ({
     "岗位管理",
     "简历工作室",
     "个人资料库",
-    "网站访问",
   ]);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
@@ -19,6 +18,9 @@ test("six sections, shortcuts and legacy platform addresses", async ({
   await expect(page).toHaveURL(/#tracker$/);
   await page.goBack();
   await expect(page.locator(".todayDesk")).toBeVisible();
+  await click("Settings & data");
+  await click("查看网站访问统计");
+  await expect(page).toHaveURL(/#website$/);
   await click("招聘平台");
   for (const [title, hash] of [
     ["R-Agent", "r-agent"],

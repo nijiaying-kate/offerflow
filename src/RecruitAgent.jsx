@@ -1,3 +1,4 @@
+import {QueueFocus,useQueueTarget} from "./QueueFocus";
 import JobGrade, {gradeBreakdown} from "./JobGrade";
 import { db } from "./storage";
 import { useShortlist } from "./Shortlist";
@@ -29,6 +30,7 @@ function initialFilters() {
 }
 
 export default function RAgent({ state, mutate, notify }) {
+  const target=useQueueTarget(state.jobs);
   const list = useShortlist();
   useEffect(()=>{
     const obsolete = ["ragent-snapshot-time","ragent-full-ids","offerflow-filtered-last-search"];
@@ -78,7 +80,7 @@ export default function RAgent({ state, mutate, notify }) {
       ),
   );
 
-  const [filters, setFilters] = useState(initialFilters);
+  const [filters, setFilters] = useState(()=>target?{...defaults,status:""}:initialFilters());
   const [conditions,setConditions] = useState(() => {
     try { return {...strictConditions,...JSON.parse(localStorage.getItem("ragent-conditions"))}; }
     catch { return strictConditions; }
@@ -501,6 +503,7 @@ export default function RAgent({ state, mutate, notify }) {
   const visible = jobs
     .filter(j => {
       const id = j.r_agent?.platform_id;
+      if (target && j.id!==target.id) return false;
       if (filters.group && !memberships.get(id)?.has(filters.group)) return false;
       if (filters.grade && j.analysis.grade !== filters.grade && j.analysis.gradeType !== filters.grade) return false;
       if (filters.status && !inJobView(j,filters.status,pageIds)) return false;
@@ -598,7 +601,7 @@ export default function RAgent({ state, mutate, notify }) {
 
   return (
     <div className="ragent">
-      <h1>R-Agent 岗位筛选</h1>
+      <h1>R-Agent 岗位筛选</h1><QueueFocus target={target}/>
       {!jobs.length && <details onToggle={e=>{if(e.currentTarget.open && !archive) inspectArchive();}}>
         <summary>重评前快照 · 只读核对</summary>
         {archive && <><p>历史岗位 {archive.length} · 非当前应募状态</p>
