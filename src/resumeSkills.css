@@ -1,6 +1,6 @@
 .rs-skills {
-  background: #f1f8f5;
-  color: #214f43;
+  background: var(--wash);
+  color: var(--brand);
   line-height: 1.65;
 }
 .rs-skills summary {
@@ -16,12 +16,12 @@
 .rs-skills :is(input, select, textarea) {
   width: 100%;
   min-width: 0;
-  border: 1px solid #cbdcd6;
+  border: 1px solid var(--edge);
   border-radius: 7px;
   padding: 8px;
   background: white;
   font: inherit;
-  color: #243e37;
+  color: var(--text);
   resize: vertical;
 }
 .rs-skill-grid {
@@ -31,7 +31,7 @@
 }
 .rs .rs-skills button {
   margin: 8px 0;
-  background: #176853;
+  background: var(--brand);
   color: white;
   border-radius: 7px;
   padding: 7px 14px;

@@ -1,3 +1,4 @@
+import {FlightCheck} from "./DecisionTools";
 import {isMynavi} from "./mynavi";
 import {directCountry, hiringTypes, deadlineRules} from "./directChannels";
 import {isLinked} from "./linkedinJobs";
@@ -18,6 +19,7 @@ import {
 export default function Editor({
   kind,
   initial,
+  base,
   state,
   onSave,
   onClose,
@@ -29,7 +31,7 @@ export default function Editor({
   const [error, setError] = useState("");
   const dirty = JSON.stringify(value) !== JSON.stringify(initial);
   const close = () => {
-    if (!busy && !reading && (!dirty || window.confirm("Discard unsaved changes?")))
+    if (!busy && !reading && (!dirty || window.confirm("放弃未保存的修改？")))
       onClose();
   };
   const set = (key, v) => setValue((current) => ({ ...current, [key]: v }));
@@ -80,15 +82,15 @@ export default function Editor({
       setBusy(false);
     }
   };
-  const exists = state[kind].some((x) => x.id === initial.id);
+  const exists = !!base;
   const noun = {
-    jobs: "opportunity",
-    materials: "material",
-    reviews: "weekly review",
+    jobs: "岗位",
+    materials: "材料",
+    reviews: "周报",
   }[kind];
   return (
     <Modal
-      title={`${exists ? "Edit" : "New"} ${noun}`}
+      title={`${exists ? "编辑" : "新增"}${noun}`}
       onClose={close}
     >
       <form onSubmit={save}>
@@ -96,27 +98,28 @@ export default function Editor({
           <div className="form-grid">
             {kind === "jobs" && (
               <>
-                {input("company", "Company *", {
+                {input("company", "公司 *", {
                   required: true,
                   autoFocus: true,
                 })}
-                {input("role", "Role *", { required: true })}
-                {select("status", "Status", STATUSES)}
-                {select("priority", "Priority", PRIORITIES)}
-                {input("role_category", "Role category")}
-                {input("location", "Location")}
+                {input("role", "职位 *", { required: true })}
+                {select("status", "状态", STATUSES)}
+                {select("priority", "优先级", PRIORITIES)}
+                {input("role_category", "岗位方向")}
+                {input("location", "地点")}
+                {input("employerType","企业类型",{maxLength:160,placeholder:"例如 民营、国企、外企"})}
                 {(value.status==="applied"||value.applied_date||value.requested_at||value.r_agent?.observed==="requested"||value.events?.some(e=>e.status==="applied"))&&input("applied_date","实际投递日期（可补填或更正）",{type:"date",max:today(),wide:true})}
-                {input("open_date", "Open date", { type: "date" })}
-                {input("deadline", directCountry(value)==="JP" ? "申请截止日期（官网有明确日期时填写）" : "Deadline", {
+                {input("open_date", "开放日期", { type: "date" })}
+                {input("deadline", directCountry(value)==="JP" ? "申请截止日期（官网有明确日期时填写）" : "截止日期", {
                   type: "date",
                   min: value.open_date || undefined,
                 })}
-                {input("job_link", "Job link", {
+                {input("job_link", "岗位链接", {
                   type: "url",
                   placeholder: "https://",
                   wide: true,
                 })}
-                {input("source", "Source")}
+                {input("source", "来源")}
                 {!isLinked(value) && !isMynavi(value) && !value.r_agent && value.source !== "国聘网" && (
                   <Field title="官网投递地区">
                     <select value={value.direct_country || ""} onChange={e=>set("direct_country",e.target.value || undefined)}>
@@ -157,10 +160,10 @@ export default function Editor({
                 </>}
                 {select(
                   "materials_status",
-                  "Materials status",
+                  "材料状态",
                   MATERIAL_STATUSES,
                 )}
-                {input("next_action", "Next action", { wide: true })}
+                {input("next_action", "下一步", { wide: true })}
                 {isMynavi(value)&&area("linkedin_jd","Mynavi JD",9)}
                 {(value.linkedin_country||value.source==="LinkedIn")&&area("linkedin_jd","LinkedIn JD",9)}
                 {directCountry(value) === "JP" && ["to_review","to_apply","resume_in_progress"].includes(value.status) && !value.direct_receipt_pending && <>
@@ -183,17 +186,18 @@ export default function Editor({
                   reading={reading}
                   setReading={setReading}
                 />
-                {area("notes", "Notes")}
+                {exists&&<div className="wide"><FlightCheck state={state} job={value} submission={value.direct_draft||value.submission}/></div>}
+                {area("notes", "备注")}
                 {exists && (
                   <div className="wide linked-section">
-                    <h3>Resume workspaces</h3>
+                    <h3>关联简历</h3>
                     {state.resumes
                       .filter((r) => r.job_id === value.id)
                       .map((r) => (
                         <p key={r.id}>
                           {r.name}
                           <span className="muted">
-                            {r.is_final_version ? " / Final" : " / Draft"}
+                            {r.is_final_version ? " / 定稿" : " / 草稿"}
                           </span>
                         </p>
                       ))}
@@ -203,8 +207,8 @@ export default function Editor({
                       onClick={async () => {
                         setBusy(true);
                         try {
-                          await onSave(kind, value);
-                          await onResume(value);
+                          const saved = await onSave(kind, value);
+                          await onResume(saved);
                         } catch (e) {
                           setError(e.message);
                         } finally {
@@ -212,7 +216,7 @@ export default function Editor({
                         }
                       }}
                     >
-                      Save & create resume workspace
+                      保存并新建简历
                     </Button>
                   </div>
                 )}
@@ -220,13 +224,13 @@ export default function Editor({
             )}
             {kind === "materials" && (
               <>
-                {input("title", "Title *", { required: true, autoFocus: true })}
-                {select("type", "Type", MATERIAL_TYPES)}
-                {input("tags", "Tags", {
+                {input("title", "标题 *", { required: true, autoFocus: true })}
+                {select("type", "类型", MATERIAL_TYPES)}
+                {input("tags", "标签", {
                   placeholder: "Research, leadership, analysis",
                 })}
-                {input("role_categories", "Relevant role categories")}
-                <Field title="Experience / story *" wide>
+                {input("role_categories", "相关岗位方向")}
+                <Field title="经历与案例 *" wide>
                   <textarea
                     required
                     rows={7}
@@ -235,13 +239,13 @@ export default function Editor({
                   />
                 </Field>
                 {area("quantified_results", "Results & metrics", 3)}
-                {area("resume_phrasing", "Resume phrasing")}
-                {area("interview_phrasing", "Interview phrasing")}
+                {area("resume_phrasing", "简历表述")}
+                {area("interview_phrasing", "面试表述")}
               </>
             )}
             {kind === "reviews" && (
               <>
-                <Field title="Week starting *">
+                <Field title="周起始日 *">
                   <input
                     type="date"
                     required
@@ -257,7 +261,7 @@ export default function Editor({
                   />
                 </Field>
                 <div className="field">
-                  <span>Tracker snapshot</span>
+                  <span>本周统计</span>
                   <Button
                     type="button"
                     onClick={() =>
@@ -267,7 +271,7 @@ export default function Editor({
                       }))
                     }
                   >
-                    Refresh counts
+                    刷新统计
                   </Button>
                 </div>
                 {[
@@ -288,18 +292,18 @@ export default function Editor({
                 )}
                 {area(
                   "top_active_opportunities",
-                  "Top active opportunities",
+                  "重点跟进岗位",
                   3,
                 )}
-                {area("main_blockers", "Main blockers", 3)}
+                {area("main_blockers", "主要困难", 3)}
                 {area(
                   "resume_or_strategy_changes",
-                  "Strategy & resume changes",
+                  "策略与简历调整",
                   3,
                 )}
-                {area("next_week_priorities", "Next week priorities", 4)}
-                {area("energy_notes", "Energy & confidence", 3)}
-                {area("freeform_reflection", "Reflection", 5)}
+                {area("next_week_priorities", "下周重点", 4)}
+                {area("energy_notes", "精力与信心", 3)}
+                {area("freeform_reflection", "复盘总结", 5)}
               </>
             )}
           </div>
@@ -312,16 +316,16 @@ export default function Editor({
         <div className="modal-actions">
           <span className="muted">
             {dirty
-              ? "Unsaved changes"
+              ? "修改尚未保存"
               : exists
-                ? "Saved on this device"
-                : "New record"}
+                ? "已保存到本机"
+                : "新增记录"}
           </span>
           <Button type="button" onClick={close} disabled={busy}>
-            Cancel
+            取消
           </Button>
           <Button icon={Save} variant="primary" disabled={busy || reading}>
-            {busy ? "Saving..." : "Save changes"}
+            {busy ? "正在保存…" : "保存修改"}
           </Button>
         </div>
       </form>

@@ -16,13 +16,13 @@
 }
 .wqFilters input,
 .wqFilters select {
-  border: 1px solid #d7e4df;
+  border: 1px solid var(--rule);
   border-radius: 8px;
   min-width: 0;
   max-width: 100%;
   padding: 9px 12px;
   background: white;
-  color: #264637;
+  color: var(--text);
   font: inherit;
   font-size: 13px;
 }
@@ -38,7 +38,7 @@
   align-items: center;
   gap: 16px;
   padding: 15px 0;
-  border-bottom: 1px solid #e3ece8;
+  border-bottom: 1px solid var(--rule);
   font-size: 14px;
 }
 .wqItem small {
@@ -47,7 +47,7 @@
 }
 .wqItem b {
   font-size: 13px;
-  color: #186450;
+  color: var(--brand);
 }
 .wqActions a,
 .wqActions button,
@@ -55,7 +55,7 @@
 .wqBatch button {
   border: 0;
   background: transparent;
-  color: #246150;
+  color: var(--brand);
   padding: 7px 4px;
   font-size: 13px;
   font-weight: 600;
@@ -63,13 +63,13 @@
 .wqActions button:last-child,
 .wqBatch button {
   border-radius: 8px;
-  background: #e7f4ef;
+  background: var(--tint);
   padding: 9px 12px;
 }
 .wqActions button:hover,
 .wqMore button:hover,
 .wqBatch button:hover {
-  color: #0c382a;
+  color: var(--deep);
   text-decoration: underline;
 }
 .wqMore {
@@ -77,7 +77,7 @@
 }
 .wqBatch {
   margin-top: 12px;
-  border-top: 1px solid #e3ece8;
+  border-top: 1px solid var(--rule);
   padding-top: 14px;
   justify-content: space-between;
 }

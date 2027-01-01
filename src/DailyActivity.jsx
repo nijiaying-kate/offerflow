@@ -1,15 +1,18 @@
+import OfferCompare from "./OfferCompare";
+import Insights from "./Insights.jsx";
 import { isMynavi } from "./mynavi";
 import { useEffect, useMemo, useState } from "react";
 import { liveQuery } from "dexie";
 import { ChevronLeft, ChevronRight, Clock3, Send } from "lucide-react";
 import { readUsage } from "./storage";
 import { dateKey, newReview, weeklyCounts, monday, today, validDate } from "./model";
-import { offset, applicationDays, duration } from "./daily";
+import { offset, groupApplications, applicationTotals, duration } from "./daily";
 import { StatusBadge, ExternalLink } from "./components";
 import "./daily.css";
 
 export default function DailyActivity({
-  observed,
+  state,openJob,mutate,notify,
+  reminders,
   jobs,
   notes = [],
   open,
@@ -38,7 +41,11 @@ export default function DailyActivity({
   }, []);
   const day = picked || now,
     week = monday(new Date(day + "T12:00:00"));
-  const grouped = useMemo(() => applicationDays(jobs,observed), [jobs,observed]);
+  const grouped = useMemo(() => groupApplications(reminders.history), [reminders.history]);
+  const { total, unique } = useMemo(
+    () => applicationTotals(grouped, week, state.sameJobPairs),
+    [grouped, week, state.sameJobPairs],
+  );
   const days = Array.from({ length: 7 }, (_, i) => offset(week, i));
   const count = (d) => grouped.get(d)?.length || 0;
   const rows = grouped.get(day) || [];
@@ -99,8 +106,7 @@ export default function DailyActivity({
             </button>
           </div>
           <span>
-            该周投递 <b>{days.reduce((n, d) => n + count(d), 0)}</b>{" "}
-            个岗位　累计使用 <b>{weekTime ? duration(weekTime) : "—"}</b>
+            该周投递 <b>{total}</b> 次 · <b>{unique}</b> 个独立岗位　累计使用 <b>{weekTime ? duration(weekTime) : "—"}</b>
           </span>
         </div>
         <div className="act-days">
@@ -139,20 +145,22 @@ export default function DailyActivity({
         </div>
         <button onClick={() => navigate("applications")}>投递总览 ↗</button>
       </div>
+      <Insights {...{state,reminders,week,openJob}} weekly={reviewMode}/>
+      <OfferCompare {...{state,mutate,notify,openJob}}/>
       {reviewMode ? (
         <section className="act-detail">
           <div className="act-row">
             <h2>{week} · 周复盘</h2>
             <button
               className="act-write"
-              onClick={() => open("reviews", review || newReview(jobs, week))}
+              onClick={() => open("reviews", review || { ...newReview(jobs, week), jobs_applied: total })}
             >
               {review ? "编辑周报" : "填写周报"}
             </button>
           </div>
           <div className="act-metrics">
             {[
-              ["投递", counts.jobs_applied],
+              ["投递次数", total],
               ["收到回复", counts.responses_received],
               ["面试", counts.interviews_received],
               ["Offer", counts.offers_received],
@@ -367,9 +375,9 @@ export default function DailyActivity({
         </details>
       )}
       <p className="act-help">
-        按本机日期统计首次标记 Applied
+        每条投递记录计一次。独立岗位仅在所选周内按已确认的同岗关系去重。按本机日期统计首次标记 Applied
         或首次核实已应募的时间。点击岗位可更正投递日期。柱条表示投递数，下面是
-        OfferFlow 前台使用时长。切换窗口或闲置 2 分钟后暂停，每 5 秒更新。—
+        OfferBloom 前台使用时长。切换窗口或闲置 2 分钟后暂停，每 5 秒更新。—
         表示暂无时长记录。
       </p>
     </div>

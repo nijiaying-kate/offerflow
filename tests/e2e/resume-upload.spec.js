@@ -64,6 +64,7 @@ test("import Word and PDF locally, preserve originals and avoid overwrites", asy
     await expect(page.getByLabel("简历名称")).toHaveValue(name);
     if (ext === "PDF")
       await expect(page.getByLabel("简历正文")).toHaveValue("Edited");
+    await page.locator(".rs-more > summary").click();
     const dl = page.waitForEvent("download");
     await click("下载原件 · " + ext);
     const stream = await (await dl).createReadStream();

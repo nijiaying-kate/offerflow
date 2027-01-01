@@ -17,9 +17,11 @@ test("Resume editor, independent copies, exports and frozen snapshots", async ({
   const left = await body.boundingBox();
   const right = await preview.boundingBox();
   expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+  await page.locator(".rs-more > summary").click();
   await click("创建岗位版");
   await expect(page.getByLabel("简历名称")).toHaveValue("Base · 副本");
   await body.fill("Candidate\nRESEARCH\n研究室 & <AI>");
+  await page.locator(".rs-more > summary").click();
   await click("保存投递快照");
   await expect(body).toHaveJSProperty("readOnly", true);
   await click("Base");

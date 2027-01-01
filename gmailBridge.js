@@ -183,7 +183,7 @@ async function authorize(session, createCallback) {
       const code = params.get("code");
       if (!code || params.has("error")) throw new MailError("未完成 Google 授权。");
       await exchange(session, { grant_type: "authorization_code", code, code_verifier, redirect_uri });
-      res.end("已连接求职 Gmail。请关闭此页，返回 OfferFlow。");
+      res.end("已连接求职 Gmail。请关闭此页，返回 OfferBloom。");
     } catch (e) {
       session.error = explain(e);
       res.writeHead(400).end(session.error);

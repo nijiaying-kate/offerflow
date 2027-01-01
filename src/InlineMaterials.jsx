@@ -1,16 +1,43 @@
+import { LongGoals } from "./PlanningTools";
+import ProjectStories from "./ProjectStories";
+import { AnswerBank } from "./FormDesk";
+import { MemoryDesk } from "./MemoryDesk";
 import WorkStyle from "./WorkStyle.jsx";
+import FactLibrary from "./FactLibrary";
 import PersonalLibrary from "./PersonalLibrary.jsx";
 import { useState, useRef, useLayoutEffect } from "react";
-import { newMaterial, upsert } from "./model";
+import { newMaterial, saveEdit } from "./model";
 import { Copy, Trash2, Plus } from "lucide-react";
 import "./inline.css";
+
+const prefix = "offerflow.material-draft.";
+function recoverable(items) {
+  const rows = [];
+  try {
+    for (const key of Object.keys(localStorage).filter((k) =>
+      k.startsWith(prefix),
+    )) {
+      const raw = localStorage.getItem(key);
+      const { id, title, body } = JSON.parse(raw);
+      if (typeof title !== "string" || typeof body !== "string") continue;
+      const item = items.find((x) => x.id === id);
+      if (item && item.title === title.trim() && item.body === body.trim())
+        continue;
+      rows.push({ key, raw, title, body });
+    }
+  } catch {}
+  return rows;
+}
 
 function Line({ item, mutate, remove, notify, fresh }) {
   const [draft, set] = useState(item),
     [status, msg] = useState("");
   const timer = useRef(),
     box = useRef(),
-    seq = useRef(0);
+    pending = useRef(null),
+    writing = useRef(false),
+    base = useRef(fresh ? null : item),
+    key = useRef();
   useLayoutEffect(() => {
     const el = box.current;
     function resize() {
@@ -22,42 +49,84 @@ function Line({ item, mutate, remove, notify, fresh }) {
     return () => window.removeEventListener("resize", resize);
   }, [draft.body]);
   useLayoutEffect(() => {
-    if (!timer.current) set(item);
-  }, [item]);
+    if (!pending.current && !writing.current) {
+      base.current = fresh ? null : item;
+      set(item);
+    }
+  }, [item, fresh]);
+  function discard() {
+    clearTimeout(timer.current);
+    pending.current = null;
+    if (key.current) localStorage.removeItem(key.current);
+  }
+  async function flush() {
+    clearTimeout(timer.current);
+    const next = pending.current;
+    if (writing.current || !next?.title.trim() || !next.body.trim()) return;
+    writing.current = true;
+    try {
+      const saved = await mutate((s) =>
+        saveEdit(s, "materials", base.current, next),
+      );
+      const record = saved.materials.find((x) => x.id === next.id);
+      if (pending.current === next) {
+        discard();
+        set({
+          ...record,
+          title: record.title === next.title.trim() ? next.title : record.title,
+          body: record.body === next.body.trim() ? next.body : record.body,
+        });
+        msg("");
+      } else if (pending.current) {
+        // Keep edits typed during the transaction, including any fields merged from another tab.
+        const newer = pending.current;
+        pending.current = {
+          ...record,
+          title: newer.title === next.title ? record.title : newer.title,
+          body: newer.body === next.body ? record.body : newer.body,
+        };
+        set(pending.current);
+      }
+      base.current = record;
+    } catch (e) {
+      msg("保存失败，请保留草稿");
+      notify(e.message, true);
+      return;
+    } finally {
+      writing.current = false;
+    }
+    if (pending.current) flush();
+  }
+  useLayoutEffect(() => {
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
   function change(field, value) {
     const next = { ...draft, [field]: value };
     set(next);
+    pending.current = next;
     clearTimeout(timer.current);
-    const version = ++seq.current;
+    try {
+      key.current ??= prefix + crypto.randomUUID();
+      localStorage.setItem(
+        key.current,
+        JSON.stringify({ id: next.id, title: next.title, body: next.body }),
+      );
+    } catch {
+      notify("无法暂存草稿，请确认保存成功后再关闭页面。", true);
+    }
     if (!next.title.trim() || !next.body.trim()) {
-      timer.current = -1;
       msg("标题和正文均需填写，尚未保存");
       return;
     }
     msg("编辑中");
-    timer.current = setTimeout(async () => {
-      try {
-        await mutate((s) => {
-          const old = s.materials.find((x) => x.id === item.id);
-          if (!old && !fresh) throw Error("记录已删除");
-          return upsert(s, "materials", {
-            ...(old || next),
-            title: next.title,
-            body: next.body,
-          });
-        });
-        if (version === seq.current) {
-          timer.current = null;
-          msg("");
-        }
-      } catch (e) {
-        msg("保存失败，请重试");
-        notify(e.message, true);
-      }
-    }, 450);
+    timer.current = setTimeout(flush, 450);
   }
   return (
-    <section className="sheet-line">
+    <section tabIndex={-1} id={"material-" + item.id} className="sheet-line">
       <div>
         <input
           aria-label="材料标题"
@@ -84,8 +153,8 @@ function Line({ item, mutate, remove, notify, fresh }) {
         <button
           aria-label="删除此段"
           onClick={() => {
-            clearTimeout(timer.current);
-            remove();
+            if (fresh) discard();
+            remove(discard);
           }}
         >
           <Trash2 size={14} />
@@ -104,15 +173,20 @@ function Line({ item, mutate, remove, notify, fresh }) {
 }
 const tabs = [
   ["素材", "#materials"],
+  ["事实库", "#materials/facts"],
   ["个人资料", "#materials/profile"],
   ["申请答案", "#materials/answers"],
   ["集中确认", "#materials/verify"],
+  ["求职记忆", "#materials/memory"],
   ["性格分析", "#materials/style"],
 ];
 const currentTab = () =>
   tabs.find(([, hash]) => hash === window.location.hash)?.[0] || "素材";
 
 export default function InlineMaterials({
+  state,
+  deskResumes,
+  openResume,
   resumes,
   library,
   items,
@@ -130,6 +204,30 @@ export default function InlineMaterials({
     window.location.hash = tabs.find(([t]) => t === title)[1];
     setTab(title);
   };
+  const [recovery, updateRecovery] = useState(() => recoverable(items));
+  function forget(row) {
+    if (localStorage.getItem(row.key) === row.raw)
+      localStorage.removeItem(row.key);
+    updateRecovery((list) => list.filter((r) => r !== row));
+  }
+  async function restoreDraft(row) {
+    try {
+      const copy = {
+        ...newMaterial(),
+        title: row.title.trim() || "恢复的素材",
+        body: row.body,
+      };
+      await mutate((s) => {
+        if (localStorage.getItem(row.key) !== row.raw)
+          throw Error("草稿已更新或保存，请刷新核对。");
+        return saveEdit(s, "materials", null, copy);
+      });
+      forget(row);
+      notify("已另存为新素材，原记录未改动");
+    } catch (e) {
+      notify(e.message, true);
+    }
+  }
   const [added, add] = useState(null);
   const pending = added && !items.some((x) => x.id === added.id);
   useLayoutEffect(() => {
@@ -161,25 +259,69 @@ export default function InlineMaterials({
           新增一段
         </button>
       </div>
-      <div role="group" className="personal-tabs" aria-label="个人资料管理">
-        {tabs.map(([t]) => (
-          <button key={t} aria-pressed={tab === t} onClick={() => switchTab(t)}>
-            {t}
-          </button>
-        ))}
-      </div>
       <PersonalLibrary
-        tab={tab}
-        items={items}
-        resumes={resumes}
-        library={library}
-        mutate={mutate}
-        notify={notify}
+        tab={["事实库","求职记忆"].includes(tab) ? "素材" : tab}
+        {...{items, resumes, library, mutate, notify}}
+        navigation={count => (
+          <div role="group" className="libraryGroups" aria-label="个人资料管理">
+            {[
+              ["我的资料", ["个人资料", "事实库", "集中确认"]],
+              ["求职素材", ["素材", "申请答案"]],
+              ["自我分析", ["性格分析","求职记忆"]],
+            ].map(([title, names]) => (
+              <div key={title} className="personal-tabs" role="group" aria-label={title}>
+                <span>{title}</span>
+                {names.map(name => (
+                  <button key={name} aria-label={name} aria-pressed={tab === name} onClick={() => switchTab(name)}>
+                    {name === "素材" ? "经历素材" : name}
+                    {name === "集中确认" && count > 0 && <b>{count}</b>}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
       />
+      {tab === "申请答案" && <AnswerBank {...{state,mutate,notify}}/>}
+      {tab === "求职记忆" && <MemoryDesk {...{state, mutate, notify}}/>}
+      <div hidden={tab !== "事实库"}>
+        <FactLibrary
+          {...{
+            library,
+            resumes,
+            deskResumes,
+            items,
+            mutate,
+            notify,
+            openResume,
+          }}
+        />
+      </div>
       <div hidden={tab !== "性格分析"}>
         <WorkStyle library={library} mutate={mutate} notify={notify} />
       </div>
+      {tab==="素材"&&<LongGoals {...{state,mutate,notify}}/>}
+      {tab==="素材"&&<ProjectStories {...{state,mutate,notify}}/>}
       <div hidden={tab !== "素材"}>
+        {recovery.map((row) => (
+          <details className="personal-card" key={row.key}>
+            <summary>未保存的素材草稿 · {row.title || "未命名"}</summary>
+            <textarea readOnly aria-label="暂存正文" value={row.body} />
+            <button
+              disabled={!row.body.trim()}
+              onClick={() => restoreDraft(row)}
+            >
+              另存为新素材
+            </button>
+            <button
+              onClick={() => {
+                if (window.confirm("丢弃这份未保存的素材草稿？")) forget(row);
+              }}
+            >
+              丢弃草稿
+            </button>
+          </details>
+        ))}
         {rows.map((item) => (
           <Line
             key={item.id}
@@ -187,10 +329,10 @@ export default function InlineMaterials({
             fresh={item === added}
             mutate={mutate}
             notify={notify}
-            remove={() =>
+            remove={(discard) =>
               item === added
                 ? add(null)
-                : deleteItem("materials", item, "material")
+                : deleteItem("materials", item, "素材", discard)
             }
           />
         ))}

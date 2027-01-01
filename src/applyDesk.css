@@ -1,5 +1,5 @@
 .quick-start span {
-  color: #116654;
+  color: var(--brand);
   font-weight: 650;
 }
 .quick-start div {
@@ -8,7 +8,7 @@
 }
 .gp-batch {
   padding: 14px;
-  border: 1px solid #dce9e2;
+  border: 1px solid var(--rule);
   border-radius: 12px;
   margin: 12px 0;
   background: white;
@@ -16,7 +16,7 @@
 .gp-batch summary,
 .apply-session summary {
   cursor: pointer;
-  color: #176050;
+  color: var(--brand);
   font-weight: 600;
 }
 .gp-batch textarea {
@@ -41,9 +41,9 @@
   max-width: 96vw;
   max-height: 95dvh;
   padding: 0;
-  border: 1px solid #d6e6df;
+  border: 1px solid var(--rule);
   border-radius: 18px;
-  color: #1b3b33;
+  color: var(--deep);
   background: #fff;
   font-size: 14px;
   line-height: 1.55;
@@ -60,8 +60,8 @@
 .apply-session :is(button, select, input, textarea, a),
 button.desk-trigger {
   font: inherit;
-  color: #17493d;
-  border: 1px solid #d6e5df;
+  color: var(--deep);
+  border: 1px solid var(--rule);
   border-radius: 8px;
   background: #fff;
   padding: 8px 11px;
@@ -82,14 +82,14 @@ button.desk-trigger {
 .apply-session :is(button, a):hover,
 button.desk-trigger:hover,
 .apply-session [aria-pressed="true"] {
-  background: #e3f4ec;
-  border-color: #add7c5;
+  background: var(--tint);
+  border-color: var(--outline);
 }
 .apply-session button.primary,
 .apply-session a {
-  background: #126350;
+  background: var(--brand);
   color: white;
-  border-color: #126350;
+  border-color: var(--brand);
 }
 .apply-session button:disabled {
   opacity: 0.5;
@@ -120,7 +120,7 @@ button.desk-trigger:hover,
 }
 .as-note {
   padding: 8px 22px;
-  background: #ebf6ef;
+  background: var(--tint);
   overflow-wrap: anywhere;
 }
 .as-cols {
@@ -128,7 +128,7 @@ button.desk-trigger:hover,
   grid-template-columns: 32% 1fr;
   min-height: 0;
   flex: 1;
-  border-top: 1px solid #dee8e4;
+  border-top: 1px solid var(--rule);
 }
 .as-nav,
 .as-detail {
@@ -139,8 +139,8 @@ button.desk-trigger:hover,
 }
 .as-nav {
   padding: 0 14px;
-  background: #f7faf8;
-  border-right: 1px solid #dee8e4;
+  background: var(--wash);
+  border-right: 1px solid var(--rule);
 }
 .as-nav input {
   flex: 1;
@@ -169,14 +169,14 @@ button.desk-trigger:hover,
   font: inherit;
   max-height: 230px;
   overflow: auto;
-  background: #f4f8f6;
+  background: var(--wash);
   border-radius: 9px;
   padding: 12px;
 }
 .apply-session small {
   display: block;
   font-size: 12px;
-  color: #547067;
+  color: var(--muted);
 }
 .as-alert,
 .as-group,
@@ -189,12 +189,12 @@ button.desk-trigger:hover,
 }
 .as-group,
 .as-receipt {
-  background: #f2f8f4;
-  color: #244d41;
+  background: var(--wash);
+  color: var(--brand);
 }
 .as-section {
   padding: 10px 0;
-  border-bottom: 1px solid #e2eae6;
+  border-bottom: 1px solid var(--rule);
 }
 .as-detail textarea,
 .as-detail > select,
@@ -244,7 +244,7 @@ button.desk-trigger:hover,
 .apply-session .as-preview {
   margin: 12px 0;
   padding: 10px 12px;
-  background: #f4f8f6;
+  background: var(--wash);
   border-radius: 8px;
 }
 .as-preview small,

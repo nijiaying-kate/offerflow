@@ -12,6 +12,7 @@ export default function ResumeSkills({ r, jobs, copy, create }) {
   const jd =
     custom ??
     (r.job_description ||
+      job?.journey?.jd ||
       job?.linkedin_jd ||
       job?.r_agent?.description ||
       job?.notes ||
@@ -26,7 +27,7 @@ export default function ResumeSkills({ r, jobs, copy, create }) {
         {installed ? installed.length + "/5 已检测" : "Codex"}
       </summary>
       <p>
-        ① 核对岗位与正文　② 复制任务到 Codex 新对话　③
+        进取型 · ① 核对岗位与正文　② 复制任务到 Codex 新对话　③
         将改写正文粘回并另存。网页不会自动发送资料。
       </p>
       <div className="rs-skill-grid">

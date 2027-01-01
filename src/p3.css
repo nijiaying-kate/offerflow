@@ -1,0 +1,149 @@
+.p3 {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--deep);
+  line-height: 1.6;
+  font-size: 14px;
+}
+.p3.offerCompare,
+.p3.checkBox,
+.p3.questionBank,
+.p3.folderBackup,
+.prep-link > .p3 {
+  background: white;
+  border: 1px solid var(--rule);
+  padding: 14px 16px;
+  margin: 12px 0;
+  border-radius: 12px;
+}
+.p3 summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--brand);
+}
+.p3 small {
+  color: var(--muted);
+  display: block;
+  line-height: 1.5;
+  font-size: 12px;
+}
+.p3 :is(button, select, input:not([type="checkbox"]), textarea) {
+  font: inherit;
+  font-size: 13px;
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--brand);
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: white;
+  height: auto;
+}
+.p3 input[type="checkbox"],
+.workQueue input[type="checkbox"],
+.analysisPanel input[type="checkbox"] {
+  margin-right: 6px;
+  width: auto;
+  height: auto;
+}
+.p3 button {
+  cursor: pointer;
+  font-weight: 550;
+}
+.p3 button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.p3 button:hover:not(:disabled),
+.p3 button.p3primary {
+  color: white;
+  background: var(--brand);
+}
+.p3 button:hover:not(:disabled) small {
+  color: var(--tint);
+}
+.p3 :is(button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+.p3 label {
+  display: block;
+  margin: 7px 0;
+  font-size: 13px;
+  min-width: 0;
+}
+.p3 label :is(input:not([type="checkbox"]), select),
+.p3 textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.p3 pre {
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  max-height: 240px;
+}
+.p3 .p2row {
+  align-items: end;
+}
+.p3grid,
+.offerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+}
+.p3.panelBody {
+  overflow: auto;
+  max-height: 72vh;
+  padding: 10px 24px 24px;
+}
+.offerGrid {
+  margin-top: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+}
+.offerGrid article {
+  background: var(--wash);
+  border-radius: 12px;
+  padding: 14px;
+}
+.offerGrid strong {
+  display: block;
+  color: var(--brand);
+  font-size: 21px;
+}
+.offerGrid dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.offerGrid dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.offerGrid p {
+  white-space: pre-wrap;
+}
+.p3.rankingNote {
+  margin: 8px 0;
+  font-size: 12px;
+}
+.p3.checkBox ul {
+  padding-left: 18px;
+  color: #854816;
+}
+.p3.checkBox {
+  background: #fbfcfc;
+}
+@media (max-width: 580px) {
+  .p3.panelBody {
+    padding: 12px;
+  }
+  .p3grid { grid-template-columns: 1fr; }
+}

@@ -46,7 +46,7 @@ export function scan(expected) {
   const start = parts.indexOf("仕事内容"),
     req = parts.indexOf("求める能力・経験");
   const head = parts.slice(0, start < 0 ? 35 : start)
-    .filter(line=>!["企業スカウト","アドバイザー紹介"].includes(line));
+    .filter(line=>!["企業スカウト","アドバイザー紹介","おすすめ企業オファー"].includes(line));
   const requested = head.includes("応募済み");
   const i = head.indexOf("年収");
   const identity = i >= 2 ? {
@@ -55,7 +55,7 @@ export function scan(expected) {
   } : {};
   // Keep only work-condition evidence from the offer, not account content.
   const evidence = parts.filter(x =>
-    /土曜|日曜|土日|週休|年間休日|正社員|契約社員|派遣|外資系|休日出勤|休日勤務|^\d{2,3}日$/.test(x)
+    /土曜|日曜|土日|週休|年間休日|正社員|契約社員|派遣|外資系|休日出勤|休日勤務|常駐|^\d{2,3}日$/.test(x)
   ).join("\n");
   if (requested && (start < 0 || req <= start)) return {...identity,observed:"requested", evidence};
   if (

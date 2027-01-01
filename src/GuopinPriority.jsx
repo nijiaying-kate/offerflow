@@ -1,3 +1,4 @@
+import { PlatformActions } from "./PlatformActions";
 import React from "react";
 import { Star } from "lucide-react";
 import { priorityDeadline, priorityLabel, active } from "./guopinRank";
@@ -22,7 +23,7 @@ export function PriorityButton({ companies, selected, onClick }) {
   );
 }
 
-export function PriorityList({ companies, visible, ratings, open, decided, archiveProps }) {
+export function PriorityList({ companies, visible, ratings, open, decided, archiveProps, openJob, mutate, notify }) {
   return Array.from(companies, ([company, group]) => {
     const jobs = group.jobs.filter((job) => visible.includes(job));
     if (!jobs.length) return null;
@@ -58,6 +59,7 @@ export function PriorityList({ companies, visible, ratings, open, decided, archi
               <b>{priorityLabel(job).order}</b>
               <div className="gp-priority-title">
                 <button onClick={() => open("jobs", job)}>{job.role}</button>
+                <PlatformActions {...{job, openJob, mutate, notify}} />
                 {next && active(job) && <small>{next}</small>}
                 {decision && <small>限报 · {decision.quota}</small>}
               </div>

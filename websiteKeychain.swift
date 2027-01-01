@@ -40,7 +40,7 @@ case "prompt":
     app.setActivationPolicy(.regular)
     app.finishLaunching()
     let dialog = NSAlert()
-    dialog.messageText = "连接 OfferFlow 网站访问统计"
+    dialog.messageText = "连接 OfferBloom 网站访问统计"
     dialog.informativeText = "站点  \(site)\n请粘贴 Cloudflare 的 Account Analytics 只读令牌。验证后将存入这台 Mac 的登录钥匙串。"
     let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 340, height: 26))
     field.placeholderString = "Cloudflare API Token"

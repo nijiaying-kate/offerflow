@@ -5,7 +5,7 @@
 }
 .work-style > p {
   margin-top: 4px;
-  color: #526861;
+  color: var(--muted);
 }
 .work-style summary {
   display: flex;
@@ -28,10 +28,10 @@
 .work-style summary span {
   margin-left: auto;
   flex-shrink: 0;
-  color: #176b52;
+  color: var(--brand);
 }
 .work-style legend {
-  color: #526861;
+  color: var(--muted);
 }
 .style-choices,
 .style-evidence {
@@ -45,19 +45,19 @@
   align-items: center;
   gap: 8px;
   padding: 10px;
-  border: 1px solid #dce9e3;
+  border: 1px solid var(--rule);
   border-radius: 8px;
   cursor: pointer;
 }
 .style-choices input {
   min-height: 0;
   margin: 0;
-  accent-color: #176b52;
+  accent-color: var(--brand);
   flex-shrink: 0;
 }
 .style-choices label:has(:checked) {
-  background: #f1f9f5;
-  border-color: #76ad98;
+  background: var(--wash);
+  border-color: var(--outline);
 }
 .style-evidence label {
   display: flex;
@@ -65,7 +65,7 @@
   justify-content: space-between;
 }
 .style-answer {
-  background: #f1f9f5;
+  background: var(--wash);
   border-radius: 8px;
   padding: 12px;
 }
@@ -75,12 +75,12 @@
   overflow-wrap: anywhere;
 }
 .work-style .style-save {
-  background: #185944;
+  background: var(--brand);
   color: white;
   margin-left: auto;
 }
 .work-style .style-save:hover {
-  background: #124335;
+  background: var(--deep);
 }
 .work-style .personal-actions:empty {
   display: none;

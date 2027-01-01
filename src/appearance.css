@@ -1,0 +1,854 @@
+/* Workspace tokens. The printable resume has its own palette and font metrics. */
+:root {
+  --paper: #fcf9f8;
+  --side: #fffdfc;
+  --text: #3d3037;
+  --muted: #756970;
+  --quiet: #8c7e85;
+  --brand: #aa4965;
+  --deep: #84364e;
+  --tint: #f9e6eb;
+  --wash: #fdf5f6;
+  --hero: #f9e5e6;
+  --glow: #f5cece;
+  --rule: #efe6e6;
+  --edge: #dfd3d7;
+  --outline: #c5899c;
+  --side-width: 222px;
+  --gutter: clamp(25px, 3.2vw, 60px);
+  --bottom-nav: 0px;
+  --green: var(--brand);
+  --green-dark: var(--deep);
+  --soft: var(--wash);
+  --border: var(--rule);
+}
+:root[data-theme="green"] {
+  --paper: #f7f9f6;
+  --side: #fdfefb;
+  --text: #263e38;
+  --muted: #5c716a;
+  --quiet: #758880;
+  --brand: #3e7464;
+  --deep: #295545;
+  --tint: #dfefe6;
+  --wash: #f0f7f2;
+  --hero: #e9f1e4;
+  --glow: #cddfcc;
+  --rule: #e1e9e2;
+  --edge: #c8d7cc;
+  --outline: #80ac9b;
+}
+:root[data-theme="purple"] {
+  --paper: #faf9fd;
+  --side: #fefdff;
+  --text: #3d3450;
+  --muted: #6f647f;
+  --quiet: #827691;
+  --brand: #785b9c;
+  --deep: #5c407c;
+  --tint: #eee7fa;
+  --wash: #f7f4fc;
+  --hero: #ede6f8;
+  --glow: #dfcef4;
+  --rule: #ebe6f2;
+  --edge: #d8cfe4;
+  --outline: #a88ec6;
+}
+@media screen {
+  html {
+    scroll-padding-bottom: calc(var(--bottom-nav) + 12px);
+    background: var(--paper);
+  }
+  body {
+    background: var(--paper);
+    color: var(--text);
+    font:
+      14px/1.55 "Avenir Next",
+      "PingFang SC",
+      "Microsoft YaHei",
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button {
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+  }
+  :is(button, a, summary):focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+  }
+  input:not([type="checkbox"], [type="radio"]),
+  textarea,
+  select {
+    border-radius: 9px;
+    color: var(--text);
+    border-color: var(--edge);
+  }
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--tint);
+  }
+  input:is([type="checkbox"], [type="radio"]) {
+    accent-color: var(--brand);
+  }
+  ::selection {
+    background: var(--tint);
+    color: var(--deep);
+  }
+  .app-shell .sidebar {
+    inset: 0 auto 0 0;
+    background: var(--side);
+    padding: 28px 18px 23px;
+    width: var(--side-width);
+    overflow: auto;
+    transform: none;
+  }
+  .sidebar .brand {
+    margin: 0 0 53px;
+    padding-left: 10px;
+  }
+  .eBrand {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 25px;
+    font-weight: 680;
+    letter-spacing: -1.05px;
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .eBrand svg {
+    width: 34px;
+    height: 36px;
+  }
+  .eBrand > span {
+    display: grid;
+    line-height: 1.08;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .eBrand em {
+    font-size: 0.56em;
+    letter-spacing: 0.18em;
+    font-weight: 600;
+    color: var(--brand);
+    font-style: normal;
+  }
+  .sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .sidebar nav button,
+  .sidebar-bottom > button {
+    display: flex;
+    width: 100%;
+    font-size: 15px;
+    text-align: left;
+    padding: 13px 17px;
+    border-radius: 13px;
+    gap: 14px;
+    align-items: center;
+    color: color-mix(in srgb, var(--text) 80%, white);
+    font-weight: 500;
+  }
+  .sidebar nav button:hover,
+  .sidebar-bottom > button:hover,
+  .eBell:hover {
+    background: var(--wash);
+  }
+  .sidebar nav button.selected,
+  .sidebar-bottom > button.selected {
+    background: var(--tint);
+    color: var(--brand);
+    font-weight: 650;
+  }
+  .sidebar button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .sidebar .sidebar-bottom {
+    margin-top: auto;
+  }
+  .sidebar .local-status {
+    font-size: 12px;
+    gap: 9px;
+    color: var(--muted);
+    border-top: 1px solid var(--rule);
+    padding: 19px 4px 2px 16px;
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+  }
+  .local-status svg {
+    color: var(--brand);
+  }
+  .local-status span {
+    font-size: 12px;
+    color: inherit;
+  }
+  .app-shell .workspace {
+    margin-left: var(--side-width);
+  }
+  .workspace main,
+  .workspace .topbar {
+    width: 100%;
+    max-width: 1700px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    min-width: 0;
+  }
+  .workspace main {
+    padding-bottom: calc(var(--bottom-nav) + 44px);
+  }
+  .workspace .topbar {
+    border: none;
+    min-height: 80px;
+    height: auto;
+    gap: 20px;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 14px;
+  }
+  .workspace-footer,
+  .mobileBrand {
+    display: none;
+  }
+  .eSection {
+    font-weight: 560;
+    color: var(--muted);
+  }
+  .topbar .sectionLinks {
+    flex-wrap: wrap;
+    gap: 4px clamp(15px, 2.1vw, 30px);
+    margin: 0;
+  }
+  .topbar .sectionLinks button {
+    position: relative;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--muted);
+    padding: 9px 0;
+    border: 0;
+    background: transparent;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+  .topbar .sectionLinks button:hover,
+  .topbar .sectionLinks button[aria-current] {
+    color: var(--brand);
+    background: none;
+  }
+  .topbar .sectionLinks button[aria-current] {
+    font-weight: 650;
+  }
+  .topbar .sectionLinks button[aria-current]:after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: calc(50% - 12px);
+    width: 24px;
+    height: 3px;
+    background: var(--brand);
+    border-radius: 8px;
+  }
+  .mailBadge {
+    display: inline-block;
+    margin-left: 6px;
+    color: var(--brand);
+    background: var(--tint);
+    border-radius: 16px;
+    padding: 0 6px;
+    min-width: 17px;
+    text-align: center;
+    font-size: 11px;
+    vertical-align: 1px;
+  }
+  .topbar .topbar-right {
+    gap: 17px;
+    display: flex;
+    align-items: center;
+  }
+  .topbar .findTrigger {
+    padding: 8px 12px;
+    min-width: 197px;
+    border: 1px solid var(--rule);
+    color: var(--muted);
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 450;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: white;
+  }
+  .findTrigger kbd {
+    font: 11px/1.6 inherit;
+    font-family: inherit;
+    font-size: 11px;
+    background: var(--paper);
+    border-radius: 5px;
+    margin-left: auto;
+    padding: 0 5px;
+    color: var(--muted);
+    border: 1px solid var(--rule);
+  }
+  .topbar .findTrigger:hover {
+    border-color: var(--outline);
+  }
+  .eBell,
+  .eProfile {
+    display: grid;
+    place-items: center;
+    position: relative;
+    border-radius: 10px;
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+  .eBell.hasAlerts:after {
+    content: "";
+    position: absolute;
+    right: 6px;
+    top: 5px;
+    background: var(--brand);
+    border: 1.5px solid white;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .eProfile {
+    border-radius: 50%;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    background: var(--tint);
+  }
+  .eProfile img {
+    width: 100%;
+  }
+  .ePanel {
+    padding: 20px 24px 26px;
+    overflow: auto;
+  }
+  .ePanel > .button {
+    margin-top: 20px;
+  }
+  .eAppearance {
+    display: grid;
+    gap: 15px;
+    margin-top: 14px;
+  }
+  .eAppearance [role="group"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .eAppearance button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--edge);
+    border-radius: 13px;
+    background: white;
+    font-size: 14px;
+  }
+  .eAppearance button[aria-pressed="true"] {
+    border-color: var(--outline);
+    background: var(--wash);
+    color: var(--deep);
+    font-weight: 600;
+  }
+  .eAppearance i {
+    width: 22px;
+    height: 22px;
+    color: white;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+  }
+  .eAppearance label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eAppearance input[type="text"] {
+    width: 8em;
+    padding: 6px 10px;
+  }
+  .eAppearance small,
+  .eAlert small {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .eAlert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    padding: 12px 0;
+    width: 100%;
+    border-bottom: 1px solid var(--rule);
+    overflow-wrap: anywhere;
+  }
+  .eAlert:hover {
+    color: var(--brand);
+  }
+  .eAlert svg {
+    flex-shrink: 0;
+  }
+  /* Shared surfaces across the tracker, inbox, channels, studio, library and dialogs. */
+  .workspace main h1,
+  .workspace .gp header h2 {
+    font-size: 27px;
+    letter-spacing: 0.01em;
+    line-height: 1.35;
+    font-weight: 650;
+    color: var(--text);
+  }
+  .workspace main h2:not(.rs-paper h2) {
+    letter-spacing: 0.01em;
+  }
+  .workspace .page-heading {
+    margin-bottom: 23px;
+  }
+  .workspace .page-heading .eyebrow {
+    display: none;
+  }
+  .button,
+  .profile-sheet button,
+  .hub button,
+  .ragent button {
+    border-radius: 10px;
+  }
+  .button {
+    font-size: 13px;
+    min-height: 38px;
+  }
+  .button.primary {
+    background: var(--brand);
+    border-color: var(--brand);
+  }
+  .button.primary:hover {
+    background: var(--deep);
+  }
+  .modal {
+    color: var(--text);
+    border-radius: 20px;
+  }
+  .modal-heading,
+  .modal-footer,
+  .editor-footer {
+    border-color: var(--rule);
+  }
+  .modal-heading h2 {
+    font-size: 19px;
+  }
+  .workspace .stats-strip,
+  .workspace .hub-summary {
+    padding: 19px 5px;
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 18px;
+    margin-bottom: 22px;
+  }
+  .workspace .stat strong,
+  .hub-summary strong {
+    color: var(--text);
+    font-size: 26px;
+    font-weight: 600;
+  }
+  .workspace .stat > div > span,
+  .workspace .hub-summary span {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .workspace .tabs button,
+  .workspace .filter-summary,
+  .workspace .table-footer {
+    font-size: 13px;
+  }
+  .workspace .tabs button {
+    border-radius: 10px;
+  }
+  .workspace .filter-row {
+    background: var(--wash);
+    border-radius: 14px;
+  }
+  .workspace
+    :is(
+      .table-wrap,
+      .ragent-scroll,
+      .wb-list,
+      .settings-section,
+      .li-panel,
+      .ragent-conditions,
+      .wb-box,
+      .sheet-line,
+      .personal-card,
+      .rs-doc,
+      .rs-grid nav,
+      .prep-link,
+      .factCard,
+      .p2note,
+      .analysisPanel,
+      .offerCompare,
+      .flow article,
+      .flow section,
+      .hub section
+    ) {
+    background: white;
+    border-radius: 17px;
+    border-color: var(--rule);
+  }
+  .workspace :is(.ragent-scroll, .wb-list, .settings-section) {
+    border: 1px solid var(--rule);
+  }
+  .workspace .settings-layout {
+    display: grid;
+    gap: 17px;
+    max-width: 980px;
+    margin: auto;
+  }
+  .workspace .settings-section {
+    padding: 23px;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .settings-section > div {
+    min-width: 0;
+  }
+  .workspace .settings-section h2 {
+    font-size: 18px;
+  }
+  .workspace .danger-section {
+    border-color: #eed3cd;
+  }
+  .workspace .tracker-table :is(td, th) {
+    font-size: 13px;
+  }
+  .workspace .tracker-table th {
+    height: 47px;
+    background: var(--wash);
+    color: var(--muted);
+  }
+  .workspace .tracker-table td {
+    color: var(--text);
+  }
+  .workspace .tracker-table tr:hover td {
+    background: var(--wash);
+  }
+  .workspace .tracker-table .status-select {
+    border-radius: 8px;
+  }
+  .workspace .company-monogram {
+    border-radius: 12px;
+    background: var(--tint);
+    color: var(--brand);
+  }
+  .workspace .tracker-table td:nth-child(3) {
+    min-width: 230px;
+  }
+  .workspace
+    :is(.wb-accounts, .wb-tabs, .personal-tabs, .rs-tabs, .li-tabs)
+    button {
+    border-radius: 11px;
+  }
+  .workspace .wb-message {
+    padding-inline: 16px;
+  }
+  .workspace .wb-heading {
+    margin-bottom: 22px;
+  }
+  .workspace .gp {
+    padding: 0;
+    max-width: none;
+  }
+  .workspace .gp header {
+    border-radius: 19px;
+    background: linear-gradient(112deg, var(--tint), var(--wash));
+    color: var(--deep);
+    border: 1px solid var(--rule);
+  }
+  .workspace .gp header :is(small, p) {
+    color: var(--text);
+  }
+  .workspace .ragent-conditions {
+    padding: 16px;
+  }
+  .workspace .ragent-bottom {
+    border: 1px solid var(--rule);
+    border-radius: 15px;
+    flex-wrap: wrap;
+    bottom: var(--bottom-nav);
+  }
+  .workspace .interview-prep .prep-actions,
+  .workspace .gs footer {
+    bottom: var(--bottom-nav);
+  }
+  .workspace .jpDirect header,
+  .workspace .flowHead,
+  .workspace .rs-header {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .workspace .rs-grid nav,
+  .workspace .rs-doc {
+    border: 1px solid var(--rule);
+  }
+  .workspace .profile-sheet {
+    max-width: 1200px;
+  }
+  .workspace .sheet-line {
+    padding: 17px;
+    margin-block: 12px;
+    border: 1px solid var(--rule);
+  }
+  .workspace .personal-tabs button,
+  .workspace .rs-tabs button {
+    padding: 9px 13px;
+  }
+  .workspace .personal-tabs button[aria-pressed="true"],
+  .workspace .rs-tabs button[aria-pressed="true"] {
+    background: var(--tint);
+    color: var(--deep);
+  }
+  @media (max-width: 1260px) {
+    :root {
+      --side-width: 192px;
+      --gutter: 26px;
+    }
+    .app-shell .sidebar {
+      padding-inline: 12px;
+    }
+    .sidebar .eBrand {
+      gap: 7px;
+      font-size: 21px;
+    }
+    .topbar .topbar-right {
+      gap: 10px;
+    }
+    .topbar .findTrigger {
+      min-width: 150px;
+    }
+    .topbar .sectionLinks {
+      gap: 3px 17px;
+    }
+    .topbar .sectionLinks button {
+      font-size: 14px;
+    }
+  }
+  @media (max-width: 1080px) {
+    :root {
+      --side-width: 82px;
+      --gutter: 21px;
+    }
+    .app-shell .sidebar {
+      padding: 25px 10px;
+    }
+    .sidebar .brand {
+      margin: 0 0 43px;
+      padding: 0;
+      justify-content: center;
+    }
+    .sidebar .eBrand span,
+    .sidebar nav button span,
+    .sidebar .local-status span,
+    .topbar .findTrigger :is(span, kbd) {
+      display: none;
+    }
+    .sidebar nav button,
+    .sidebar .local-status,
+    .sidebar .sidebar-bottom > button {
+      justify-content: center;
+      gap: 0;
+      padding-inline: 0;
+      font-size: 0;
+    }
+    .topbar .findTrigger {
+      padding: 9px;
+      min-width: 0;
+    }
+    .topbar .sectionLinks {
+      gap: 4px 14px;
+    }
+    .topbar .sectionLinks button {
+      font-size: 13.5px;
+    }
+  }
+  @media (max-width: 760px) {
+    :root {
+      --side-width: 0px;
+      --gutter: 16px;
+      --bottom-nav: calc(67px + env(safe-area-inset-bottom));
+    }
+    .app-shell .sidebar {
+      display: contents;
+    }
+    .app-shell .sidebar .brand,
+    .sidebar .sidebar-bottom,
+    .topbar .eSection {
+      display: none;
+    }
+    .sidebar nav {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--side);
+      border-top: 1px solid var(--rule);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      box-shadow: 0 -3px 14px color-mix(in srgb, var(--deep) 5%, transparent);
+    }
+    .sidebar nav button {
+      gap: 4px;
+      flex-direction: column;
+      padding: 7px 0;
+      min-height: 54px;
+    }
+    .sidebar nav button span {
+      display: block;
+      font-size: 10.5px;
+    }
+    .sidebar nav button.selected {
+      background: var(--wash);
+      color: var(--brand);
+    }
+    .workspace .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0;
+      min-height: 0;
+      height: auto;
+      padding-block: 12px 16px;
+    }
+    .mobileBrand {
+      display: inline-flex;
+      justify-self: start;
+    }
+    .mobileBrand .eBrand {
+      font-size: 21px;
+      gap: 7px;
+    }
+    .mobileBrand svg {
+      width: 28px;
+      height: 30px;
+    }
+    .topbar .sectionLinks {
+      grid-row: 2;
+      grid-column: 1/-1;
+      flex-wrap: nowrap;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      gap: 19px;
+      margin-top: 10px;
+    }
+    .topbar .sectionLinks button {
+      font-size: 13.5px;
+    }
+    .mailBadge {
+      font-size: 10px;
+      padding: 0 4px;
+      min-width: 15px;
+    }
+    .topbar .topbar-right {
+      display: flex;
+      gap: 7px;
+    }
+    .topbar .findTrigger,
+    .topbar .eBell,
+    .topbar .eProfile {
+      width: 31px;
+      height: 31px;
+    }
+    .topbar .findTrigger {
+      background: none;
+      border: 0;
+      padding: 5px;
+    }
+    .topbar .findTrigger svg {
+      width: 19px;
+      height: 19px;
+    }
+    .workspace main h1,
+    .workspace .gp header h2 {
+      font-size: 23px;
+    }
+    .workspace .settings-section {
+      padding: 17px;
+    }
+    .workspace .stats-strip,
+    .workspace .hub-summary {
+      padding: 10px 0;
+    }
+    .workspace .stats-strip .stat {
+      padding: 11px 13px;
+      min-width: 0;
+    }
+    .workspace .stat > div > span,
+    .workspace .hub-summary span {
+      font-size: 12px;
+    }
+    .workspace .tracker-table td:nth-child(3) {
+      min-width: 0;
+    }
+    .app-shell .toast {
+      bottom: calc(var(--bottom-nav) + 12px);
+    }
+    .ePanel {
+      padding: 12px 16px 20px;
+    }
+    .workspace .ragent-bottom {
+      padding: 7px;
+    }
+    .workspace .gp header {
+      padding: 16px;
+    }
+  }
+  @media (max-width: 389px) {
+    :root {
+      --gutter: 11px;
+    }
+    .topbar .sectionLinks {
+      gap: 14px;
+    }
+    .topbar .sectionLinks button {
+      font-size: 13px;
+    }
+  }
+}
+
+.workspace .platformActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-block: 4px;
+}
+.workspace .platformActions button {
+  background: transparent;
+  border: 0;
+  color: var(--brand);
+  padding: 4px 5px;
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: 6px;
+  min-width: 0;
+}
+.workspace .platformActions button:is(:hover, [aria-pressed=true]) {
+  background: var(--wash);
+  color: var(--text);
+}
+.workspace .ragent-filters label:has(input[type=search]),
+.workspace .gp-filters input, .workspace .jpControls .search-box { order: -1; }

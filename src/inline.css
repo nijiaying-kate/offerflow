@@ -1,12 +1,12 @@
 .profile-sheet {
   max-width: 940px;
   margin: auto;
-  color: #203d38;
+  color: var(--text);
 }
 .profile-sheet span,
 .sheet-line small {
   font-size: 12px;
-  color: #657b74;
+  color: var(--muted);
 }
 .profile-sheet button,
 .resume-pdf {
@@ -17,21 +17,21 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #246657;
+  color: var(--brand);
   cursor: pointer;
   font-size: 13px;
   text-decoration: none;
 }
 .profile-sheet button:hover,
 .resume-pdf:hover {
-  background: #dceee6;
+  background: var(--tint);
 }
 .profile-sheet .page-heading button {
-  background: #205e50;
+  background: var(--brand);
   color: white;
 }
 .sheet-line {
-  border-top: 1px solid #ceded8;
+  border-top: 1px solid var(--edge);
   padding: 18px 0;
 }
 .sheet-line > div {
@@ -60,25 +60,39 @@
   font-size: 15px;
   resize: none;
   display: block;
-  color: #364946;
+  color: var(--text);
   field-sizing: content;
 }
 .sheet-line :is(input, textarea):focus {
-  outline: 1px solid #82b6a7;
+  outline: 1px solid var(--outline);
   background: white;
 }
 
 .personal-tabs,.personal-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
-.personal-tabs button[aria-pressed=true],.personal-library button:last-child:not(:disabled){background:#185944;color:white}
-.personal-library .personal-tabs button[aria-pressed=false]{background:transparent;color:#246657}
-.personal-library p,.personal-library summary,.personal-library label{font-size:13px;color:#49665d;line-height:1.6}
+.personal-tabs button[aria-pressed=true],.personal-library button:last-child:not(:disabled){background:var(--brand);color:white}
+.personal-library .personal-tabs button[aria-pressed=false]{background:transparent;color:var(--brand)}
+.personal-library p,.personal-library summary,.personal-library label{font-size:13px;color:var(--text);line-height:1.6}
 .personal-library summary{cursor:pointer}
-.personal-card{padding:4px 16px;border:1px solid #dce9e3;border-radius:12px;margin:12px 0;background:white}
+.personal-card{padding:4px 16px;border:1px solid var(--rule);border-radius:12px;margin:12px 0;background:white}
 .personal-actions>span{margin-right:auto;overflow-wrap:anywhere}
-.personal-card textarea,.personal-card select{padding:9px;border:1px solid #dce9e3;border-radius:7px;background:#f9fbfa;max-width:100%;font:inherit;color:inherit}
+.personal-card textarea,.personal-card select{padding:9px;border:1px solid var(--rule);border-radius:7px;background:#f9fbfa;max-width:100%;font:inherit;color:inherit}
 .personal-card textarea{width:100%;box-sizing:border-box;resize:vertical;line-height:1.55;margin-top:8px}
 .personal-card select{font-size:12px;max-width:min(220px,100%)}
 .personal-card pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font:inherit;font-size:13px}
-.personal-tabs select{font:inherit;font-size:13px;color:#185944;background:#fff;border:1px solid #b9d6cb;border-radius:6px;padding:6px 8px}
+.personal-tabs select{font:inherit;font-size:13px;color:var(--brand);background:#fff;border:1px solid var(--outline);border-radius:6px;padding:6px 8px}
 .personal-library button:disabled{opacity:.55}
-.personal-library input[type=checkbox]{width:auto;accent-color:#185944}
+.personal-library input[type=checkbox]{width:auto;accent-color:var(--brand)}
+
+.libraryGroups {
+  display: flex;
+  gap: 12px 30px;
+  margin: 18px 0;
+  flex-wrap: wrap;
+}
+.libraryGroups .personal-tabs { gap: 4px; margin: 0; }
+.libraryGroups .personal-tabs span { margin-right: 4px; }
+.libraryGroups b { font-size: 11px; color: inherit; }
+@media (max-width: 630px) {
+  .libraryGroups { flex-direction: column; gap: 6px; }
+  .libraryGroups .personal-tabs button { padding: 6px; font-size: 12px; }
+}

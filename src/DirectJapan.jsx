@@ -1,3 +1,4 @@
+import { PlatformActions } from "./PlatformActions";
 import {QueueFocus,useQueueTarget} from "./QueueFocus";
 import { useMemo, useState } from "react";
 import { Archive, ArchiveRestore, ChevronDown, Plus, Star } from "lucide-react";
@@ -18,7 +19,19 @@ import "./directJapan.css";
 
 const isFavorite = ({ job, queue }) => queue !== "archive" && job.direct_favorite;
 
-export default function DirectJapan({ state, open, mutate, notify, goResume }) {
+// Optional local note headings keep the planning view separate from application status.
+const waveLabels = { practice: "第一批", target: "第二批" };
+
+function planFor({ job, queue }) {
+  if (job.direct_hiring !== "graduate" || ["archive", "sent", "receipt"].includes(queue))
+    return null;
+  const match = /^【(第一批|第二批)】([^\n]*)/.exec(job.notes || "");
+  if (!match) return null;
+  const [, label, summary] = match;
+  return { label, summary: summary.trim() };
+}
+
+export default function DirectJapan({ openJob, state, open, mutate, notify, goResume }) {
   const target=useQueueTarget(state.jobs);
   const [filter, select] = useState("all");
   const [hiring, chooseHiring] = useState("");
@@ -37,10 +50,12 @@ export default function DirectJapan({ state, open, mutate, notify, goResume }) {
     matches.filter((row) => {
       if (key === "all") return row.queue !== "archive";
       if (key === "favorites") return isFavorite(row);
+      if (waveLabels[key]) return planFor(row)?.label === waveLabels[key];
       return row.queue === key;
     });
   const visible = byGroup(filter);
   const groups = { all: "全部", review: "待审", favorites: "收藏", sent: "已投递" };
+  if (waveLabels[filter] || rows.some(planFor)) Object.assign(groups, waveLabels);
   if (filter === "archive" || rows.some((r) => r.queue === "archive")) {
     groups.archive = "已归档";
   }
@@ -49,12 +64,13 @@ export default function DirectJapan({ state, open, mutate, notify, goResume }) {
     try {
       await mutate((s) => {
         const current = s.jobs.find((j) => j.id === job.id);
-        if (!current) throw Error("这条岗位记录已移除");
+        if (!current || current.updated_at !== job.updated_at || current[field] !== job[field])
+          throw Error("岗位已变化，请重新核对");
         return upsert(s, "jobs", { ...current, [field]: !current[field] });
       });
       if (field === "is_archived") {
         notify(job.is_archived ? "已恢复到当前岗位" : "已归档，可在已归档中恢复");
-      }
+      } else notify(job.direct_favorite ? "已取消本地收藏" : "已在本地收藏");
     } catch (e) {
       notify(e.message, true);
     }
@@ -127,7 +143,9 @@ export default function DirectJapan({ state, open, mutate, notify, goResume }) {
           <span>申请入口</span>
           <span>操作</span>
         </div>
-        {visible.map(({ job: j, queue }) => {
+        {visible.map((row) => {
+          const { job: j, queue } = row;
+          const plan = planFor(row);
           const resumes = state.resumes.filter((r) => r.job_id === j.id);
           const link = officialLink(j);
           const status = ({
@@ -153,6 +171,12 @@ export default function DirectJapan({ state, open, mutate, notify, goResume }) {
                   <div className="jpRole">
                     <strong>{j.company}</strong>
                     <span>{j.role}</span>
+                    <PlatformActions job={j} {...{openJob, mutate, notify}} />
+                    {plan && (
+                      <small className="jpWave" data-wave={plan.label}>
+                        <b>{plan.label}</b>{plan.summary}
+                      </small>
+                    )}
                   </div>
                 </div>
                 <div className="jpHiring">
@@ -166,7 +190,7 @@ export default function DirectJapan({ state, open, mutate, notify, goResume }) {
                   {j.direct_checked && <small>{j.direct_checked} 核查</small>}
                 </div>
                 <div className="jpStage">
-                  <span data-group={queue}>
+                  <span data-group={queue} className={["archive","receipt"].includes(queue) ? "" : "status-" + j.status}>
                     {status}
                   </span>
                 </div>

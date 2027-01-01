@@ -1,3 +1,5 @@
+import Correspondence from "./Correspondence";
+import {ScheduleReview} from "./Reminders";
 import { useState, useSyncExternalStore } from "react";
 import {
   Mail,
@@ -18,7 +20,7 @@ import { download } from "./model";
 import { parseEml } from "./eml";
 import {
   mailboxOf,
-  kinds,
+  completionLimit,actionTitle,kinds,
   newAction,
   readMessage,
   reviseMail,
@@ -170,7 +172,7 @@ function OutlookSource({ inbox }) {
           封。同步保留识别到的求职邮件和纯文本，忽略附件。不会发送、标为已读或更改岗位状态。
         </p>
         <p>
-          自动同步仅在 OfferFlow
+          自动同步仅在 OfferBloom
           可见时运行。网页打开并允许通知后，确定时间的邮件事项会在临近 24
           小时、1 小时及到点时提醒。关闭网页后可用导出的日历文件。
         </p>
@@ -458,6 +460,7 @@ export function MailEditor({
               </summary>
               <pre>{row.body || "没有可读的正文"}</pre>
             </details>
+            <Correspondence key={row.id} {...{row,state,setRow,job,notify}}/>
             <div className="wb-line">
               <b>安排 · {zone()}</b>
               <Button
@@ -476,7 +479,7 @@ export function MailEditor({
                   <select
                     aria-label={"事项类型 " + (i + 1)}
                     value={a.kind}
-                    onChange={(e) => change(i, { kind: e.target.value })}
+                    onChange={(e) => change(i, { kind: e.target.value,timeType:undefined })}
                   >
                     {Object.entries(kinds).map(([k, t]) => (
                       <option key={k} value={k}>
@@ -511,6 +514,16 @@ export function MailEditor({
                       })
                     }
                   />
+                  {["interview","assessment"].includes(a.kind)&&<select aria-label={"时间含义 "+(i+1)} value={a.timeType||""} onChange={e=>change(i,{timeType:e.target.value||undefined})}>
+                    <option value="">自动 · {completionLimit({...a,timeType:undefined},row)?"完成期限":"预约开始"}</option>
+                    <option value="meeting">预约开始</option><option value="deadline">完成期限</option>
+                  </select>}
+                  {completionLimit(a,row)&&<label>官方限时（分钟）
+                    <input aria-label={"官方限时 "+(i+1)} type="number" min="1" max="1440" placeholder="待核实" value={a.duration??""} onChange={e=>change(i,{duration:e.target.value?Number(e.target.value):undefined})}/>
+                  </label>}
+                  {["interview","assessment"].includes(a.kind)&&!completionLimit(a,row)&&<label>时长（分钟）
+                    <input aria-label={"时长（分钟） "+(i+1)} type="number" min="1" max="1440" placeholder="默认 60" value={a.minutes??""} onChange={e=>change(i,{minutes:e.target.value?Number(e.target.value):undefined})}/>
+                  </label>}
                   <Button
                     onClick={() => change(i, { done: !a.done })}
                     icon={a.done ? Check : null}
@@ -733,6 +746,7 @@ export function Mailbox(props) {
           导入邮件
         </Button>
       </div>
+      <ScheduleReview {...props} edit={edit} account={account}/>
       <div className="wb-accounts" role="group" aria-label="切换求职邮箱">
         {accounts.map((key) => {
           const items = boxes[key];
@@ -829,7 +843,7 @@ export function Mailbox(props) {
                   : "已完成"
                 : open(m).map((a, i) => (
                     <p key={i} className={a.uncertain ? "wb-warn" : ""}>
-                      {kinds[a.kind]} · {format(a.at)}
+                      {actionTitle(a,m)} · {format(a.at)}
                       {a.at && a.uncertain ? " 待核对" : ""}
                     </p>
                   ))}

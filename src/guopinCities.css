@@ -22,7 +22,7 @@
   color: #976111;
 }
 .gp-cities [data-result="能投"] {
-  color: #076b5e;
+  color: var(--brand);
 }
 .gp-cities .gp-batch {
   margin-top: 16px;

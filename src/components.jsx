@@ -74,7 +74,7 @@ export function SearchBox({
       {value && (
         <IconButton
           icon={X}
-          title="Clear search"
+          title="清空搜索"
           onClick={() => onChange("")}
         />
       )}
@@ -89,7 +89,7 @@ export function StatusBadge({ status }) {
     </span>
   );
 }
-export function ExternalLink({ url, children = "Open listing" }) {
+export function ExternalLink({ url, children = "查看岗位" }) {
   const safe = safeUrl(url);
   return safe ? (
     <a
@@ -148,7 +148,7 @@ export function Modal({ title, children, onClose, wide = false }) {
     >
       <div className="modal-heading">
         <h2>{title}</h2>
-        <IconButton title="Close dialog" icon={X} onClick={onClose} />
+        <IconButton title="关闭对话框" icon={X} onClick={onClose} />
       </div>
       {children}
     </dialog>
@@ -161,7 +161,7 @@ export function Confirm({ title, body, action, onClose, onConfirm }) {
       <p className="confirm-body">{body}</p>
       <div className="modal-actions">
         <Button disabled={busy} onClick={onClose}>
-          Cancel
+          取消
         </Button>
         <Button
           variant="danger"
@@ -176,7 +176,7 @@ export function Confirm({ title, body, action, onClose, onConfirm }) {
             }
           }}
         >
-          {busy ? "Working..." : action}
+          {busy ? "正在处理…" : action}
         </Button>
       </div>
     </Modal>

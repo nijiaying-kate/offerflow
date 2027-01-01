@@ -1,10 +1,14 @@
-import { awaitingReply } from "./lifecycle";
+import { deadlines } from "./planRules";
+import { DeadlineList } from "./PlanPanels";
+import WeeklyStrategy from "./WeeklyStrategy";
+import WeekAgenda from "./WeekAgenda";
+import { scenes } from "./deskScene";
+import { Followups, ScheduleReview } from "./Reminders";
+import { needsReview } from "./facts";
 import ApplyDesk from "./ApplyDesk.jsx";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
-  ArrowDown,
-  CalendarDays,
-  ArrowUpRight,
+  Sun,
   ChevronRight,
   Mail,
   Clock3,
@@ -15,287 +19,256 @@ import {
   MessagesSquare,
   CalendarCheck,
 } from "lucide-react";
-import { applicationDays, offset } from "./daily";
-import { monday, today } from "./model";
+import { groupApplications, applicationTotals } from "./daily";
+import { monday } from "./model";
 import CareerView from "./CareerView";
 import { Button } from "./components";
-import { mailboxOf, agenda, localTime, sortTime } from "./mail";
 import { MailEditor } from "./Mailbox";
 import "./sections.css";
 import "./workbench.css";
 
 export default function Today(props) {
   const {
+    reminders,
+    view,
     state,
     observed,
     mutate,
     notify,
-    jobs,
-    due,
     interviews,
     navigate,
     filterTracker,
     openJob,
     inbox,
   } = props;
-  const [tab, choose] = useState("优先处理"),
+  const [slot, setSlot] = useState(null),
+    [assistant, setAssistant] = useState(null);
+  const [tab, choose] = useState(""),
     [edit, show] = useState(false);
-  const day = today(),
-    clock = localTime(inbox.now);
-  const week = monday(new Date(day + "T12:00:00"));
-  const days = useMemo(() => applicationDays(jobs, observed), [jobs, observed]);
-  const total = Array.from(
-    { length: 7 },
-    (_, i) => days.get(offset(week, i))?.length || 0,
-  ).reduce((a, b) => a + b, 0);
-  const waiting = jobs.filter((j) =>
-    awaitingReply(j, observed.get(j.r_agent?.platform_id)),
-  );
-  const rows = useMemo(
-    () => agenda(state, observed),
-    [state.jobs, state.mail, observed],
-  );
-  const uncertain = rows.filter((r) => r.uncertain);
-  const scheduled = rows.filter((r) => !r.uncertain);
-  const late = scheduled.filter((r) => sortTime(r.at) < clock);
-  const horizon = offset(day, 7);
-  const soon = scheduled.filter(
-    (r) => sortTime(r.at) >= clock && r.at.slice(0, 10) <= horizon,
-  );
-  const replies = rows.filter((r) => r.kind === "reply");
-  const pendingFacts = state.library?.filter((r) => !r.verified).length || 0;
-  const priority = [
-    ...soon.filter((r) => r.at.startsWith(day)),
-    ...late.slice(-2).reverse(),
-    ...uncertain.slice(0, 2),
-    ...soon.filter((r) => !r.at.startsWith(day)),
-  ].slice(0, 5);
-  const groups = {
-    优先处理: priority,
-    "近 7 天": soon,
-    已逾期: [...late].reverse(),
-    待核对: uncertain,
-    全部: rows,
+  const { clock, day, rows, groups, overdue, history, facts } = reminders;
+  const queue = useRef(null),
+    limits = useRef(null);
+  const upcoming = useMemo(() => deadlines(rows, clock), [rows, clock]);
+  const openLimits = () => {
+    limits.current.open = true;
+    limits.current.scrollIntoView({ block: "nearest" });
   };
-  const next = soon.filter((r) => r.at.startsWith(day)).length;
+  const week = monday(new Date(day + "T12:00:00"));
+  const days = useMemo(() => groupApplications(history), [history]);
+  const { total, unique } = useMemo(
+    () => applicationTotals(days, week, state.sameJobPairs),
+    [days, week, state.sameJobPairs],
+  );
+  const waiting = useMemo(
+    () => history.filter((r) => r.waiting).length,
+    [history],
+  );
+  const replies = useMemo(
+    () =>
+      new Set(rows.filter((r) => r.kind === "reply").map((r) => r.mail.id))
+        .size,
+    [rows],
+  );
+  const { pendingFacts, unverified, affected } = useMemo(() => {
+    let pendingFacts = 0,
+      unverified = 0;
+    for (const row of state.library || []) {
+      if (row.verified) continue;
+      if (row.key.startsWith("fact:")) unverified++;
+      else pendingFacts++;
+    }
+    const affected = state.resumes.filter((r) =>
+      needsReview(r, state.library),
+    ).length;
+    return { pendingFacts, unverified, affected };
+  }, [state.library, state.resumes]);
+  const hour = new Date(inbox.now).getHours();
+  const greeting =
+    hour < 5
+      ? "夜深了"
+      : hour < 12
+        ? "早上好"
+        : hour < 18
+          ? "下午好"
+          : "晚上好";
+  const viewQueue = () => {
+    queue.current.open = true;
+    queue.current.scrollIntoView({ block: "start" });
+  };
   const open = (r) => (r.mail ? show(r.mail) : openJob(r.job));
   return (
     <section className="todayDesk workbench">
-      <div className="wb-line wb-heading">
-        <div>
-          <h1>求职工作台</h1>
-          <p>
-            {new Date(inbox.now).toLocaleDateString("zh-CN", {
-              month: "long",
-              day: "numeric",
-              weekday: "long",
-            })}{" "}
-            · {next ? "今天还有 " + next + " 项安排" : "今天暂无定时安排"}
-            {late.length ? " · " + late.length + " 项逾期" : ""}
-          </p>
+      <section className={"eHero" + (view.illustration ? "" : " noScene")}>
+        <div className="eDate">
+          <Sun size={17} />
+          {new Date(inbox.now).toLocaleDateString("zh-CN", {
+            month: "long",
+            day: "numeric",
+          })}{" "}
+          · 星期{"日一二三四五六"[new Date(inbox.now).getDay()]}
         </div>
-        <div className="inline-actions">
-          <Button
-            icon={ArrowDown}
-            onClick={() =>
-              document
-                .getElementById("work-queue")
-                ?.scrollIntoView({ block: "start" })
-            }
-          >
-            查看投递队列
-          </Button>
-          <Button icon={Mail} onClick={() => show(null)}>
-            导入邮件
-          </Button>
+        <h1>
+          {greeting}
+          {view.nickname.trim() && (
+            <>
+              ，
+              <em className={view.nickname.length > 2 ? "longName" : ""}>
+                {view.nickname.trim()}
+              </em>
+            </>
+          )}
+          <svg aria-hidden="true" viewBox="0 0 34 32" width="27" height="26">
+            <path
+              fill="#d69848"
+              d="M13 3Q15 15 24 16Q15 17 13 30Q11 17 2 16Q11 15 13 3M26 0Q27 6 32 7Q27 8 26 14Q25 8 20 7Q25 6 26 0"
+            />
+          </svg>
+        </h1>
+        {view.illustration && (
+          <img className="still" alt="" src={scenes[view.theme]} />
+        )}
+        <div className="deskMetrics">
+          {[
+            ["本周投递", total, () => navigate("daily"), Send],
+            [
+              "7 天内截止",
+              upcoming.filter((g) => g.band < 2).length,
+              openLimits,
+              Clock3,
+            ],
+            [
+              "等待回复",
+              waiting,
+              () => filterTracker("awaiting"),
+              MessagesSquare,
+            ],
+            [
+              "面试中",
+              interviews,
+              () => filterTracker("interviewing"),
+              CalendarCheck,
+            ],
+          ].map(([name, value, click, Icon]) => (
+            <button key={name} onClick={click}>
+              <Icon size={18} />
+              {name === "本周投递" ? (
+                <span>
+                  本周投递<small>{unique} 个独立岗位</small>
+                </span>
+              ) : (
+                name
+              )}
+              <strong>
+                {value}
+                {name === "本周投递" && " 次"}
+              </strong>
+            </button>
+          ))}
         </div>
-      </div>
-      <div className="deskMetrics">
-        {[
-          ["本周投递", total, () => navigate("daily"), Send],
-          ["7 天内申请截止", due.length, () => filterTracker("", true), Clock3],
-          [
-            "等待企业回复",
-            waiting.length,
-            () => filterTracker("awaiting"),
-            MessagesSquare,
-          ],
-          [
-            "面试中",
-            interviews.length,
-            () => filterTracker("interviewing"),
-            CalendarCheck,
-          ],
-        ].map(([name, value, click, Icon]) => (
-          <button key={name} onClick={click}>
-            <Icon size={18} />
-            {name}
-            <strong>{value}</strong>
-          </button>
-        ))}
-      </div>
-      <div className="wb-columns">
-        <section className="wb-box wb-agenda">
-          <div className="wb-line">
-            <h2>
-              <CalendarDays size={18} />
-              近期安排
-            </h2>
-            <small>{Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
-          </div>
-          <div className="wb-tabs">
-            {Object.entries(groups).map(([name, list]) => (
-              <button
-                key={name}
-                aria-pressed={tab === name}
-                onClick={() => choose(name)}
-                className={name === "已逾期" && list.length ? "wb-warn" : ""}
-              >
-                {name} {list.length}
-              </button>
-            ))}
-          </div>
-          <div className="wb-scroll">
-            {!groups[tab].length && (
-              <div className="wb-blank">
-                <ListChecks size={28} />
-                <h3>
-                  {tab === "近 7 天" ? "未来 7 天暂无定时安排" : "这里暂无事项"}
-                </h3>
-                {uncertain.length > 0 ? (
-                  <Button onClick={() => choose("待核对")}>
-                    核对 {uncertain.length} 项邮件安排
-                  </Button>
-                ) : (
-                  <p>邮件里的面试、回复期限和岗位截止日会显示在这里。</p>
-                )}
-              </div>
-            )}
-            {groups[tab].map((r) => {
-              const d = r.at.slice(0, 10);
-              return (
-                <button key={r.id} className="wb-event" onClick={() => open(r)}>
-                  <time
-                    className={
-                      !r.uncertain && sortTime(r.at) < clock ? "wb-warn" : ""
-                    }
-                  >
-                    {d === day
-                      ? "今天"
-                      : d === offset(day, 1)
-                        ? "明天"
-                        : d
-                          ? d.slice(0, 4) === day.slice(0, 4)
-                            ? d.slice(5).replace("-", "/")
-                            : d
-                          : "待核对"}
-                    <small>{r.at.slice(11) || (d ? "未注明时刻" : "")}</small>
-                  </time>
-                  <span>
-                    <strong>{r.title}</strong>
-                    <small>
-                      {r.mail
-                        ? mailboxOf(r.mail) === "guopin"
-                          ? "国聘"
-                          : "Outlook"
-                        : "岗位"}{" "}
-                      · {r.label}
-                      {!r.uncertain && sortTime(r.at) < clock
-                        ? " · 已逾期"
-                        : ""}
-                      {r.uncertain ? " · 待核对" : ""}
-                    </small>
-                  </span>
-                  <ChevronRight size={15} />
-                </button>
-              );
-            })}
-          </div>
-        </section>
-        <div className="wb-stack">
-          <section className="wb-box wb-inbox">
-            <div className="wb-line">
-              <h2>
-                <Mail size={18} />
-                求职邮箱
-              </h2>
-              <button className="wb-link" onClick={() => navigate("mail")}>
-                管理邮箱 <ArrowUpRight size={14} />
-              </button>
-            </div>
-            {["outlook", "guopin"].map((key) => {
-              const domestic = key === "guopin";
-              const address = domestic
-                ? inbox.guopin?.email
-                : inbox.config.email;
-              const digest = domestic ? inbox.guopin : inbox.digest;
-              const error = domestic ? inbox.guopinError : inbox.error;
-              const receiving = domestic
-                ? inbox.receivingGuopin
-                : inbox.receiving;
-              return (
-                <button
-                  className="wb-account-link"
-                  key={key}
-                  onClick={() => navigate("mail/" + key)}
-                >
-                  <span>
-                    {domestic ? "网易 · 国聘" : "Outlook"}{" "}
-                    <ChevronRight size={14} />
-                  </span>
-                  <small>{address || "本地邮件"}</small>
-                  <small>
-                    {error
-                      ? "同步异常，请检查"
-                      : digest?.updated
-                        ? localTime(digest.updated).replace("T", " ") +
-                          " 核对 · " +
-                          digest.count +
-                          " 封摘要" +
-                          (receiving ? "" : " · 暂停接收")
-                        : !domestic && inbox.last
-                          ? "上次同步 " + inbox.last.time
-                          : "可手动导入邮件"}
-                  </small>
-                </button>
-              );
-            })}
-            <div className="wb-counts">
-              <button onClick={() => navigate("mail/all/replies")}>
-                <b>{new Set(replies.map((r) => r.mail.id)).size}</b>待我回复
-              </button>
-              <button onClick={() => choose("待核对")}>
-                <b>{uncertain.length}</b>待核对事项
-              </button>
-            </div>
-          </section>
-          <section className="wb-box wb-tools">
-            {[
-              ...(pendingFacts
-                ? [
-                    [
-                      FilePenLine,
-                      "核对预填资料 · " + pendingFacts,
-                      "materials/verify",
-                    ],
-                  ]
-                : []),
-              [Folders, "准备面试与记录反馈", "interview"],
-              [ListChecks, "分析新岗位", "journey"],
-            ].map(([Icon, t, key]) => (
-              <button key={t} onClick={() => navigate(key)}>
-                <Icon size={16} />
-                {t}
-                <ChevronRight size={14} />
-              </button>
-            ))}
-          </section>
+      </section>
+      <div ref={setAssistant} />
+      <div className="eDashboard">
+        <div className="eHighlights" ref={setSlot} />
+        <div className="p6Dates">
+          <details className="ofAssist" ref={limits}>
+            <summary>未来 14 天截止 · {upcoming.length} 组</summary>
+            <DeadlineList groups={upcoming} open={open} />
+          </details>
+          <WeekAgenda
+            key={day}
+            {...{ rows, groups, day, clock, open, tab, choose }}
+          />
         </div>
       </div>
-      <ApplyDesk
-        {...{ state, mutate, notify, navigate, openJob, observed, clock }}
+      <WeeklyStrategy
+        {...{ state, history, day, week, mutate, notify, navigate }}
       />
-      <CareerView />
+      <ScheduleReview {...{ reminders, mutate, notify }} edit={show} />
+      <Followups {...{ day, due: overdue, mutate, notify, openJob }} />
+      <details
+        ref={queue}
+        className="deskDrawer"
+        open={location.hash.startsWith("#plan/queue/") || undefined}
+      >
+        <summary>完整投递队列 · 筛选与连续投递</summary>
+        <ApplyDesk
+          focus={{
+            upcoming,
+            slot,
+            assistant,
+            rows,
+            overdue,
+            history,
+            facts,
+            show,
+            navigate,
+            viewQueue,
+          }}
+          {...{ state, mutate, notify, navigate, openJob, observed, clock }}
+        />
+      </details>
+      <div className="inline-actions eShortcuts">
+        <Button icon={Mail} onClick={() => navigate("mail")}>
+          管理邮箱
+        </Button>
+        {(inbox.config.email || inbox.error) && (
+          <button onClick={() => navigate("mail/outlook")}>
+            Outlook{inbox.error && " · 同步异常"}
+            {inbox.config.email && <small>{inbox.config.email}</small>}
+          </button>
+        )}
+        {(inbox.guopin?.email || inbox.guopinError) && (
+          <button onClick={() => navigate("mail/guopin")}>
+            网易 · 国聘{inbox.guopinError && " · 同步异常"}
+            {inbox.guopin?.email && <small>{inbox.guopin.email}</small>}
+          </button>
+        )}
+        <button onClick={() => navigate("mail/all/replies")}>
+          待我回复 · {replies}
+        </button>
+        <Button onClick={() => show(null)}>导入邮件</Button>
+      </div>
+      <details className="deskDrawer">
+        <summary>
+          资料核对与求职工具
+          {pendingFacts + unverified + affected > 0 &&
+            " · " + (pendingFacts + unverified + affected) + " 项待核对"}
+        </summary>
+        <section className="wb-tools">
+          {[
+            ...(unverified
+              ? [
+                  [
+                    FilePenLine,
+                    "核对个人事实 · " + unverified,
+                    "materials/facts",
+                  ],
+                ]
+              : []),
+            ...(affected
+              ? [[FilePenLine, "复核简历引用 · " + affected, "resumes"]]
+              : []),
+            ...(pendingFacts
+              ? [
+                  [
+                    FilePenLine,
+                    "核对预填资料 · " + pendingFacts,
+                    "materials/verify",
+                  ],
+                ]
+              : []),
+            [Folders, "准备面试与记录反馈", "interview"],
+            [ListChecks, "分析新岗位", "journey"],
+          ].map(([Icon, t, key]) => (
+            <button key={t} onClick={() => navigate(key)}>
+              <Icon size={16} />
+              {t}
+              <ChevronRight size={14} />
+            </button>
+          ))}
+        </section>
+        <CareerView />
+      </details>
       {edit !== false && (
         <MailEditor {...props} initial={edit} onClose={() => show(false)} />
       )}

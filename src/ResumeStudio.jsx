@@ -1,4 +1,13 @@
+import {Impact} from "./ImpactPanel";
+import { FlightCheck } from "./DecisionTools";
+import ResumeCompare from "./ResumeCompare";
 import { resumeTemplates } from "./resumeTemplates";
+import {needsReview} from "./facts";
+import {postingOf} from "./jobPacket";
+import {languageOf} from "./positioning";
+import {Compare} from "./ReviewCenter";
+import ParagraphStudio from "./ParagraphStudio";
+import {FactPicker} from "./FactLibrary";
 import ResumeSkills from "./ResumeSkills.jsx";
 import ResumeUpload from "./ResumeUpload";
 import QuestionDirectory from "./QuestionDirectory";
@@ -19,7 +28,7 @@ import {
   Check,
   Link2,
 } from "lucide-react";
-import { newResume, upsert } from "./model";
+import { newResume, upsert, saveEdit } from "./model";
 import { paragraphs, word, sections } from "./resumeFormat";
 import "./resumeStudio.css";
 function Paper({ rows }) {
@@ -141,7 +150,7 @@ function JobLink({ jobs, record, change }) {
               change({
                 job_id: j.id,
                 job_description:
-                  j.linkedin_jd || j.r_agent?.description || j.notes || "",
+                  postingOf(j) || j.notes || "",
                 target_company: j.company,
                 target_role: j.role,
                 job_link: j.job_link || "",
@@ -209,15 +218,18 @@ const rolePDF = (r) =>
   !r.job_id &&
   !r.tailored;
 
-function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
+function Document({ item, state,observed, mutate, notify, create, deleteItem, lock }) {
   const [r, set] = useState(item),
     [previewOnly, setPreviewOnly] = useState(false),
     [status, say] = useState("已保存");
   const pending = useRef({}),
+    saved = useRef(item),
+    saving = useRef(false),
     timer = useRef(),
     version = useRef(0),
     latest = useRef(item);
   const frozen = !!r.captured_at;
+  const previous=state.resumes.find(x=>x.id===r.previousId);
   const isWord = r.original?.ext === "docx";
   const [showOriginal, setShowOriginal] = useState(
     !!rolePDF(item) || !!(item.resume_tab && item.original_preview),
@@ -245,25 +257,28 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
   async function flush() {
     clearTimeout(timer.current);
     const patch = pending.current;
-    if (!Object.keys(patch).length) return;
+    if (saving.current || !Object.keys(patch).length) return;
+    saving.current = true;
     pending.current = {};
     const id = version.current;
     try {
-      await mutate((s) => {
-        const current = s.resumes.find((x) => x.id === item.id);
-        if (!current) throw Error("记录已删除");
-        return upsert(s, "resumes", {
-          ...current,
-          ...patch,
-          name: patch.name?.trim() || current.name,
-        });
-      });
+      const base = saved.current;
+      if ("name" in patch) patch.name=patch.name.trim() || base.name;
+      const result = await mutate(s => saveEdit(s, "resumes", base, {...base,...patch}));
+      const record = result.resumes.find(x=>x.id===item.id);
+      saved.current = record;
+      latest.current = {...record,...pending.current};
+      set(latest.current);
       if (id === version.current) say("已保存");
     } catch (e) {
       pending.current = { ...patch, ...pending.current };
       say("保存失败，点击重试");
       notify(e.message, true);
+      return;
+    } finally {
+      saving.current=false;
     }
+    if (Object.keys(pending.current).length) flush();
   }
   useEffect(() => {
     const leave = () => flush();
@@ -306,7 +321,7 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
       }),
     );
   }
-  const header = (
+  const header = (<>
     <div className="rs-name">
       <input
         aria-label="简历名称"
@@ -329,9 +344,19 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
         <Trash2 size={15} />
       </button>
     </div>
+    {previous && <Impact {...{state,previous,observed}} next={item}/>}
+    </>
   );
   const actions = (
     <div className="rs-meta">
+      <ResumeCompare record={r} state={state}/>
+      {(isWord || rolePDF(r) || r.is_template) && r.resume_draft.trim() && (
+        <button onClick={()=>create({
+          ...newResume(), name:r.name+" · 文字副本", resume_draft:r.resume_draft,
+          fact_links:r.fact_links, job_id:r.job_id, job_description:r.job_description,
+          target_company:r.target_company, target_role:r.target_role, job_link:r.job_link, tailored:true,
+        })}>创建文字副本引用事实</button>
+      )}
       {!frozen && <JobLink jobs={state.jobs} record={r} change={change} />}
       {frozen && (
         <small>
@@ -350,6 +375,8 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
               word_layout: r.word_layout,
             }),
             resume_draft: r.resume_draft,
+            fact_links: r.fact_links,
+            job_description: r.job_description,
             tailored: true,
           })
         }
@@ -365,6 +392,8 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
               ...newResume(),
               name: r.name + " · " + new Date().toLocaleDateString(),
               resume_draft: r.resume_draft,
+              fact_links: r.fact_links,
+              job_description: r.job_description,
               job_id: r.job_id,
               target_company: r.target_company,
               target_role: r.target_role,
@@ -384,6 +413,17 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
         </button>
       )}
     </div>
+  );
+  const linkedJob = state.jobs.find(j => j.id === r.job_id);
+  const studio = <ParagraphStudio job={linkedJob} {...{r,change,create}}/>;
+  const tools = (
+    <>
+      {actions}
+      {!frozen && !r.is_template && !isWord && !rolePDF(r) &&
+        <FactPicker record={r} library={state.library} change={change} />}
+      {linkedJob && <FlightCheck job={linkedJob} state={state} resume={r} />}
+      <ResumeSkills key={r.job_id} r={r} jobs={state.jobs} copy={copy} create={create} />
+    </>
   );
   if (source === undefined)
     return (
@@ -413,14 +453,8 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
         {...{ header, copy, mutate, notify, lock }}
         actions={
           <>
-            {actions}
-            <ResumeSkills
-              key={r.job_id}
-              r={r}
-              jobs={state.jobs}
-              copy={copy}
-              create={create}
-            />
+            {studio}
+            {tools}
             {r.revision_notes && (
               <details className="rs-notes">
                 <summary>核对备注 · 不参与导出</summary>
@@ -430,6 +464,7 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
           </>
         }
         updated={(patch) => {
+          saved.current = { ...saved.current, ...patch };
           latest.current = { ...latest.current, ...patch };
           set(latest.current);
           say("已保存");
@@ -440,16 +475,6 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
     <div className="rs-doc">
       {header}
       <div className="rs-tools">
-        {r.original && (
-          <button
-            className={rolePDF(r) ? "rs-export-layout" : undefined}
-            title={r.original.name}
-            onClick={() => downloadOriginal(r.original)}
-          >
-            <Download size={14} />
-            下载原件 · {r.original.ext.toUpperCase()}
-          </button>
-        )}
         <button
           aria-pressed={!showOriginal && !previewOnly}
           onClick={() => {
@@ -494,6 +519,34 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
           <Copy size={14} />
           复制全文
         </button>
+        <button
+          onClick={() =>
+            word(r.name, rows).catch((e) => notify(e.message, true))
+          }
+        >
+          <Download size={14} />
+          {isWord ? "重排 Word" : "Word"}
+        </button>
+        <button title="在打印窗口中选择另存为 PDF" onClick={print}>
+          <Printer size={14} />
+          {isWord || rolePDF(r) ? "重排 PDF" : "PDF"}
+        </button>
+      </div>
+      {studio}
+      <Compare resumes={state.resumes} current={r}/>
+      <details className="rs-notes rs-more">
+        <summary>版本、核对与更多工具{needsReview(r, state.library) && " · 事实待复核"}</summary>
+        <div className="rs-tools">
+        {r.original && (
+          <button
+            className={rolePDF(r) ? "rs-export-layout" : undefined}
+            title={r.original.name}
+            onClick={() => downloadOriginal(r.original)}
+          >
+            <Download size={14} />
+            下载原件 · {r.original.ext.toUpperCase()}
+          </button>
+        )}
         <select
           aria-label="分段复制"
           value=""
@@ -510,20 +563,9 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
             </option>
           ))}
         </select>
-        <button
-          onClick={() =>
-            word(r.name, rows).catch((e) => notify(e.message, true))
-          }
-        >
-          <Download size={14} />
-          {isWord ? "重排 Word" : "Word"}
-        </button>
-        <button title="在打印窗口中选择另存为 PDF" onClick={print}>
-          <Printer size={14} />
-          {isWord || rolePDF(r) ? "重排 PDF" : "PDF"}
-        </button>
-      </div>
-      {actions}
+        </div>
+        {tools}
+      </details>
       {showOriginal ? (
         <>
           <div className="rs-layout-note">
@@ -541,13 +583,6 @@ function Document({ item, state, mutate, notify, create, deleteItem, lock }) {
               中编辑原件副本。
             </div>
           )}
-          <ResumeSkills
-            key={r.job_id}
-            r={r}
-            jobs={state.jobs}
-            copy={copy}
-            create={create}
-          />
           <div className={previewOnly ? "rs-content" : "rs-split"}>
             {!previewOnly && (
               <textarea
@@ -579,6 +614,7 @@ const tabHash = (name) =>
   name ? "#resumes/" + encodeURIComponent(name) : "#resumes";
 
 export default function ResumeStudio({
+  observed,
   state,
   mutate,
   notify,
@@ -589,6 +625,8 @@ export default function ResumeStudio({
   const [upload, setUpload] = useState(false);
   const [locked, lock] = useState(false);
   const list = state.resumes;
+  const [languageChoice,filter]=useState("");
+  const versionLanguages=useMemo(()=>new Map(list.map(r=>[r.id,r.draftLanguage||languageOf(r.resume_draft.slice(0,1600))])),[list]);
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
     const sync = () => setHash(window.location.hash);
@@ -605,10 +643,13 @@ export default function ResumeStudio({
   }
   const tabs = [...counts.keys()];
   const activeTab = tabs.find((name) => tabHash(name) === hash) || "";
+  useEffect(()=>filter(""),[activeTab]);
   const visible = useMemo(
     () => activeTab ? list.filter((r) => r.resume_tab === activeTab) : list,
     [activeTab, list],
   );
+  const languageOptions = [...new Set(visible.map(r=>versionLanguages.get(r.id)))];
+  const filterLanguage = languageOptions.length>1 && languageOptions.includes(languageChoice) ? languageChoice : "";
   const interviews = !!activeTab && (
     /面试稿|面接|想定問答|interview/i.test(activeTab) ||
     visible.some((r) => /想定問答|面试稿/.test(r.name))
@@ -627,6 +668,7 @@ export default function ResumeStudio({
       await mutate((s) => upsert(s, "resumes", r));
       if ((r.resume_tab || "") !== activeTab)
         window.location.hash = tabHash(r.resume_tab);
+      filter("");
       select(r.id);
       return true;
     } catch (e) {
@@ -687,7 +729,7 @@ export default function ResumeStudio({
   return (
     <div className="rs">
       {upload && (
-        <ResumeUpload
+        <ResumeUpload {...{state,observed}}
           create={create}
           tabs={tabs}
           activeTab={activeTab}
@@ -743,8 +785,13 @@ export default function ResumeStudio({
       >
       <div className="rs-grid">
         <nav aria-label="简历目录" inert={locked}>
+          {languageOptions.length>1&&<select aria-label="按语言查找简历" value={filterLanguage} onChange={e=>filter(e.target.value)}>
+            <option value="">全部语言</option>
+            {languageOptions.map(l=><option value={l} key={l}>{l==="跟随岗位"?"语言未标记":l}</option>)}
+          </select>}
           {groups.map(([label, i]) => {
-            const items = visible.filter((r) => group(r) === i);
+            const items = visible.filter((r) => group(r) === i&&(!filterLanguage||versionLanguages.get(r.id)===filterLanguage));
+            if(filterLanguage&&!items.length)return null;
             if ((i === 3 || i === 4) && !items.length) return null;
             if (i === 2) items.reverse();
             return (
@@ -768,6 +815,8 @@ export default function ResumeStudio({
                       {i === 2 ? <History size={15} /> : <FileText size={15} />}
                       <span>
                         {r.name}
+                        {r.draftLanguage && !r.name.includes(r.draftLanguage) && <small>{r.draftLanguage}</small>}
+                        {needsReview(r,state.library) && <small>事实待复核</small>}
                         {r.original && (
                           <small>
                             {r.original.ext.toUpperCase()} · 已保留原件
@@ -831,7 +880,7 @@ export default function ResumeStudio({
         ) : current ? (
           <Document
             key={current.id + ":" + refreshIndex}
-            item={current}
+            item={current} observed={observed}
             {...{ state, mutate, notify, create, deleteItem, lock }}
           />
         ) : (

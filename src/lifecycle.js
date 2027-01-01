@@ -23,12 +23,12 @@ export function hasSubmission(job, observed) {
     job.events?.some((e) => submitted.has(e.status)),
   );
 }
-export function awaitingReply(job, observed) {
+export function awaitingReply(job, observed, applied = hasSubmission(job, observed)) {
   return (
     !job.is_archived &&
     (["applied", "waiting_for_response"].includes(job.status) ||
       (before.has(job.status) &&
-        hasSubmission(job, observed) &&
+        applied &&
         !job.events?.some((e) =>
           ["assessment", "interviewing", "offer", "rejected"].includes(
             e.status,
@@ -36,11 +36,11 @@ export function awaitingReply(job, observed) {
         )))
   );
 }
-export function candidate(job, observed) {
+export function candidate(job, observed, applied = hasSubmission(job, observed)) {
   return (
     !job.is_archived &&
     before.has(job.status) &&
-    !hasSubmission(job, observed) &&
+    !applied &&
     !job.events?.some((e) => e.status === "rejected")
   );
 }
@@ -48,18 +48,33 @@ export function needsReceipt(job) {
   return Boolean(
     job.direct_receipt_pending ||
     job.desk?.uncertain ||
-    (!hasSubmission(job) &&
-      (job.desk?.receipt?.trim() || job.submission?.receipt?.trim())),
+    ((job.desk?.receipt?.trim() || job.submission?.receipt?.trim()) &&
+      !hasSubmission(job)),
   );
 }
+function closed(job, observed) {
+  return job.direct_deadline_rule === "closed" ||
+    job.r_agent?.observed === "closed" || observed === "closed";
+}
 export function pendingApplication(job, observed) {
-  return (
-    candidate(job, observed) &&
-    !needsReceipt(job) &&
-    job.direct_deadline_rule !== "closed" &&
-    job.r_agent?.observed !== "closed" &&
-    observed !== "closed"
-  );
+  return jobFacts(job, observed).pending;
+}
+
+// One immutable workspace snapshot. Platform evidence can change independently of a job.
+export function jobFacts(job, observed) {
+  const submitted = hasSubmission(job, observed);
+  const eligible = candidate(job, observed, submitted);
+  const receipt = needsReceipt(job);
+  const stopped = closed(job, observed);
+  return {
+    submitted,
+    waiting: awaitingReply(job, observed, submitted),
+    candidate: eligible,
+    receipt,
+    stopped,
+    pending: eligible && !receipt && !stopped,
+    end: cutoff(job),
+  };
 }
 export function localTime(date) {
   const d = new Date(date);
@@ -73,7 +88,9 @@ export function cutoff(job) {
     : job.deadline || "";
 }
 export function expired(job, clock) {
-  const end = cutoff(job);
+  return pastCutoff(cutoff(job), clock);
+}
+export function pastCutoff(end, clock) {
   return Boolean(end && end < clock.slice(0, end.length));
 }
 export function observations(rows) {

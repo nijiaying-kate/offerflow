@@ -10,8 +10,10 @@ it("accepts new and legacy search groups together but rejects invalid IDs", () =
 });
 
 it("reclassifies legacy jobs without reusing historical numbers",()=>{
-  expect(precisionGroups({role:"AI品質保証 研究開発",r_agent:{searchGroups:[2,45]}})).toEqual([1,3]);
-  expect(precisionGroups({role:"信用リスクモデル開発"})).toEqual([2]);
+  expect(precisionGroups({role:"AI品質保証 研究開発",r_agent:{precisionGroups:[1,3]}})).toEqual([]);
+  expect(precisionGroups({role:"金融 データサイエンティスト"})).toEqual([1]);
+  expect(precisionGroups({role:"金融 研究開発 AI"})).toEqual([2]);
+  expect(precisionGroups({role:"金融 機械学習"})).toEqual([3]);
   expect(precisionGroups({role:"製造品質保証",r_agent:{searchGroups:[1]}})).toEqual([]);
 });
 
@@ -440,6 +442,19 @@ it("separates managerial proposals from junior analytics despite shared advertis
   expect(manager.points.english).toBe(0);
   expect(manager.risks.join()).toMatch(/客户咨询/);
   expect(member.grade).not.toBe("S");
+});
+
+it("limits finance recommendations by actual duties and mandatory experience", () => {
+  const fit = (role,description,evidence="") => analyze({role,r_agent:{salary:"700万",description,evidence}},
+    {full_time_fintech_years:2,resume_rules:{strictEvidence:true,outreach:true,matches:[],gaps:[]}});
+  expect(fit("金融 データサイエンティスト","機械学習 モデル構築\n求める能力・経験\n【必須】上記いずれかの領域における5年以上の実務経験").cap).toBeLessThanOrEqual(74);
+  expect(fit("データエンジニア","機械学習用データ整備","取引先常駐の予定").risks).toEqual(expect.arrayContaining(["客户常驻风险","以数据准备为主，非模型开发"]));
+  expect(fit("機械学習","分析用データ整備とモデル構築","客先常駐なし").risks.join()).not.toMatch(/常驻|数据准备/);
+  for (const role of ["事業開発LD","サービスディレクター"]) {
+    const result=fit(role,"AI基盤の事業戦略と収益モデル設計");
+    expect(result.grade).toBe("D");
+    expect(result.risks.join()).toMatch(/商业化/);
+  }
 });
 
 it("deduplicates a full run and preserves prior decisions on reimport", () => {

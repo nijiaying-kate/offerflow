@@ -1,9 +1,9 @@
 // Shared MyPage filters: permanent, weekends off, retirement allowance, graduate school.
 const common = ["0101", "0207", "0301", "0506"];
 export const searches = [
-  ["AI 品質保証", { itOnly: true }],
+  ["金融 データサイエンティスト", {}],
+  ["金融 研究開発 AI", {}],
   ["金融 機械学習", {}],
-  ["AI 研究開発", { itOnly: true }],
 ];
 export function searchUrl([keyword, options], conditions = {}) {
   const url = new URL("https://mypage.r-agent.com/job_search");

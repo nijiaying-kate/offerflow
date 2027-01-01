@@ -229,6 +229,18 @@ export function extractMailActions(
     const start = Math.max(0, (matches[0]?.index || 0) - 80);
     const evidence = line.slice(start, start + 200);
     const id = kind + "|" + at;
+    // Multiple obligations can share a single completion deadline.
+    if (at && /截止|完成期限|期限|締切|までに|deadline|complete by/i.test(line) && !reply.test(line) && !["result","receipt"].includes(kind)) {
+      const extra = [];
+      if (assessment.test(line)) extra.push("assessment");
+      if (interview.test(line) && /AI|録画|录制|视频|完成|video|recorded/i.test(line)) extra.push("interview");
+      if (/\bES\b|履歴書|エントリーシート|申请材料|简历提交|补交/i.test(line)) extra.push("deadline");
+      if (extra.length && kind==="deadline" && !extra.includes("deadline") && /AI\s*(?:面试|面接|interview)|録画面接/i.test(line)) {
+        for (const k of extra) actions.set(k+"|"+at,{kind:k,at,evidence,uncertain});
+        continue;
+      }
+      for (const k of extra) if(!actions.has(k+"|"+at))actions.set(k+"|"+at,{kind:k,at,evidence,uncertain});
+    }
     if (!actions.has(id) || !at)
       actions.set(id, { kind, at, evidence, uncertain });
     if (actions.size > 24) break;

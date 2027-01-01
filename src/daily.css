@@ -1,7 +1,7 @@
 .activity {
   max-width: 1360px;
   margin: auto;
-  color: #203e34;
+  color: var(--text);
 }
 .act-row,
 .act-picker {
@@ -21,14 +21,14 @@
   background: white;
   border-radius: 8px;
   padding: 8px 12px;
-  border: 1px solid #d7e3dd;
+  border: 1px solid var(--rule);
   cursor: pointer;
 }
 .activity input {
   width: auto;
 }
 .activity button:hover:not(:disabled) {
-  background: #edf6f0;
+  background: var(--tint);
 }
 .activity button:disabled {
   opacity: 0.45;
@@ -37,7 +37,7 @@
 .act-week,
 .act-detail {
   margin-top: 22px;
-  border: 1px solid #dde6e1;
+  border: 1px solid var(--rule);
   border-radius: 15px;
   background: white;
   padding: 22px;
@@ -56,9 +56,9 @@
   font-size: 13px;
 }
 .activity .act-days button[aria-pressed="true"] {
-  background: #195a47;
+  background: var(--brand);
   color: white;
-  border-color: #195a47;
+  border-color: var(--brand);
 }
 .act-days strong {
   font-size: 26px;
@@ -72,7 +72,7 @@
   display: block;
 }
 .act-days i i {
-  background: #53ba94;
+  background: var(--brand);
 }
 .act-days small {
   font-size: 12px;
@@ -95,7 +95,7 @@
 .act-detail td,
 .act-detail th {
   padding: 13px 10px;
-  border-bottom: 1px solid #e4eee8;
+  border-bottom: 1px solid var(--rule);
   text-align: left;
   font-size: 13px;
   white-space: normal;
@@ -121,7 +121,7 @@
 .act-help {
   font-size: 13px;
   line-height: 1.8;
-  color: #597269;
+  color: var(--muted);
   margin: 18px 0 0;
 }
 @media (max-width: 1170px) {
@@ -151,7 +151,7 @@
 }
 .act-switch button[aria-pressed="true"],
 .activity .act-write {
-  background: #185848;
+  background: var(--brand);
   color: white;
 }
 .act-metrics {
@@ -159,16 +159,16 @@
   grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
   gap: 10px;
   margin: 18px 0;
-  background: #f2f7f5;
+  background: var(--wash);
   padding: 16px;
   border-radius: 10px;
-  color: #49655c;
+  color: var(--text);
   font-size: 13px;
 }
 .act-metrics strong {
   display: block;
   font-size: 24px;
-  color: #173c31;
+  color: var(--deep);
   margin-top: 5px;
 }
 .act-notes {
@@ -180,7 +180,7 @@
   margin: 6px 0 16px;
 }
 .activity details {
-  border-top: 1px solid #d8e4df;
+  border-top: 1px solid var(--rule);
   padding-top: 16px;
   margin-top: 16px;
 }

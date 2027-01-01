@@ -1,3 +1,4 @@
+import { brandName } from "./brand";
 import { pendingApplication, cutoff, localTime } from "./lifecycle";
 import { z } from "zod";
 import { extractMailActions } from "./mailDates.js";
@@ -33,6 +34,8 @@ export function mailboxOf(row) {
 }
 export const mailSchema = z.object({
   id,
+  replyDraft:z.object({text:z.string().max(30000),language:z.string(),scene:z.string(),follow:z.string(),next:z.string().max(1000)}).optional(),
+  scheduleReview: z.enum(["cancel","move","ignore"]).optional(),
   mailbox: z.enum(["outlook", "guopin"]).optional(),
   source: z.enum(["outlook", "gmail", "eml", "paste", "digest", "guopin"]),
   subject: z.string().trim().min(1).max(1024),
@@ -45,6 +48,9 @@ export const mailSchema = z.object({
     .array(
       z.object({
         kind: z.enum(Object.keys(kinds)),
+        timeType:z.enum(["deadline","meeting"]).optional(),
+        duration:z.number().int().min(1).max(1440).optional(),
+        minutes:z.number().int().min(1).max(1440).optional(),
         at,
         evidence: z.string().max(1000),
         uncertain: z.boolean(),
@@ -64,6 +70,8 @@ export const interviewList = z
       round: z.string().max(128),
       intro: z.string().max(12000),
       example: z.string().max(12000),
+      preparedFor: at.optional(),
+      prepDone: z.array(z.enum(["jd","cv","story","review","device"])).max(5).optional(),
       questions: z.string().max(12000),
       feedback: z.string().max(12000),
       improve: z.string().max(12000),
@@ -166,7 +174,20 @@ export function reviseMail(state, original, revised) {
 export { localTime };
 export const sortTime = (at) => (at.length === 10 ? at + "T23:59" : at);
 
-export function agenda(state, observed = new Map()) {
+// Legacy mail keeps its original fields. An explicit correction wins over inference.
+export function completionLimit(a,m) {
+ if(!["interview","assessment"].includes(a.kind)) return false;
+ if(a.timeType) return a.timeType==="deadline";
+ const evidence=a.evidence||"";
+ if(/开始时间|预约时间|面接日時|開始時刻|starts? at|scheduled (?:for|at)/i.test(evidence))return false;
+ const limit=/完成期限|截止|最晚|截至|前完成|上限|系统关闭|期限|締切|までに|deadline|complete(?:d)? (?:it )?by|due by/i;
+ if(limit.test(evidence)&& !/回复|返信|reply by|rsvp/i.test(evidence))return true;
+ return (!evidence||/^(?:日期|时间|日時|date|time|\d)/i.test(evidence)||/AI\s*面试|适性考试|適性検査/i.test(evidence)) && limit.test(m?.subject||"") && !/回复|返信|reply by|rsvp/i.test(m.subject);
+}
+export function actionTitle(a,m){
+ return completionLimit(a,m)?(a.kind==="interview"?"面试完成期限":"测评完成期限"):kinds[a.kind]
+}
+export function agenda(state, observed = new Map(), facts) {
   const jobs = new Map(state.jobs.map((j) => [j.id, j]));
   const rows = [];
   for (const mail of state.mail || []) {
@@ -176,9 +197,12 @@ export function agenda(state, observed = new Map()) {
         rows.push({
           id: mail.id + "-" + i,
           at: action.at,
+          minutes: action.minutes,
+          duration: action.duration,
           kind: action.kind,
           uncertain: action.uncertain || !action.at,
-          label: kinds[action.kind],
+          limit:completionLimit(action,mail),
+          label: actionTitle(action,mail),
           title: job ? [job.company, job.role].join(" · ") : mail.subject,
           job,
           mail,
@@ -203,8 +227,9 @@ export function agenda(state, observed = new Map()) {
         label,
       });
     };
-    if (pendingApplication(job,observed.get(job.r_agent?.platform_id)) && job.deadline)
-      add("apply",cutoff(job),"申请截止");
+    const info = facts?.get(job);
+    if (job.deadline && (info?.pending ?? pendingApplication(job, observed.get(job.r_agent?.platform_id))))
+      add("apply", info?.end ?? cutoff(job), "申请截止");
     if (job.journey?.due) {
       const t = job.journey.due;
       add(
@@ -252,12 +277,13 @@ export function calendarFile(item, index) {
     a.at.length > 10
       ? "DTSTART:" + date(a.at)
       : "DTSTART;VALUE=DATE:" + a.at.replaceAll("-", ""),
-    "SUMMARY:" + text(kinds[a.kind] + " · " + item.subject),
+    ...(!completionLimit(a,item)&&a.at.length>10&&a.minutes&&["interview","assessment"].includes(a.kind)?["DTEND:"+date(Date.parse(a.at)+a.minutes*60000)]:[]),
+    "SUMMARY:" + text(actionTitle(a,item) + " · " + item.subject),
     ...(a.at.length > 10 ? ["-P1D", "-PT1H"] : ["-PT15H"]).flatMap((t) => [
       "BEGIN:VALARM",
       "TRIGGER:" + t,
       "ACTION:DISPLAY",
-      "DESCRIPTION:OfferFlow",
+      "DESCRIPTION:" + brandName,
       "END:VALARM",
     ]),
     "END:VEVENT",

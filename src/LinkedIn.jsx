@@ -1,3 +1,4 @@
+import { PlatformActions } from "./PlatformActions";
 import {QueueFocus,useQueueTarget} from "./QueueFocus";
 import { hasSubmission, pendingApplication } from "./lifecycle";
 import ApplyDesk from "./ApplyDesk.jsx";
@@ -27,7 +28,7 @@ const tabs = {
   Offer: (j) => j.status === "offer",
   已归档: (j) => j.is_archived,
 };
-export default function LinkedIn({
+export default function LinkedIn({ openJob,
   state,
   mutate,
   notify,
@@ -125,15 +126,17 @@ export default function LinkedIn({
     }
   }
   async function add() {
-    let n = 0;
+    let n = 0, skipped = 0, failed = 0;
     await mutate((s) => {
-      const { rows } = prepare(raw, s.jobs, country, mynavi);
+      const { rows, duplicates, errors } = prepare(raw, s.jobs, country, mynavi);
+      skipped = duplicates.length;
+      failed = errors.length;
       n = rows.length;
       return { ...s, jobs: [...s.jobs, ...rows.reverse()] };
     });
-    notify("已加入 " + n + " 个岗位");
-    if (!preview.errors.length) setRaw("");
-    setAdding(!!preview.errors.length);
+    notify("已加入 " + n + " 个岗位 · 重复 " + skipped + " · 未识别 " + failed);
+    if (!failed) setRaw("");
+    setAdding(!!failed);
     setGrade("");
     setTab("待投递");
     setRegion("");
@@ -141,10 +144,19 @@ export default function LinkedIn({
     reset();
   }
   const update = (ids, changes) =>
-    mutate((s) => patchJobs(s, new Set(ids), changes, belongs));
+    mutate((s) => {
+      const targets = new Set(ids);
+      const expected = new Map(jobs.map(j => [j.id, j.updated_at]));
+      const current = s.jobs.filter(j => targets.has(j.id) && belongs(j));
+      if (current.length !== targets.size || current.some(j => expected.get(j.id) !== j.updated_at))
+        throw Error("岗位已更新，请重新核对后再保存");
+      return patchJobs(s, targets, changes, belongs);
+    });
   const batch = (ids, changes) =>
     run(async () => {
       await update(ids, changes);
+      const label = changes.status ? stages[changes.status] : changes.is_archived ? "已归档" : "已恢复";
+      notify("本地记录已更新 · " + label + " " + ids.length + " 个岗位");
       setPicked((xs) => xs.filter((id) => !ids.includes(id)));
     });
   return (
@@ -326,6 +338,7 @@ export default function LinkedIn({
         <label>
           搜索
           <input
+            type="search"
             value={q}
             placeholder="公司、岗位、地点或 ID"
             onChange={(e) => {
@@ -500,6 +513,7 @@ export default function LinkedIn({
                     </td>
                     <td>
                       <select
+                        className={j.is_archived || j.registering ? "" : "status-" + j.status}
                         aria-label="投递状态"
                         value={j.registering ? "registering" : j.status}
                         onChange={(e) =>
@@ -528,6 +542,7 @@ export default function LinkedIn({
                       )}
                     </td>
                     <td>
+                      <PlatformActions job={j} disabled={busy} {...{openJob, mutate, notify}} />
                       <div className="li-actions">
                         <div>
                           {url && (
@@ -567,7 +582,7 @@ export default function LinkedIn({
                               JD
                             </button>
                           )}
-                          <button onClick={() => open("jobs", j)}>详情</button>
+                          <button onClick={() => open("jobs", j)}>编辑</button>
                           {!j.is_archived && (
                             <button onClick={() => save({ is_archived: true })}>
                               归档

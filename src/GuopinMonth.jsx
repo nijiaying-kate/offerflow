@@ -9,7 +9,7 @@ import "./guopinMonth.css";
 export default function GuopinMonth({
   month,
   summary,
-  open,
+  open, openJob,
   decided,
   ratings,
   toggle, saving,
@@ -91,7 +91,7 @@ export default function GuopinMonth({
                 {time || "时间未列"}
                 {midnight && <small>零点截止，前一天办完</small>}
               </time>
-              <button className="gm-job" onClick={() => open("jobs", j)}>
+              <button className="gm-job" onClick={() => openJob(j)}>
                 <b>{j.role}</b>
                 <small>
                   {j.company}
@@ -111,6 +111,7 @@ export default function GuopinMonth({
                 </small>
               </div>
               <div>
+              <button onClick={() => open("jobs", j)}>编辑岗位</button>
               {link && (
                 <a href={link} target="_blank" rel="noreferrer">
                   原文 ↗

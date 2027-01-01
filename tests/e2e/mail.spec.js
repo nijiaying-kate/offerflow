@@ -101,11 +101,11 @@ test("paste, verify ambiguous time, link a job, open prep, preserve status, and 
   page,
 }) => {
   await page.goto("/#tracker");
-  await page.getByRole("button", { name: "Add opportunity" }).first().click();
+  await page.getByRole("button", { name: "新增岗位" }).first().click();
   const form = page.getByRole("dialog");
-  await form.getByLabel("Company *", { exact: true }).fill("Example");
-  await form.getByLabel("Role *", { exact: true }).fill("Developer");
-  await click(form, "Save changes");
+  await form.getByLabel("公司 *", { exact: true }).fill("Example");
+  await form.getByLabel("职位 *", { exact: true }).fill("Developer");
+  await click(form, "保存修改");
   await click(page, "今日求职");
   await click(page, "导入邮件");
   await form.getByLabel("主题").fill("Example 面试改期");
@@ -125,9 +125,7 @@ test("paste, verify ambiguous time, link a job, open prep, preserve status, and 
   ).toContainText("Developer");
   await click(page, "岗位管理");
   await expect(page.locator(".tracker-table tbody tr")).toHaveCount(1);
-  await expect(page.locator(".tracker-table tbody tr").first()).toContainText(
-    /To Apply/i,
-  );
+  await expect(page.getByLabel("岗位状态 · Example")).toHaveValue("to_apply");
   await click(page, "今日求职");
   await click(page, "导入邮件");
   await form.locator('input[type="file"]').setInputFiles({

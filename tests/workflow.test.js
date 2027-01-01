@@ -26,14 +26,16 @@ it("respects a receipt and historical progress even after a status edit", () => 
 
 import {
   awaitingReply,
+  jobFacts,
   observations,
   cutoff,
   expired,
   localTime,
 } from "../src/lifecycle";
+import { outcomes } from "../src/outcomes";
+import { groupApplications, applicationDays } from "../src/daily";
 import { workQueue } from "../src/queueRules";
 import { queueOf } from "../src/deskRules";
-import { applicationDays } from "../src/daily";
 const clock = day + "T12:00";
 const job = (source, extra = {}) =>
   newJob({
@@ -108,4 +110,38 @@ it("uses verified R-Agent observations and honors Japanese cutoff times", () => 
   const jp = job("JP", { deadline: day, direct_cutoff_time: "12:00" });
   expect(cutoff(jp)).toBe(localTime(day + "T03:00:00Z"));
   expect(expired(jp, localTime(day + "T03:01:00Z"))).toBe(true);
+});
+
+it("shares the same application evidence across views and updates gates when time or platform state changes", () => {
+  const agent = job("R-Agent", {
+    deadline: day,
+    r_agent: { platform_id: "5", observed: "open" },
+  });
+  const direct = job("JP", { deadline: day, direct_cutoff_time: "12:00" });
+  const state = { jobs: [agent, direct, job("Mynavi", { status: "applied" })] };
+  for (const status of ["open", "requested", "closed"]) {
+    const obs = new Map([["5", status]]);
+    const facts = new Map(
+      state.jobs.map((j) => [j, jobFacts(j, obs.get(j.r_agent?.platform_id))]),
+    );
+    const history = outcomes(state, obs, facts);
+    expect(history).toEqual(outcomes(state, obs));
+    expect(groupApplications(history)).toEqual(
+      applicationDays(state.jobs, obs),
+    );
+    expect(history.some((r) => r.job === agent && r.waiting)).toBe(
+      status === "requested",
+    );
+    expect(agenda(state, obs, facts).some((r) => r.job === agent)).toBe(
+      status === "open",
+    );
+    for (const minute of ["00", "01"]) {
+      const now = localTime(day + "T03:" + minute + ":00Z");
+      const rows = workQueue(state, [], obs, now, facts);
+      expect(rows).toEqual(workQueue(state, [], obs, now));
+      expect(rows.find((r) => r.job === direct).bucket === "不考虑").toBe(
+        minute === "01",
+      );
+    }
+  }
 });

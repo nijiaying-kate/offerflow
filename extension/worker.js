@@ -182,7 +182,7 @@ const day = () =>
   new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
 const app = "http://127.0.0.1:5174";
 let progress = "";
-const filterVersion = "precision-v1";
+const filterVersion = "finance-v2";
 
 async function run(full, conditions) {
   if (busy) return;

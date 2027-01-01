@@ -1,10 +1,16 @@
-import { pendingApplication, cutoff, hasSubmission } from "./lifecycle";
+import { brandName } from "./brand";
+import {TaskCenter} from "./TaskCenter";
+import { localHighlights } from "./writing";
+import { records, retrieve } from "./knowledge";
+import { hasSubmission } from "./lifecycle";
 import {offerId} from "./mypage"
 import {findPosting,agentPosting} from "./agentPosting"
+import JobHub from "./JobHub";
 import JobList from "./JobList";
-import { Coach, Consent, ask, candidate, pipeline } from "./Coach";
-import React, { useEffect, useState } from "react";
-import { newJob, newResume, upsert, validDate, today } from "./model";
+import { dispatchAgent } from "./agentWork";
+import { Coach, Consent, GoalSelect, pipeline } from "./Coach";
+import React, { useEffect, useState, useRef } from "react";
+import { saveEdit, newJob, newResume, upsert, validDate, today } from "./model";
 import { loadPlans, rateJob } from "./linkedinProfile";
 import "./journey.css";
 const closed = ["offer", "abandoned", "rejected"];
@@ -47,68 +53,13 @@ function calendar(job, time) {
         "BEGIN:VALARM",
         "TRIGGER:" + t,
         "ACTION:DISPLAY",
-        "DESCRIPTION:OfferFlow",
+        "DESCRIPTION:" + brandName,
         "END:VALARM",
       ]),
       "END:VEVENT",
       "END:VCALENDAR",
     ].join("\r\n"),
   );
-}
-export function Alerts({ jobs, enter, observed }) {
-  const [now, tick] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => tick(Date.now()), 30000);
-    return () => clearInterval(timer);
-  }, []);
-  const due = jobs
-    .filter((j) => j.journey && !closed.includes(j.status) && !j.is_archived)
-    .flatMap((j) =>
-      [
-        [j.journey.due, j.next_action],
-        [
-          pendingApplication(j, observed?.get(j.r_agent?.platform_id)) && j.deadline && (j.direct_cutoff_time ? cutoff(j) : j.deadline + "T23:59"),
-          "申请截止",
-        ],
-      ]
-        .filter(([t]) => t && Date.parse(t) <= now + 86400000)
-        .map(([t, label]) => ({ j, t, label })),
-    )
-    .sort((a, b) => a.t.localeCompare(b.t));
-  useEffect(() => {
-    if (window.Notification?.permission !== "granted") return;
-    for (const { j, t, label } of due) {
-      const delta = Date.parse(t) - now;
-      const key = [
-        "flow",
-        j.id,
-        t,
-        label,
-        delta <= 0 ? 0 : delta <= 3600000 ? 1 : 24,
-      ].join(":");
-      try {
-        if (!localStorage.getItem(key)) {
-          new Notification(j.company + " · " + label, {
-            body: j.role + " " + fmt(t),
-          });
-          localStorage.setItem(key, "1");
-        }
-      } catch {}
-    }
-  }, [now, jobs]);
-  return due.length ? (
-    <button
-      className="flowAlert"
-      onClick={() => {
-        sessionStorage.setItem("flowTarget", due[0].j.id);
-        enter();
-        window.dispatchEvent(new Event("flowTarget"));
-      }}
-    >
-      {due.length} 项{Date.parse(due[0].t) <= now ? "已到期或临近" : "即将到期"}{" "}
-      · {due[0].j.company} {due[0].label} {fmt(due[0].t)}
-    </button>
-  ) : null;
 }
 const empty = { link: "", company: "", role: "", jd: "", deadline: "" };
 const lines = (jd, re) =>
@@ -122,30 +73,13 @@ const lines = (jd, re) =>
   ]
     .slice(0, 3)
     .map((s) => s.slice(0, 240));
-function matchMaterials(list, jd) {
-  const source = jd.toLowerCase();
-  return list
-    .map((m) => {
-      const terms =
-        (m.tags + " " + m.title + " " + m.role_categories)
-          .toLowerCase()
-          .match(/[a-z][a-z0-9+#.-]+|[\u3040-\u9fff]{2,}/g) || [];
-      const hits = [
-        ...new Set(
-          terms.filter(
-            (t) =>
-              !["the", "and", "of", "in", "to", "for"].includes(t) &&
-              source.includes(t),
-          ),
-        ),
-      ];
-      return { m, hits };
-    })
-    .filter((x) => x.hits.length)
-    .sort((a, b) => b.hits.length - a.hits.length)
-    .slice(0, 5);
+function matchMaterials(list,jd) {
+  const byId=new Map(list.map(m=>[m.id,m]));
+  return retrieve(records({materials:list}),jd,5).map(({id,hits})=>({m:byId.get(id),hits}));
 }
 export default function Journey({
+  visible=true,
+  editJob,
   observed,
   setResumeId,
   state,
@@ -153,18 +87,24 @@ export default function Journey({
   notify,
   navigate,
 }) {
-  const jobs = state.jobs.filter((j) => j.journey && !j.is_archived);
+  const jobs = visible ? state.jobs.filter((j) => j.journey && !j.is_archived) : [];
   const [view, setView] = useState({ query: "", filter: 0, order: "recent" });
   const [owner, setOwner] = useState("");
-  const route = () =>
-    window.location.hash.startsWith("#journey/")
-      ? window.location.hash.slice(9)
-      : "";
+  const route = () => {
+    try {
+      return window.location.hash.startsWith("#journey/")
+        ? decodeURIComponent(window.location.hash.slice(9).split("/")[0])
+        : "";
+    } catch {
+      return "";
+    }
+  };
   const [id, setId] = useState(route);
   function select(next) {
-    const hash = next ? "#journey/" + next : "#journey";
+    const hash = next ? "#journey/" + encodeURIComponent(next) : "#journey";
     if (window.location.hash.startsWith("#journey") && window.location.hash !== hash) history.pushState(null, "", hash);
     setId(next);
+    setFocus("");
     window.scrollTo(0, 0);
   }
   function showList() {
@@ -178,7 +118,7 @@ export default function Journey({
         sessionStorage.removeItem("flowTarget");
       }
     }
-    const pop = () => setId(route());
+    const pop = () => {setId(route());setFocus("");};
     focus();
     window.addEventListener("flowTarget", focus);
     window.addEventListener("flowList", showList);
@@ -205,7 +145,7 @@ export default function Journey({
     window.addEventListener("prepareFlow",prepare);
     return () => window.removeEventListener("prepareFlow",prepare);
   },[busy,form.link,notify]);
-  const job = jobs.find((j) => j.id === id);
+  const job = state.jobs.find((j) => j.id === id);
   const field = (k, label, type = "text") => (
     <label>
       {label}
@@ -224,34 +164,51 @@ export default function Journey({
       { role, linkedin_jd: jd },
       loadPlans()[/[\u3040-\u30ff]/.test(jd) ? "JP" : "CN"],
     );
+  const [goal,setGoal]=useState("auto");
+  const [language,setLanguage]=useState(""),[focus,setFocus]=useState("");
+  useEffect(()=>{
+    function preset({detail}) {
+      if(controller.current)return;
+      setGoal(detail.goal);setLanguage(detail.language||"");setFocus(detail.focus||"");
+    }
+    window.addEventListener("offerflow-plan",preset);
+    return ()=>window.removeEventListener("offerflow-plan",preset);
+  },[]);
+  const controller=useRef(null);
+  const stop=()=>controller.current?.abort();
+  useEffect(()=>()=>stop(),[]);
   const [base, setBase] = useState(
     () => localStorage.getItem("journeyBase") || "",
   );
+  if(!visible && !job) return null;
   function choose(value) {
     setBase(value);
     localStorage.setItem("journeyBase", value);
   }
   async function run(fn, label = "") {
+    if(controller.current)return;
+    controller.current=new AbortController();
     setOwner(id);
     wait(true);
     say(label);
     try {
-      await fn();
+      await fn(controller.current.signal);
     } catch (e) {
-      say(e.message);
+      say(e.name==="AbortError"?"已停止，已完成的步骤已保留。":e.message);
     } finally {
+      controller.current=null;
       wait(false);
     }
   }
-  const process = (job) =>
+  const process = (job, workspace = state, retryOnly=false) =>
     pipeline({
-      existing: state.resumes.find((r) => r.id === job.journey.ai?.resumeId),
+      existing: workspace.resumes.find((r) => r.id === job.journey.ai?.resumeId),
       job,
-      profile: candidate(state, base),
+      state:workspace,base,goal,language,focus,retryOnly,observations:observed,observed:observed.get(job.r_agent?.platform_id),signal:controller.current.signal,
       mutate,
       say,
     });
-  const launch = (job) => run(() => process(job));
+  const launch = (job,retryOnly=false) => run(() => process(job,state,retryOnly));
   async function read(link) {
     const url = new URL(link);
     if (url.protocol !== "https:" || url.username || url.password)
@@ -262,7 +219,7 @@ export default function Journey({
       select(old.id);
       set(empty);
       const ai = old.journey.ai;
-      if (!closed.includes(old.status) && !ai?.prep) return process(old);
+      if (!closed.includes(old.status) && (!ai?.prep||goal!=="auto")) return process(old);
       say("已打开已有记录。");
       return;
     }
@@ -306,7 +263,7 @@ export default function Journey({
   async function identify(data) {
     if (!data.role?.trim() || !data.company?.trim()) {
       say("正在识别岗位与截止日…");
-      const parsed = await ask("identify", { text: data.jd });
+      const parsed = await dispatchAgent("identify", { text: data.jd }, controller.current?.signal);
       if (!parsed.company || !parsed.role || parsed.jd.trim().length < 60)
         throw Error("无法确认单一岗位，请补充公司、职位及正文。");
       data = {
@@ -345,7 +302,7 @@ export default function Journey({
       const submitted=(form.submitted||old?.r_agent?.observed==="requested")&&!closed.includes(j.status)&&!applied.includes(j.status)
       const score = grade(j.role, form.jd);
       const saved = await mutate((s) =>
-        upsert(s, "jobs", {
+        saveEdit(s, "jobs", old, {
           ...j,
           deadline: form.deadline || j.deadline,
           next_action: submitted?"跟进投递结果":j.next_action || "准备投递材料",
@@ -368,9 +325,9 @@ export default function Journey({
       select(j.id);
       set(empty);
       say("");
-      if (auto) await process(saved.jobs.find((x) => x.id === j.id));
+      if (auto) await process(saved.jobs.find((x) => x.id === j.id), saved);
     } catch (e) {
-      say(e.message);
+      say(e.name==="AbortError"?"已停止，已完成的步骤已保留。":e.message);
     }
   }
   function begin(value) {
@@ -384,8 +341,15 @@ export default function Journey({
     <div className="flow">
       {job ? (
         <div className="flowRow jobBack">
-          <button onClick={showList}>← 返回岗位列表</button>
-          <small>{jobs.length} 个跟踪岗位</small>
+          {history.state?.from && (
+            <button onClick={() => history.back()}>← 返回来源平台</button>
+          )}
+          {job.journey && !job.is_archived ? (
+            <button onClick={showList}>← 返回岗位列表</button>
+          ) : (
+            <button onClick={() => navigate("tracker")}>← 返回全部岗位</button>
+          )}
+          <small>{jobs.length} 个已启动流程</small>
         </div>
       ) : (
         <header className="flowHead">
@@ -423,7 +387,9 @@ export default function Journey({
               {busy ? "处理中…" : "开始分析 →"}
             </button>
           </form>
-          <Consent {...{ state, base, choose }} />
+          <GoalSelect {...{goal,setGoal,busy}}/>
+          <TaskCenter/>
+          <Consent {...{ state, base, choose,busy }} />
           {!owner && msg && <p role="status">{msg}</p>}
           {!owner && !busy && msg && link && (
             <fieldset>
@@ -469,7 +435,9 @@ export default function Journey({
         </header>
       )}
       {job ? (
-        <Detail
+        <>
+        <JobHub key={"hub"+id} {...{job,state,observed,editJob,setResumeId,mutate,notify,navigate,base,choose,busy}}/>
+        {job.journey && !job.is_archived && <Detail
           coach={{
             busy,
             msg:
@@ -479,13 +447,14 @@ export default function Journey({
                   ? "另一岗位正在分析，可先查看已保存的结果。"
                   : "",
             run,
-            launch,
+            launch,base,choose,goal,setGoal,language,setLanguage,focus,setFocus,observations:observed,observed:observed.get(job.r_agent?.platform_id),stop,
           }}
           key={id}
           observed={observed.get(job.r_agent?.platform_id)}
           {...{ setResumeId, job, state, mutate, notify, navigate }}
           score={grade(job.role, job.journey.jd)}
-        />
+        />}
+        </>
       ) : (
         <JobList
           {...{ jobs, view, setView, msg }}
@@ -530,7 +499,7 @@ function Detail({
     [action, task] = useState(j.next_action),
     [deadline, date] = useState(j.deadline),
     [note, record] = useState("");
-  const matches = matchMaterials(state.materials, j.role + " " + f.jd);
+  const matches = React.useMemo(()=>matchMaterials(state.materials, j.role + " " + f.jd),[state.materials,j.role,f.jd]);
   const resumes = state.resumes.filter((r) => r.job_id === j.id);
   const done = closed.includes(j.status),
     sent = hasSubmission(j,observed);
@@ -575,14 +544,7 @@ function Detail({
         ...new Set(matches.flatMap((x) => x.hits)),
       ].join(", "),
       matched_material_ids: matches.map((x) => x.m.id),
-      resume_draft: [
-        "应聘方向 · " + j.role,
-        ...matches.map(({ m }) =>
-          [m.title, m.resume_phrasing || m.body, m.quantified_results]
-            .filter(Boolean)
-            .join("\n"),
-        ),
-      ].join("\n\n"),
+      resume_draft: localHighlights(j,matches),
       revision_notes: research,
     };
     save(
@@ -600,12 +562,6 @@ function Detail({
   }
   return (
     <section>
-      <div className="flowRow">
-        <h2>
-          {j.company} · {j.role}
-        </h2>
-        <b>{j.status}</b>
-      </div>
       <p>
         申请截止日　{j.deadline || "原文未明确"}　
         {f.due && "下一步 " + fmt(f.due)}
@@ -621,9 +577,9 @@ function Detail({
           done ? null : (
             <>
               {" "}
-              <a target="_blank" rel="noreferrer" href={j.job_link}>
+              {j.job_link && <a target="_blank" rel="noreferrer" href={j.job_link}>
                 打开申请页面 ↗
-              </a>
+              </a>}
               {!sent ? (
                 <button
                   className="go"
@@ -810,12 +766,6 @@ function Detail({
           </>
         )}
       </details>
-      <h3>时间线</h3>
-      {[...f.log].reverse().map((x, i) => (
-        <p key={i}>
-          <small>{fmt(x.at)}</small>　{x.note}
-        </p>
-      ))}
       {!done &&
         [
           ["offer", "收到 Offer"],

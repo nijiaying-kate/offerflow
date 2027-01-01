@@ -31,6 +31,7 @@ test("Guopin paste, review, record and reserve quota after reload", async ({
   await expect(page.locator(".gp article")).toHaveCount(2);
   await expect(page.locator(".gp article")).toContainText([/Example/, /Example/]);
   await click("今日求职");
+  await click("查看全部投递队列");
   await click("开始连续投递 →");
   await click("不宜投递 1");
   await expect(page.getByRole("dialog")).toContainText("限报名额已占用");

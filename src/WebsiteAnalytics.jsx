@@ -277,7 +277,7 @@ export default function WebsiteAnalytics() {
         fail(
           error?.error
             ? error
-            : { error: "请确认 OfferFlow 本地服务已启动，然后刷新重试。" },
+            : { error: "请确认 OfferBloom 本地服务已启动，然后刷新重试。" },
         );
       } finally {
         if (active.current === controller) {

@@ -1,7 +1,7 @@
 .interview-prep {
   max-width: 1120px;
   margin: auto;
-  color: #203e34;
+  color: var(--text);
 }
 .interview-prep :is(header, .prep-source, .prep-actions) {
   display: flex;
@@ -18,18 +18,18 @@
   align-items: center;
   gap: 6px;
   background: white;
-  border: 1px solid #d7e3dd;
+  border: 1px solid var(--rule);
   padding: 8px 12px;
   border-radius: 8px;
-  color: #185944;
+  color: var(--brand);
 }
 .interview-prep :is(.prep-add, .prep-save) {
-  background: #185944;
+  background: var(--brand);
   color: white;
-  border-color: #185944;
+  border-color: var(--brand);
 }
 .interview-prep button:hover:not(:disabled) {
-  border-color: #185944;
+  border-color: var(--brand);
 }
 .interview-prep .prep-layout {
   margin-top: 20px;
@@ -39,14 +39,14 @@
   gap: 18px;
 }
 .interview-prep :is(.prep-history, .prep-card) {
-  border: 1px solid #dce6e1;
+  border: 1px solid var(--rule);
   border-radius: 14px;
   background: white;
   padding: 18px;
   overflow-wrap: anywhere;
 }
 .interview-prep :is(p, span) {
-  color: #577065;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -66,7 +66,7 @@
   border-color: transparent;
 }
 .interview-prep .prep-history button[aria-pressed="true"] {
-  background: #e4f5ec;
+  background: var(--tint);
 }
 .interview-prep fieldset {
   margin: 0;

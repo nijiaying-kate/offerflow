@@ -54,6 +54,20 @@ test("bulk checks tracking duplicates, dates, host and quota before writing", ()
   expect(() => importGP(seed(), gpRows(one), new Set([0]))).toThrow();
   expect(clean("https://u:p@example.com")).toBe("");
 });
+test("Guopin recalculates inferred quotas after edits and preserves group conflicts", () => {
+  const s = seed();
+  for (const job of s.jobs) delete job.desk.limit;
+  s.jobs[1].notes = "每人只能申请2个岗位";
+  for (const row of queueOf(s)) {
+    expect(row.limit).toBe(1);
+    expect(row.blocks).toContain("同批次限额不一致");
+  }
+  s.jobs[0].notes = s.jobs[1].notes;
+  for (const row of queueOf(s)) {
+    expect(row.limit).toBe(2);
+    expect(row.blocks).not.toContain("同批次限额不一致");
+  }
+});
 test("uncertain result reserves group quota across reloads until released", () => {
   let s = seed();
   const [a, b] = queueOf(s);

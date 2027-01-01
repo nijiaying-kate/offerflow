@@ -1,6 +1,6 @@
 .rs {
-  --ink: #173f38;
-  --rule: #dce5e2;
+  --ink: var(--deep);
+
   color: var(--ink);
   max-width: 1860px;
   margin: auto;
@@ -25,7 +25,7 @@
 .rs a {
   background: none;
   border: 0;
-  color: #48625d;
+  color: var(--text);
   font-size: 13px;
   cursor: pointer;
   border-radius: 7px;
@@ -37,14 +37,14 @@
 .rs a:hover,
 .rs button[aria-current],
 .rs button[aria-pressed="true"] {
-  background: #e4f1ec;
-  color: #0c6351;
+  background: var(--tint);
+  color: var(--brand);
 }
 .rs button:disabled {
   opacity: 0.5;
 }
 .rs .rs-header button {
-  background: #165d50;
+  background: var(--brand);
   color: #fff;
   padding: 10px 15px;
 }
@@ -62,8 +62,8 @@
   border-radius: 7px 7px 0 0;
 }
 .rs .rs-tabs a[aria-current] {
-  color: #105e50;
-  background: #e4f1ec;
+  color: var(--brand);
+  background: var(--tint);
   border-color: currentColor;
   font-weight: 650;
 }
@@ -89,7 +89,7 @@
 }
 .rs nav h3 {
   font-size: 12px;
-  color: #647975;
+  color: var(--muted);
   margin: 10px;
   display: flex;
   justify-content: space-between;
@@ -142,7 +142,7 @@
   height: auto;
 }
 .rs-meta {
-  background: #f7faf9;
+  background: var(--wash);
   border-bottom: 1px solid var(--rule);
 }
 .rs-link {
@@ -164,14 +164,14 @@
   padding: 30px clamp(22px, 4vw, 68px);
   border: 0;
   border-radius: 0;
-  color: #263943;
+  color: var(--text);
   background: white;
   resize: vertical;
   white-space: pre-wrap;
 }
 .rs textarea.rs-editor:focus {
   outline: none;
-  box-shadow: inset 3px 0 #70af99;
+  box-shadow: inset 3px 0 var(--text);
 }
 .rs-notes {
   padding: 8px 16px;
@@ -476,8 +476,8 @@
 }
 .rs .rs-header button.rs-import {
   background: white;
-  color: #165d50;
-  border: 1px solid #b6d2ca;
+  color: var(--brand);
+  border: 1px solid var(--edge);
 }
 .rs-upload {
   border: 0;
@@ -511,14 +511,14 @@
   justify-items: center;
   padding: 28px 14px;
   margin: 18px 0;
-  border: 1px dashed #97bdb3;
-  background: #f5faf8;
-  color: #15614f;
+  border: 1px dashed var(--outline);
+  background: var(--wash);
+  color: var(--brand);
   overflow-wrap: anywhere;
 }
 .rs-upload button.rs-drop:is(:hover, [data-drag="true"]) {
-  background: #e0f0e9;
-  border-color: #165d50;
+  background: var(--tint);
+  border-color: var(--brand);
 }
 .rs-upload strong {
   font-size: 15px;
@@ -538,14 +538,14 @@
 .rs-upload span {
   font-size: 13px;
   line-height: 1.6;
-  color: #5c706a;
+  color: var(--muted);
 }
 .rs-upload [role="alert"],
 .rs-upload [role="status"] {
   color: #9e470f;
 }
 .rs-upload .rs-confirm {
-  background: #165d50;
+  background: var(--brand);
   color: #fff;
   padding: 10px 16px;
 }
@@ -558,7 +558,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding: 10px;
-  background: #f6f7f7;
+  background: var(--wash);
 }
 
 .rs-upload .rs-template-choice {
@@ -568,7 +568,7 @@
 }
 .rs-upload .rs-template-choice input {
   width: auto;
-  accent-color: #165d50;
+  accent-color: var(--brand);
 }
 .rs-original {
   width: 100%;
@@ -578,9 +578,9 @@
 }
 .rs-layout-note {
   font-size: 13px;
-  color: #47665d;
+  color: var(--text);
   padding: 10px 16px;
-  background: #f4f9f6;
+  background: var(--wash);
 }
 .rs-name strong {
   flex: 1;
@@ -588,7 +588,7 @@
 }
 .rs button.rs-export-layout {
   color: #fff;
-  background: #165d50;
+  background: var(--brand);
 }
 
 .rs-direction {
@@ -600,7 +600,7 @@
 .rs nav .rs-direction .rs-download {
   padding: 9px;
   justify-content: center;
-  color: #116858;
+  color: var(--brand);
 }
 .rs-direction > button:first-child {
   min-width: 0;
@@ -608,3 +608,7 @@
 .rs-direction > button > span {
   min-width: 0;
 }
+
+.rs-upload .impact, .rs .impact { min-width:0; max-width:100%; }
+.rs-upload .impact pre, .rs .impact pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:10rem; overflow:auto; }
+.rs-upload select { min-width:0; max-width:100%; }

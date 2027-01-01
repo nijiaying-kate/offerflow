@@ -22,13 +22,14 @@ export default function DirectBatch({state, mutate, notify}) {
     try {
       await mutate(s => applyDirectBatch(s, prepareDirectBatch(s, batch.data)));
       show(null);
-      notify("已保存到本机。没有向企业发送申请。");
+      const updates = batch.data.items.filter(item => item.update).length;
+      notify("已保存到本机 · 新增 " + (batch.rows.length - updates) + " · 更新 " + updates + "。没有向企业发送申请。");
     } catch(e) {
       notify(e.message, true);
     } finally { setBusy(false); }
   }
   return <>
-    <label style={{cursor:"pointer",color:"#246651",fontSize:13}}>
+    <label style={{cursor:"pointer",color:"var(--brand)",fontSize:13}}>
       导入岗位草稿
       <input type="file" accept=".json" aria-label="导入岗位草稿" onChange={read}
         style={{position:"absolute",width:1,height:1,opacity:0}} />

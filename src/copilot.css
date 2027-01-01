@@ -1,0 +1,198 @@
+.todayDesk .ofPilot {
+  padding: 12px 18px;
+  margin: 16px 0 18px;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--paper);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.ofPilot form,
+.ofBar,
+.ofHistory > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ofPilot form {
+  color: var(--brand);
+  padding-bottom: 5px;
+}
+.ofPilot form input {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+}
+.ofPilot button,
+.ofLearn button,
+.ofTasks button {
+  color: var(--deep);
+  padding: 5px 7px;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.ofPilot button:hover,
+.ofLearn button:hover,
+.ofTasks button:hover {
+  background: var(--tint);
+}
+.ofPilot button.ofPrimary {
+  background: var(--brand);
+  color: white;
+  padding: 8px 12px;
+}
+.ofPilot button.ofPrimary svg {
+  display: block;
+}
+.ofPilot button:disabled,
+.ofTasks button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ofBar {
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ofBar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ofBar input,
+.ofBar select,
+.ofWriter select {
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+  padding: 6px 9px;
+  font-size: 13px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--text);
+}
+.ofController .ofBar select,
+.ofController .ofWriter select {
+  min-width: 118px;
+  width: auto;
+}
+.ofController .ofBar {
+  margin-block: 8px;
+}
+.ofController .dispatchSteps span[aria-current="step"] {
+  background: var(--brand);
+  color: white;
+}
+.ofBar input[type="number"] {
+  width: 76px;
+}
+.ofPilot > .ofBar > button:first-child {
+  color: var(--muted);
+}
+.ofResponse {
+  padding: 12px 0 6px;
+  border-block: 1px solid var(--rule);
+  margin-top: 8px;
+}
+.ofResponse > .ofBar:first-child,
+.ofHistory > div {
+  justify-content: space-between;
+}
+.ofResponse p,
+.ofTasks p,
+.ofWriter p {
+  margin: 7px 0;
+}
+.ofPilot .ofAction {
+  display: block;
+  padding: 9px 0;
+}
+.ofTasks,
+.ofWriter {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 8px 0 2px;
+  overflow-wrap: anywhere;
+}
+.ofTasks summary,
+.ofWriter summary,
+.ofLearn summary,
+.ofResponse summary {
+  color: var(--deep);
+  cursor: pointer;
+  padding: 3px 0;
+}
+.ofHistory {
+  max-height: 225px;
+  overflow: auto;
+  font-size: 12px;
+}
+.ofHistory > div {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+  flex-wrap: wrap;
+}
+.ofCompare {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr auto;
+  gap: 14px;
+  align-items: start;
+  border-top: 1px solid var(--rule);
+  padding: 12px 0;
+  min-width: 0;
+}
+.ofCompare > div {
+  min-width: 0;
+}
+.ofCompare input[type="checkbox"] {
+  width: 16px;
+  vertical-align: middle;
+  accent-color: var(--brand);
+  margin-right: 8px;
+}
+.ofWriter pre,
+.ofPilot pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 270px;
+  overflow: auto;
+  font: inherit;
+  line-height: 1.7;
+}
+.ofLearn {
+  padding-bottom: 10px;
+}
+.ofLearn > div {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+@media (max-width: 700px) {
+  .todayDesk .ofPilot {
+    padding: 10px 12px;
+  }
+  .ofPilot form input,
+  .ofBar input,
+  .ofBar select {
+    font-size: 16px;
+  }
+  .ofCompare {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .ofPilot .ofBar {
+    gap: 3px;
+  }
+  .ofBar label {
+    min-width: 0;
+  }
+}

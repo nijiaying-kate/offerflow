@@ -38,6 +38,6 @@ test("regional channel totals, editing, job history, archive and resume links", 
   await click("已归档");
   await expect(field("Example Direct 进度")).toBeVisible();
   await click("全部岗位");
-  await click("Archived");
+  await click("已归档");
   await expect(page.locator(".tracker-table")).toContainText("Example Direct");
 });

@@ -8,6 +8,7 @@ import {
 } from "./personalLibrary.js";
 
 export default function PersonalLibrary({
+  navigation,
   tab,
   items,
   resumes,
@@ -23,10 +24,9 @@ export default function PersonalLibrary({
     [busy, lock] = useState(false);
   const hidden = tab === "素材" || tab === "性格分析";
   const suggestions = useMemo(
-    () => (hidden ? new Map() : collectSuggestions(items, resumes)),
-    [items, resumes, hidden],
+    () => collectSuggestions(items, resumes),
+    [items, resumes],
   );
-  if (hidden) return null;
   const review = tab === "集中确认";
   const custom = [
     ...new Set(
@@ -100,6 +100,9 @@ export default function PersonalLibrary({
       pending,
     };
   });
+  const pending = cards.filter(c => c.pending && !c.key.startsWith("private")).length;
+  const nav = navigation(pending);
+  if (hidden) return nav;
   const visible = cards.filter(
     (c) =>
       (!c.key.startsWith("private") || (tab === "个人资料" && privateOpen)) &&
@@ -158,6 +161,8 @@ export default function PersonalLibrary({
     }
   }
   return (
+    <>
+    {nav}
     <section className="personal-library">
       <div className="personal-tabs">
         <select aria-label="资料适用范围" value={scope} disabled={busy}
@@ -181,7 +186,7 @@ export default function PersonalLibrary({
           ),
         )}
         <span>
-          待核对 {cards.filter((c) => c.pending).length} 项 · 已确认{" "}
+          待核对 {pending} 项 · 已确认{" "}
           {cards.filter((c) => c.verified).length} 项
         </span>
       </div>
@@ -393,5 +398,6 @@ export default function PersonalLibrary({
         );
       })}
     </section>
+    </>
   );
 }

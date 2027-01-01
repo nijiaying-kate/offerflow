@@ -1,7 +1,7 @@
 .hub {
-  --green: #185944;
-  --line: #e2e9e4;
-  color: #213d34;
+
+  --line: var(--rule);
+  color: var(--text);
   max-width: 1610px;
   margin: auto;
 }
@@ -33,7 +33,7 @@
 }
 .hub button:hover,
 .hub a:hover {
-  background: #eaf3ed;
+  background: var(--rule);
 }
 .hub .hub-primary,
 .hub button[aria-pressed="true"] {
@@ -56,14 +56,14 @@
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   padding: 20px 0;
-  border-block: 1px solid #d8e3db;
+  border-block: 1px solid var(--rule);
   margin-bottom: 22px;
 }
 .hub-summary div {
   display: grid;
   gap: 8px;
   padding-left: clamp(10px, 2vw, 32px);
-  border-left: 1px solid #d8e3db;
+  border-left: 1px solid var(--rule);
 }
 .hub-summary div:first-child {
   border: 0;
@@ -71,7 +71,7 @@
 }
 .hub-summary span {
   font-size: 13px;
-  color: #5a746b;
+  color: var(--muted);
 }
 .hub-summary strong {
   font-size: 27px;
@@ -108,7 +108,7 @@
   text-align: left;
   padding: 9px 7px;
   font-size: 13px;
-  color: #2c433a;
+  color: var(--text);
   border-bottom: 1px solid var(--line);
   height: auto;
   position: static;
@@ -119,8 +119,8 @@
   min-width: 125px;
 }
 .hub th {
-  color: #647970;
-  background: #f5f8f6;
+  color: var(--muted);
+  background: var(--wash);
   font-weight: 500;
 }
 .hub td {
@@ -175,7 +175,7 @@
   color: #8b7871;
 }
 .hub td :is(input, select):is(:hover, :focus) {
-  border-color: #96baaa;
+  border-color: var(--quiet);
   background: white;
 }
 .hub td button,
@@ -192,12 +192,12 @@
 .hub p {
   font-size: 12px;
   line-height: 1.75;
-  color: #62796e;
+  color: var(--muted);
   margin: 10px 16px;
 }
 .hub .hub-add {
   padding: 10px 16px;
-  background: #f5faf7;
+  background: var(--wash);
   flex-wrap: wrap;
 }
 .hub-add input {

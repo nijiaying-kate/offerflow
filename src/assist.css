@@ -1,0 +1,225 @@
+.ofAssist {
+  min-width: 0;
+  max-width: 100%;
+  margin: 10px 0;
+  padding: 0 15px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--text);
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.ofMemory > .ofAssist {
+  margin: 0;
+}
+.ofAssist summary {
+  cursor: pointer;
+  color: var(--deep);
+  font-weight: 550;
+}
+.ofAssist > summary {
+  padding: 11px 0;
+}
+.ofAssist .assistContent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 0 14px;
+}
+.assistContent details {
+  padding: 8px 10px;
+  background: var(--tint);
+  border-radius: 10px;
+  min-width: 0;
+}
+.assistContent pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 18rem;
+  overflow: auto;
+  margin: 5px 0;
+  background: var(--side);
+  padding: 10px;
+  border-radius: 10px;
+  color: var(--text);
+}
+.assistContent small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.assistRow,
+.assistContent label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ofAssist .assistRow label {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  flex-wrap: nowrap;
+}
+.assistGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  gap: 6px;
+  align-items: start;
+}
+.assistContent button,
+.assistContent select,
+.assistContent input:not([type="checkbox"]),
+.assistContent textarea,
+.assistRow select,
+.assistRow input:not([type="checkbox"]),
+.assistRow button {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  font: inherit;
+  line-height: 1.45;
+  color: var(--deep);
+  padding: 7px 10px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.assistContent button,
+.assistRow button {
+  width: fit-content;
+  justify-self: start;
+  cursor: pointer;
+  background: var(--tint);
+  font-weight: 550;
+  white-space: normal;
+}
+.assistContent button:disabled,
+.assistRow button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.assistContent input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--brand);
+}
+.assistRow input[inputmode="numeric"] {
+  width: 7em;
+}
+.assistContent textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+}
+.assistContent a,
+.assistContent b {
+  color: var(--brand);
+}
+.ofWriter .assistRow {
+  margin-block: 8px;
+}
+@media (max-width: 600px) {
+  .ofAssist {
+    padding-inline: 10px;
+  }
+  .assistRow label {
+    flex-basis: 100%;
+  }
+  .assistRow select {
+    flex: auto;
+    max-width: 100%;
+  }
+}
+.rs nav select[aria-label="按语言查找简历"] {
+  max-width: 100%;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--rule);
+  padding: 6px 10px;
+  color: var(--deep);
+  background: var(--paper);
+  border-radius: 9px;
+}
+.focusBudget,
+.kitChecks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.focusBudget {
+  margin: 10px 0 3px;
+  color: var(--muted);
+}
+.focusBudget select,
+.focusBudget button {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--deep);
+  border-radius: 10px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.focusBudget button {
+  background: var(--tint);
+  margin-left: auto;
+}
+.kit {
+  scroll-margin-top: 90px;
+}
+.kit progress {
+  width: 100%;
+  height: 0.6rem;
+  accent-color: var(--brand);
+}
+.kitChecks label {
+  flex: 1 1 175px;
+}
+.ofAssist
+  .assistContent
+  :is(audio, input[type="file"], input[type="datetime-local"], select) {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.ofAssist .assistContent label {
+  min-width: 0;
+}
+.ofAssist .assistContent label:has(input[type="checkbox"]) {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 7px;
+}
+.ofAssist button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (max-width: 520px) {
+  .focusBudget {
+    gap: 4px;
+  }
+  .focusBudget button {
+    margin-left: 0;
+  }
+  .kitChecks label {
+    flex-basis: 140px;
+  }
+}
+
+/* Daily planning and local review */
+.p5Plan {margin-block: 4px; min-width: 0;}
+.p5Plan summary, .assistContent, .focusRow button span, .ofPilot .assistContent {overflow-wrap:anywhere;min-width:0;}
+.p5Plan .assistContent label, .ofPilot .assistContent label {font-size:14px;line-height:1.6}
+.p5Plan .assistContent input[type=checkbox], .ofPilot .assistContent input[type=checkbox] {width:auto;min-height:auto;accent-color:var(--brand)}
+.assistContent select,.assistContent input,.assistContent label, .assistRow select,.assistRow input {max-width:100%;min-width:0}
+.assistContent pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:22rem;overflow:auto;}
+.focusCard > small {display:block;line-height:1.55;margin:4px 0;color:var(--muted)}
+.focusRow small {line-height:1.5}

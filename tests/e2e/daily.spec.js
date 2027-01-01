@@ -42,20 +42,20 @@ test("Daily activity shows a newly applied job and respects a date correction", 
   await page.goto("/");
   await page.getByRole("button", { name: "岗位管理", exact: true }).click();
   await page
-    .getByRole("button", { name: "Add opportunity", exact: true })
+    .getByRole("button", { name: "新增岗位", exact: true })
     .first()
     .click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Company *", { exact: true }).fill("Example Daily");
-  await dialog.getByLabel("Role *", { exact: true }).fill("Analyst");
-  await dialog.getByLabel("Status", { exact: true }).selectOption("applied");
-  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await dialog.getByLabel("公司 *", { exact: true }).fill("Example Daily");
+  await dialog.getByLabel("职位 *", { exact: true }).fill("Analyst");
+  await dialog.getByLabel("状态", { exact: true }).selectOption("applied");
+  await dialog.getByRole("button", { name: "保存修改" }).click();
   await page.getByRole("button",{name:"今日求职",exact:true}).click();
   await page.getByRole("button", { name: "投递与复盘" }).click();
   const row = page.getByRole("button", { name: /Example Daily/ });
   await row.click();
   await dialog.getByLabel("实际投递日期（可补填或更正）").fill("2024-01-01");
-  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await dialog.getByRole("button", { name: "保存修改" }).click();
   await expect(row).toHaveCount(0);
   await page.getByLabel("查看日期").fill("2024-01-01");
   await expect(row).toBeVisible();
@@ -79,9 +79,9 @@ test("weekly review follows selected dates and retired navigation is absent", as
   await page.getByLabel("查看日期").fill("2025-01-09");
   await click("每周复盘");
   await click("填写周报");
-  await expect(page.getByLabel("Week starting *")).toHaveValue("2025-01-06");
-  await page.getByLabel("Next week priorities").fill("Practice");
-  await click("Save changes");
+  await expect(page.getByLabel("周起始日 *")).toHaveValue("2025-01-06");
+  await page.getByLabel("下周重点").fill("Practice");
+  await click("保存修改");
   await expect(page.getByText("Practice")).toBeVisible();
   await click("上一周");
   await expect(page.getByText("Practice")).not.toBeVisible();

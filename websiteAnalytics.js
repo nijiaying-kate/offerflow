@@ -18,7 +18,7 @@ const messages = {
   not_configured: "首次使用需要在本机连接一次 Cloudflare 只读令牌。",
   auth: "令牌无效或账户权限不足。请检查 Account Analytics 读取权限。",
   unavailable: "无法取得 Cloudflare 统计。请稍后重试。",
-  config: "未找到网站统计配置。请检查本机的 OfferFlow 站点设置。",
+  config: "未找到网站统计配置。请检查本机的 OfferBloom 站点设置。",
   keychain: "无法访问登录钥匙串。请检查本机的钥匙串及统计助手。",
   cancelled: "已取消连接，未保存令牌。",
   limit: "Cloudflare 请求过于频繁，请稍后重试。",

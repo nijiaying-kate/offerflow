@@ -1,3 +1,4 @@
+import { PlatformActions } from "./PlatformActions";
 import {QueueFocus,useQueueTarget} from "./QueueFocus";
 import { pendingApplication } from "./lifecycle";
 import GuopinCities from "./GuopinCities.jsx";
@@ -54,7 +55,7 @@ const filters = {
     ),
   已归档: (j) => j.is_archived,
 };
-export default function Guopin({ state,jobs, open, mutate, notify }) {
+export default function Guopin({ openJob, state,jobs, open, mutate, notify }) {
   const target=useQueueTarget(state.jobs);
   const rules = state.guopinExclusions;
   const [queue, setQueue] = useState([]),
@@ -105,13 +106,14 @@ export default function Guopin({ state,jobs, open, mutate, notify }) {
       if (!detail?.rows)
         return setMessage("连接失败，请重新加载扩展并刷新页面。");
       const seen = new Set(jobs.map((j) => j.job_link));
-      let blocked = 0;
+      let blocked = 0, invalid = 0;
       const rows = detail.rows.filter((j) => {
         if (exclusionReason({...j, source:"国聘网"}, rules)) {
           blocked++;
           return false;
         }
-        if (!valid(j.job_link) || seen.has(j.job_link)) return false;
+        if (!valid(j.job_link)) { invalid++; return false; }
+        if (seen.has(j.job_link)) return false;
         seen.add(j.job_link);
         if (!validDate(j.deadline)) j.deadline = "";
         return true;
@@ -121,10 +123,10 @@ export default function Guopin({ state,jobs, open, mutate, notify }) {
         "新增待核对 " +
           rows.length +
           " · 重复 " +
-          (detail.rows.length - rows.length - blocked) +
+          (detail.rows.length - rows.length - blocked - invalid) +
           (blocked ? " · 按个人选择跳过 " + blocked : "") +
           " · 未识别 " +
-          detail.failed +
+          ((detail.failed || 0) + invalid) +
           (rows.length || blocked ? "" : "。请打开职位详情页，或手动录入。"),
       );
     }
@@ -252,12 +254,12 @@ export default function Guopin({ state,jobs, open, mutate, notify }) {
           <button disabled={saving} onClick={() => change([], false, undo.id)}>撤销归档</button>
         </div>
       );
-  if (selectedFilter === "三城") return <GuopinCities {...{state,mutate,open,archiveProps,notify,decided,undoNode}} back={() => select(null)} />;
+  if (selectedFilter === "三城") return <GuopinCities {...{state,mutate,open,openJob,archiveProps,notify,decided,undoNode}} back={() => select(null)} />;
   if (selectedFilter === "筛选后待投递") {
-    return <GuopinShortlist {...{ state, open, mutate, saving, toggle }} back={() => select(null)} />;
+    return <GuopinShortlist {...{ state, open, openJob, mutate, saving, toggle }} back={() => select(null)} />;
   }
   if (selectedFilter === "一月截止") {
-    return <GuopinMonth {...{month, summary, open, decided, ratings, toggle, saving}} back={() => select(null)} />;
+    return <GuopinMonth {...{month, summary, open, openJob, decided, ratings, toggle, saving}} back={() => select(null)} />;
   }
   return (
     <section className="gp">
@@ -369,6 +371,7 @@ export default function Guopin({ state,jobs, open, mutate, notify }) {
           </button>
         ))}
         <input
+          type="search" aria-label="搜索国聘岗位"
           placeholder="搜索单位、职位、地点或简历"
           value={query}
           onChange={(e) => search(e.target.value)}
@@ -407,7 +410,7 @@ export default function Guopin({ state,jobs, open, mutate, notify }) {
         </article>
       )}
       {pinned ? (
-        <PriorityList {...{ companies, visible, ratings, open, decided, archiveProps }} />
+        <PriorityList {...{ companies, visible, ratings, open, decided, archiveProps, openJob, mutate, notify }} />
       ) : visible.map((j) => (
         <article key={j.id}>
           {active(j) && !j.is_archived && !decided(j) && (
@@ -435,7 +438,7 @@ export default function Guopin({ state,jobs, open, mutate, notify }) {
             <br />
             {j.company} · {j.location || "地点待补充"}
           </button>
-          <span>{j.is_archived ? "已归档" : decided(j) && j.status === "to_review" ? "未投递" : stages[j.status]}</span>
+          <span className={j.is_archived || decided(j) && j.status === "to_review" ? "" : "status-" + j.status}>{j.is_archived ? "已归档" : decided(j) && j.status === "to_review" ? "未投递" : stages[j.status]}</span>
           <span className={pending(j) && urgency(j.deadline) ? "gp-due" : ""}>
             {j.deadline
               ? (pending(j) && urgency(j.deadline) === "past"
@@ -448,6 +451,7 @@ export default function Guopin({ state,jobs, open, mutate, notify }) {
               原文 ↗
             </a>
           )}
+          <PlatformActions job={j} disabled={saving} {...{openJob, mutate, notify}} />
           <ArchiveButtons job={j} {...archiveProps} />
           {(decided(j) || (j.is_archived && j.guopin?.decision)) && (
             <DecisionDetails job={j} decision={j.guopin.decision} />

@@ -636,7 +636,7 @@ export default function VisualResume({
       </div>
       {!expand && (
         <details className="wl-options">
-          <summary>更多操作 · 创建岗位版、关联岗位和保存快照</summary>
+          <summary>更多工具 · 岗位版、关联岗位、快照与简历优化</summary>
           <fieldset disabled={locked}>
             <div className="rs-tools">
               <button onClick={() => copy(record.resume_draft)}>

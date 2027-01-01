@@ -6,8 +6,8 @@
   gap: 8px;
 }
 .gp .gm-link {
-  color: #096b61;
-  border-color: #a6cfc6;
+  color: var(--brand);
+  border-color: var(--outline);
   font-weight: 600;
 }
 .gp-month header {
@@ -17,7 +17,7 @@
   font-size: 18px;
 }
 .gm-table {
-  border: 1px solid #d9e4df;
+  border: 1px solid var(--rule);
   border-radius: 14px;
   overflow: hidden;
   background: white;
@@ -28,20 +28,20 @@
   align-items: center;
   gap: 16px;
   padding: 15px 20px;
-  color: #193c3b;
+  color: var(--deep);
   line-height: 1.6;
 }
 .gm-row + .gm-row {
-  border-top: 1px solid #e2ebe8;
+  border-top: 1px solid var(--rule);
 }
 .gm-row:hover {
-  background: #f8fbfa;
+  background: var(--wash);
 }
 .gm-label,
 .gm-label:hover {
   font-size: 13px;
-  background: #edf5f2;
-  color: #42625c;
+  background: var(--rule);
+  color: var(--text);
   padding-block: 11px;
 }
 .gm-row time {
@@ -54,7 +54,7 @@
 }
 .gm-row small {
   display: block;
-  color: #56716d;
+  color: var(--muted);
   font-size: 13px;
   margin-top: 3px;
 }
@@ -71,17 +71,17 @@
 }
 .gp .gm-job:hover b {
   text-decoration: underline;
-  color: #096b61;
+  color: var(--brand);
 }
 .gm-job b {
   font-size: 15px;
 }
 .gm-row [data-status] {
   font-weight: 600;
-  color: #617471;
+  color: var(--muted);
 }
 .gm-row [data-status="已投递"] {
-  color: #08725e;
+  color: var(--brand);
 }
 .gm-row [data-status="未投递"] {
   color: #995018;

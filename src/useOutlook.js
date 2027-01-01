@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   mailboxOf,
-  agenda,
   localTime,
   readMessage,
   saveMails,
-  sortTime,
 } from "./mail";
 
 const autoKey = "offerflow:auto-mail";
@@ -48,7 +46,7 @@ export function useOutlook(state, mutate, notify) {
   const [domestic, setDomestic] = useState(() => saved(guopinKey));
   // Configuring the dedicated local file opts this account into summary import.
   const sameAccount = !!guopin && guopin.email === domestic.email;
-  const receivingGuopin = !!guopin && !(sameAccount && domestic.paused);
+  const receivingGuopin = !!guopin && !((!domestic.email || sameAccount) && domestic.paused);
   function receiveGuopin(on, updated = sameAccount ? domestic.updated : "") {
     const setting = { email: guopin.email, paused: !on, updated };
     localStorage.setItem(guopinKey, JSON.stringify(setting));
@@ -79,6 +77,8 @@ export function useOutlook(state, mutate, notify) {
   const [now, tick] = useState(Date.now);
   const run = useRef(new Set()),
     ready = !!state;
+  const active = useRef(true);
+  useEffect(()=>()=>{active.current=false;},[]);
   function schedule(source) {
     const value = source ? { source, email: config.email } : {};
     localStorage.setItem(autoKey, JSON.stringify(value));
@@ -94,6 +94,7 @@ export function useOutlook(state, mutate, notify) {
     report("");
     try {
       const data = await call(source, "sync");
+      if (!active.current) return;
       const expected = source === "guopin" ? guopin?.email : config.email;
       if (!expected || data.email !== expected || !Array.isArray(data.messages))
         throw Error("求职账号已变更，请刷新页面核实后再同步。");
@@ -107,6 +108,7 @@ export function useOutlook(state, mutate, notify) {
           added = next.mail.length - (s.mail?.length || 0);
           return next;
         });
+      if (!active.current) return;
       if (source === "guopin") {
         setGuopin({
           email: data.email,
@@ -141,6 +143,7 @@ export function useOutlook(state, mutate, notify) {
       setLast(record);
       if (manual || added) notify("已同步求职邮件，新增 " + added + " 封");
     } catch (e) {
+      if (!active.current) return;
       report(e.message);
       if (!manual) {
         if (source === "guopin") receiveGuopin(false);
@@ -296,49 +299,6 @@ export function useOutlook(state, mutate, notify) {
     const timer = setInterval(() => tick(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
-  useEffect(() => {
-    if (
-      (!alerts.outlook && !alerts.guopin) ||
-      !state ||
-      window.Notification?.permission !== "granted"
-    )
-      return;
-    const items = agenda(state).filter(
-      (row) => row.mail && alerts[mailboxOf(row.mail)] && !row.uncertain,
-    );
-    const fresh = [];
-    for (const item of items) {
-      const delta = Date.parse(sortTime(item.at)) - now;
-      if (delta > 86400000 || delta < -900000) continue;
-      const key = [
-        "of-mail",
-        item.id,
-        item.at,
-        delta <= 0 ? 0 : delta <= 3600000 ? 1 : 24,
-      ].join(":");
-      if (!localStorage.getItem(key)) fresh.push({ key, item });
-    }
-    if (!fresh.length) return;
-    try {
-      const notice = new Notification(
-        "OfferFlow · " + fresh.length + " 项求职安排临近",
-        {
-          body:
-            fresh[0].item.label +
-            " · " +
-            fresh[0].item.at.replace("T", " ") +
-            "，打开工作台核对。",
-          tag: "of-mail",
-        },
-      );
-      notice.onclick = () => {
-        window.focus();
-        window.location.hash = "plan";
-        notice.close();
-      };
-      fresh.forEach(({ key }) => localStorage.setItem(key, "1"));
-    } catch {}
-  }, [now, alerts, state?.mail]);
   async function toggleAlerts(account) {
     const on = !alerts[account];
     if (

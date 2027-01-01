@@ -18,7 +18,7 @@ test("five sections, shortcuts and legacy platform addresses", async ({
   await expect(page).toHaveURL(/#tracker$/);
   await page.goBack();
   await expect(page.locator(".todayDesk")).toBeVisible();
-  await click("Settings & data");
+  await click("设置与数据");
   await click("查看网站访问统计");
   await expect(page).toHaveURL(/#website$/);
   await click("招聘平台");
@@ -56,14 +56,14 @@ test("existing posting can be carried into the workflow without starting analysi
 }) => {
   await page.goto("/#tracker");
   await page
-    .getByRole("button", { name: "Add opportunity", exact: true })
+    .getByRole("button", { name: "新增岗位", exact: true })
     .first()
     .click();
   const form = page.getByRole("dialog");
-  await form.getByLabel("Company *", { exact: true }).fill("Sample");
-  await form.getByLabel("Role *", { exact: true }).fill("Engineer");
-  await form.getByLabel("Job link").fill("https://example.org/jobs/old");
-  await form.getByRole("button", { name: "Save changes" }).click();
+  await form.getByLabel("公司 *", { exact: true }).fill("Sample");
+  await form.getByLabel("职位 *", { exact: true }).fill("Engineer");
+  await form.getByLabel("岗位链接").fill("https://example.org/jobs/old");
+  await form.getByRole("button", { name: "保存修改" }).click();
   await page.getByText("带入全流程 →").click();
   await expect(page.getByLabel(/岗位链接 · HTTPS/)).toHaveValue(
     "https://example.org/jobs/old",

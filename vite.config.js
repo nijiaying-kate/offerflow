@@ -35,6 +35,22 @@ export default defineConfig(({ command, mode }) => {
     }
   }
   return {
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          // Keep platform event listeners eager, but cache their code independently.
+          if (/\/src\/(Guopin|RecruitAgent|LinkedIn)\.jsx$/.test(id)) return "platforms";
+          if (!id.includes("/node_modules/")) return;
+          if (/\/node_modules\/(?:react|react-dom|scheduler)\//.test(id)) return "react-runtime";
+          if (id.includes("/node_modules/zod/")) return "validation";
+          if (id.includes("/node_modules/dexie/")) return "local-store";
+          if (id.includes("/node_modules/lucide-react/")) return "icons";
+          if (id.includes("/node_modules/papaparse/")) return "csv";
+        },
+      },
+    },
+  },
   define: { "import.meta.env.LOCAL_RESUME_SKILLS": JSON.stringify(localSkills), "import.meta.env.EXPERIENCE_DEFAULTS": JSON.stringify(defaults) },
   plugins: [react(), {
     name: "local-candidate-profile",

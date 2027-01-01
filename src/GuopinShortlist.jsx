@@ -107,7 +107,7 @@ function openJobs(rows) {
 }
 export default function GuopinShortlist({
   state,
-  open,
+  open, openJob,
   mutate,
   back,
   toggle,
@@ -137,7 +137,7 @@ export default function GuopinShortlist({
           opened +
           " 个网页。" +
           (opened < batch.length
-            ? "如遇弹窗拦截，可点「打开网页」或重新加载 OfferFlow 扩展并刷新此页。"
+            ? "如遇弹窗拦截，可点「打开网页」或重新加载 OfferBloom 扩展并刷新此页。"
             : "") +
           "尚未提交。",
       );
@@ -173,7 +173,7 @@ export default function GuopinShortlist({
         return (
           <article key={j.id} className="gs-row">
             <span className="gs-index">{String(i + 1).padStart(2, "0")}</span>
-            <button className="gs-title" onClick={() => open("jobs", j)}>
+            <button className="gs-title" onClick={() => openJob(j)}>
               <b>{j.role}</b>
               <small>
                 {j.company} · {j.location || "地点待核实"}
@@ -190,6 +190,7 @@ export default function GuopinShortlist({
               <small>
                 {end} · {limit ? "已用 " + used + " / " + limit : "名额待核实"}
               </small>
+              <button onClick={() => open("jobs", j)}>编辑岗位</button>
             </div>
             {url && !reasons.length && (
               <a href={url} target="_blank" rel="noreferrer">

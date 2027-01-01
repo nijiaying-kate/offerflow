@@ -1,5 +1,5 @@
 .jpDirect {
-  color: #203e35;
+  color: var(--text);
   max-width: 1500px;
   margin: auto;
 }
@@ -19,7 +19,7 @@
   gap: 16px;
 }
 .jpDirect header p {
-  color: #60796d;
+  color: var(--muted);
   margin: 5px 0 0;
   font-size: 13px;
 }
@@ -33,7 +33,7 @@
 .jpOps button {
   border: 0;
   background: none;
-  color: #316151;
+  color: var(--text);
   border-radius: 7px;
   padding: 7px 9px;
   font-size: 13px;
@@ -49,10 +49,10 @@
 }
 .jpControls button:hover,
 .jpOps button:hover {
-  background: #edf5f1;
+  background: var(--rule);
 }
 .jpControls button[aria-pressed="true"] {
-  background: #185944;
+  background: var(--brand);
   color: white;
 }
 .jpControls .search-box {
@@ -61,7 +61,7 @@
   min-width: 0;
 }
 .jpDirect section {
-  border: 1px solid #dfe9e2;
+  border: 1px solid var(--rule);
   border-radius: 13px;
   overflow: hidden;
   background: white;
@@ -79,13 +79,13 @@
   font-size: 13px;
 }
 .jpHead {
-  background: #f5f8f6;
-  color: #61766b;
+  background: var(--wash);
+  color: var(--muted);
   padding-block: 11px;
   font-weight: 500;
 }
 .jpDirect article {
-  border-top: 1px solid #e5ece6;
+  border-top: 1px solid var(--rule);
 }
 .jpRole,
 .jpHiring,
@@ -104,7 +104,7 @@
 }
 .jpIdentity .jpStar {
   margin: -5px 0 0 -6px;
-  color: #647b71;
+  color: var(--muted);
   border: none;
   border-radius: 7px;
 }
@@ -124,31 +124,31 @@
 }
 .jpRole span,
 .jpNext {
-  color: #435a51;
+  color: var(--text);
 }
 .jpStage span {
   border-radius: 6px;
   font-weight: 550;
   font-size: 12px;
   padding: 3px 8px;
-  color: #53675e;
-  background: #f2f5f3;
+  color: var(--muted);
+  background: var(--wash);
 }
 .jpStage [data-group="ready"],
 .jpStage [data-group="review"] {
-  color: #155c49;
-  background: #dff3eb;
+  color: var(--brand);
+  background: var(--tint);
 }
 .jpStage [data-group="receipt"] {
   color: #94500d;
   background: #fff1d7;
 }
 .jpStage [data-group="sent"] {
-  color: #225f94;
-  background: #e8f2fe;
+  color: var(--brand);
+  background: var(--tint);
 }
 .jpDirect small {
-  color: #62776f;
+  color: var(--muted);
   font-size: 12px;
 }
 .jpDeadline strong,
@@ -170,7 +170,7 @@
 }
 .jpDirect summary {
   width: fit-content;
-  color: #246651;
+  color: var(--brand);
   cursor: pointer;
   font-size: 12px;
   gap: 4px;
@@ -180,7 +180,7 @@
   transform: rotate(180deg);
 }
 .jpDirect details > div {
-  background: #f6faf8;
+  background: var(--wash);
   border-radius: 8px;
   padding: 14px;
   margin: 0 20px 16px;
@@ -194,7 +194,7 @@
 }
 .jpEmpty {
   text-align: center;
-  color: #61766b;
+  color: var(--muted);
   padding: 38px 14px;
 }
 @media (max-width: 1210px) {
@@ -211,12 +211,12 @@
   }
   .jpNext:before {
     content: "下一步 · ";
-    color: #61766b;
+    color: var(--muted);
   }
   .jpHiring::before,
   .jpDeadline::before {
     font-size: 11px;
-    color: #647970;
+    color: var(--muted);
   }
   .jpHiring::before {
     content: "招聘类型";
@@ -248,4 +248,28 @@
   .jpDirect header h1 {
     font-size: 22px;
   }
+}
+
+.jpDirect .jpWave {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.jpWave b {
+  background: var(--rule);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-weight: 600;
+}
+.jpWave[data-wave="第一批"] b {
+  color: var(--brand);
+  background: var(--tint);
+}
+.jpWave[data-wave="第二批"] b {
+  color: #624395;
+  background: #f1ebfb;
 }

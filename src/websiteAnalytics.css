@@ -1,7 +1,7 @@
 .wa {
   max-width: 1280px;
   margin: auto;
-  color: #203e34;
+  color: var(--text);
   display: grid;
   gap: 18px;
   grid-template-columns: minmax(0, 1fr);
@@ -47,7 +47,7 @@
 }
 .wa-tools [role="group"] {
   border-radius: 10px;
-  background: #f0f5f3;
+  background: var(--wash);
   padding: 3px;
   gap: 2px;
 }
@@ -63,20 +63,20 @@
   box-shadow: 0 1px 4px #1039211a;
 }
 .wa-tools button:not(:disabled):hover {
-  background: #e0efe8;
+  background: var(--tint);
 }
 .wa .wa-refresh {
-  border: 1px solid #d7e3dd;
+  border: 1px solid var(--rule);
   padding: 8px 12px;
 }
 .wa .wa-caption {
   font-size: 12.5px;
-  color: #5a7067;
+  color: var(--muted);
   line-height: 1.7;
 }
 .wa-panel {
   padding: 22px;
-  border: 1px solid #dde6e1;
+  border: 1px solid var(--rule);
   border-radius: 15px;
   min-width: 0;
   background: white;
@@ -92,7 +92,7 @@
 }
 .wa-counts span {
   font-size: 13px;
-  color: #445e54;
+  color: var(--text);
 }
 .wa-counts strong {
   display: block;
@@ -107,10 +107,10 @@
   border-radius: 3px;
 }
 .wa .visits {
-  background: #197455;
+  background: var(--brand);
 }
 .wa .views {
-  background: #729fc3;
+  background: var(--outline);
 }
 .wa .wa-panel p.wa-caption {
   margin-top: 16px;
@@ -197,14 +197,14 @@
 .wa-meter {
   height: 6px;
   border-radius: 5px;
-  background: #eef4f0;
+  background: var(--rule);
   overflow: hidden;
 }
 .wa-meter i {
   display: block;
   height: 100%;
   min-width: 2px;
-  background: #479477;
+  background: var(--brand);
   border-radius: 5px;
 }
 .wa .wa-more {

@@ -40,7 +40,8 @@ export const isGPFact = (key) => confirmable.has(key);
 
 // Resolve before searching, so an unmatched query cannot reveal another variant.
 export function libraryForJob(library = [], job, track, lang) {
-  const rows = library.filter(r => r.lang === lang);
+  // Resume-only statements require an explicit insertion in the editor.
+  const rows = library.filter(r => r.lang === lang && !r.key.startsWith("fact:"));
   const base = rows.filter(r => !r.key.startsWith("gp:"));
   if (job.source !== "国聘网" || [job.direct_country, job.linkedin_country].some(c => c && c !== "CN")
       || /日本|東京|东京|大阪|京都|名古屋|Japan|Tokyo|Osaka|Kyoto|Nagoya/i.test(job.location || "")) return base;

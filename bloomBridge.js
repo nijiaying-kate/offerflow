@@ -16,8 +16,9 @@ export function bloomBridge(server) {
       res.setHeader("Content-Type", "application/json");
       if (
         req.method !== "POST" ||
-        req.headers.host !== "127.0.0.1:5173" ||
-        req.headers.origin !== "http://127.0.0.1:5173" ||
+        ![5173, 5174].includes(req.socket.localPort) ||
+        req.headers.host !== "127.0.0.1:" + req.socket.localPort ||
+        req.headers.origin !== "http://" + req.headers.host ||
         req.headers["sec-fetch-site"] !== "same-origin" ||
         req.socket.remoteAddress !== "127.0.0.1"
       )

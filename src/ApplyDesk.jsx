@@ -1,3 +1,4 @@
+import {FlightCheck} from "./DecisionTools";
 import WorkQueue from "./WorkQueue.jsx";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -28,7 +29,7 @@ const titles = Object.fromEntries(
 titles.approxYears = "全职年限 · 只用于约数";
 const langs = { zh: "中文", en: "English", ja: "日本語" };
 const stages = ["可处理", "待核实", "结果待查", "稍后", "不宜投递", "已记录"];
-export default function ApplyDesk({ state, platform, mutate, notify, observed, clock, navigate, openJob }) {
+export default function ApplyDesk({ focus,state, platform, mutate, notify, observed, clock, navigate, openJob }) {
   const [entries, feed] = useState([]);
   const [saving, save] = useState(false);
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function ApplyDesk({ state, platform, mutate, notify, observed, c
           连续投递 · {counts[0] + counts[1]}
         </button>
       ) : (
-        <WorkQueue {...{state,queue,observed,clock,navigate,openJob,start,mutate,notify}}>
+        <WorkQueue {...{focus,state,queue,observed,clock,navigate,openJob,start,mutate,notify}}>
           <div className="wqBatch">
             <small>国聘网 · LinkedIn 连续投递　可处理 {counts[0]} · 待核实 {counts[1]} · 结果待查 {counts[2]}</small>
             {fresh > 0 && (
@@ -802,6 +803,7 @@ function Panel({ row, state, act, busy, position, jump, queue }) {
             ))}
           </select>
           <ResumeFile key={chosen?.id} r={chosen} />
+          <FlightCheck job={j} state={state} resume={chosen||null} lang={lang}/>
           <Answers
             track={row.fit.track}
             job={j}

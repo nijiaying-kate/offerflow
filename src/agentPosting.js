@@ -15,7 +15,7 @@ export function agentPosting(id) {
   return new Promise((resolve, reject) => {
     const errors = {
       offline:
-        "请在 Chrome 启用或重新加载 OfferFlow 扩展，再刷新此页。也可从已登录的岗位页复制正文。",
+        "请在 Chrome 启用或重新加载 OfferBloom 扩展，再刷新此页。也可从已登录的岗位页复制正文。",
       busy: "扩展正在处理其他任务，请稍后重试。",
       login: "请先在当前 Chrome 登录 R-Agent，然后重试。",
       unavailable: "R-Agent 未返回完整岗位，请检查登录状态或岗位是否已下架。",

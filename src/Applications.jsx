@@ -1,7 +1,8 @@
+import { PlatformActions } from "./PlatformActions";
 
 import { isMynavi } from "./mynavi";
 import { isLinked, market } from "./linkedinJobs";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -12,11 +13,13 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { markets, stages, getPlatforms, summarize, urgency } from "./channels";
-import { newJob, newResume, safeUrl, upsert, today } from "./model";
+import { saveEdit, newJob, newResume, safeUrl, upsert, today } from "./model";
 
 import { directCountry, directQueue, deadlineText, hiringText } from "./directChannels";
 import "./applications.css";
 
+import ReviewCenter from "./ReviewCenter";
+import { FormDesk } from "./FormDesk";
 export function Cell({
   value,
   label,
@@ -27,6 +30,7 @@ export function Cell({
   ...rest
 }) {
   const [draft, set] = useState(null);
+  const original=useRef(value);
   const [error, warn] = useState("");
   async function save(raw) {
     if (raw === null) return;
@@ -46,6 +50,10 @@ export function Cell({
       warn("");
       return;
     }
+    if (value !== original.current) {
+      warn("该项已在别处修改，草稿已保留。按 Esc 查看最新内容。");
+      return;
+    }
     try {
       await onSave(v);
       set((d) => (d === raw ? null : d));
@@ -63,6 +71,7 @@ export function Cell({
         min={type === "number" ? 0 : undefined}
         placeholder={placeholder}
         onChange={(e) => {
+          if(draft===null) original.current=value;
           set(e.target.value);
           warn("");
         }}
@@ -185,7 +194,7 @@ function Add({ direct, country, save, close }) {
     </form>
   );
 }
-export default function Applications({
+export default function Applications({ openJob,observed=new Map(),
   state,
   mutate,
   notify,
@@ -291,9 +300,7 @@ export default function Applications({
   }
   const job = (j, changes) =>
     commit((s) => {
-      const old = s.jobs.find((x) => x.id === j.id);
-      if (!old) throw Error("岗位已删除");
-      return upsert(s, "jobs", { ...old, ...changes });
+      return saveEdit(s, "jobs", j, { ...j, ...changes });
     });
   const action = (fn) => () => fn().catch(() => {});
   function title(d) {
@@ -332,7 +339,10 @@ export default function Applications({
       <button
         aria-label={archive ? "恢复" : "归档"}
         title={archive ? "恢复" : "归档"}
-        onClick={action(fn)}
+        onClick={action(async () => {
+          await fn();
+          notify(archive ? "已恢复本地记录" : "已归档，可在已归档中恢复");
+        })}
       >
         {archive ? <ArchiveRestore size={15} /> : <Archive size={15} />}
       </button>
@@ -362,6 +372,8 @@ export default function Applications({
           全部岗位 <ChevronRight size={14} />
         </button>
       </div>
+      <ReviewCenter {...{state,observed,mutate,notify,openJob}}/>
+      <FormDesk {...{state,mutate,notify,openJob}}/>
       <div className="hub-line hub-filters">
         <div className="hub-tools">
           {Object.entries({ ...markets, all: "全部" }).map(([id, name]) => (
@@ -591,6 +603,7 @@ export default function Applications({
                         value={j.company}
                         onSave={(v) => save("company", v)}
                       />
+                      <PlatformActions job={j} {...{openJob, mutate, notify}} />
                       {isMynavi(j) && <small>{j.source}</small>}
                       {isLinked(j) && <small>LinkedIn</small>}
                       {directQueue(j) === "receipt" && <small>提交结果未确认，请勿重投</small>}

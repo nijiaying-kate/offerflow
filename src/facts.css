@@ -1,0 +1,61 @@
+.factActions,
+.factVersion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.factVersion {
+  align-items: flex-start;
+  border-top: 1px solid var(--rule);
+  padding: 12px 0;
+  margin-top: 12px;
+}
+.factVersion > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.factPanel p {
+  margin: 6px 0;
+  line-height: 1.55;
+}
+.factPanel label {
+  display: block;
+  margin: 12px 0;
+}
+.factPanel :is(input:not([type="checkbox"]), textarea, select),
+.factActions select {
+  display: block;
+  padding: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: white;
+  max-width: 100%;
+  font: inherit;
+  margin: 5px 0;
+}
+.factPanel :is(input:not([type="checkbox"]), textarea) {
+  width: 100%;
+}
+.factPanel input[type="checkbox"] {
+  width: auto;
+  margin-right: 8px;
+}
+.factHome button,
+.factPanel button {
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: white;
+  color: var(--brand);
+  padding: 7px 11px;
+  cursor: pointer;
+  white-space: normal;
+}
+.factPanel a {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--brand);
+}
+.factHome button:disabled {
+  opacity: 0.55;
+}

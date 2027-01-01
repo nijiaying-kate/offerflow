@@ -14,21 +14,21 @@
 .li-work input,
 .li-work select,
 .li-work textarea {
-  border: 1px solid #dce3ec;
+  border: 1px solid var(--tint);
   background: white;
   border-radius: 6px;
   padding: 8px;
-  color: #263853;
+  color: var(--brand);
 }
 .li-work button:hover,
 .li-work tbody tr:hover {
-  background: #f2f7fb;
+  background: var(--tint);
 }
 .li-work button.li-main,
 .li-tabs button[aria-pressed="true"] {
-  background: #275fa7;
+  background: var(--brand);
   color: white;
-  border-color: #275fa7;
+  border-color: var(--brand);
 }
 .li-work button:disabled {
   opacity: 0.5;
@@ -36,10 +36,10 @@
 }
 .li-panel {
   padding: 16px 20px;
-  border: 1px solid #dce3ec;
+  border: 1px solid var(--tint);
   background: #fff;
   border-radius: 10px;
-  color: #506078;
+  color: var(--muted);
   line-height: 1.7;
 }
 .li-tabs {
@@ -61,8 +61,8 @@
   font-size: 13px;
 }
 .li-work th {
-  background: #eef3f9;
-  color: #54647a;
+  background: var(--wash);
+  color: var(--muted);
 }
 .li-work th:first-child {
   width: 38px;
@@ -87,7 +87,7 @@
 }
 .li-work td input:hover,
 .li-work td select:hover {
-  border-color: #adc2db;
+  border-color: var(--outline);
 }
 .li-work input[aria-label="公司"] {
   font-weight: 650;
@@ -95,14 +95,14 @@
 .li-work input[type="checkbox"] {
   width: 16px;
   height: 16px;
-  accent-color: #275fa7;
+  accent-color: var(--brand);
 }
 .li-work small {
   color: #96500d;
   padding-left: 4px;
 }
 .li-work td a {
-  color: #235da6;
+  color: var(--brand);
   font-weight: 600;
   margin-right: 5px;
 }
@@ -118,7 +118,7 @@
 .li-description {
   border: 0;
   border-radius: 12px;
-  color: #253047;
+  color: var(--text);
   width: min(760px, 92vw);
   max-height: 80vh;
   padding: 0;
@@ -131,7 +131,7 @@
   top: 0;
   background: white;
   padding: 12px 24px;
-  border-bottom: 1px solid #dce3ec;
+  border-bottom: 1px solid var(--tint);
 }
 .li-description article {
   padding: 24px;
@@ -141,7 +141,7 @@
 }
 .li-plan {
   border: 0;
-  border-top: 1px solid #e2e8ef;
+  border-top: 1px solid var(--rule);
   padding: 14px 0 4px;
   min-width: 0;
   margin-top: 8px;
@@ -174,7 +174,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
   line-height: 1.6;
-  color: #394960;
+  color: var(--text);
 }
 .li-work td:nth-child(2) {
   text-align: center;
@@ -224,18 +224,18 @@
   border-left: 0;
 }
 .li-chips button[aria-pressed="true"] {
-  background: #e8f1ff;
-  color: #194e97;
-  border-color: #a3bfec;
+  background: var(--tint);
+  color: var(--brand);
+  border-color: var(--outline);
 }
 .li-hint,
 .li-plan small {
   font-size: 12px;
-  color: #617087;
+  color: var(--muted);
 }
 .li-panel [role="status"] {
   padding: 6px 0 0;
-  color: #215592;
+  color: var(--brand);
   overflow-wrap: anywhere;
 }
 .li-panel input[type="checkbox"] {
@@ -254,7 +254,7 @@
   margin-top: 5px;
 }
 .li-work .li-reason b {
-  color: #11654d;
+  color: var(--brand);
   font-weight: 600;
 }
 .li-work .li-reason div + div b {

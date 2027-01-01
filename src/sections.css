@@ -11,19 +11,19 @@
   padding: 8px 14px;
   border-radius: 9px;
   background: transparent;
-  color: #53665f;
+  color: var(--muted);
   border: 1px solid transparent;
   font-weight: 600;
 }
 .sectionLinks button:hover,
 .deskRow:hover,
 .deskMetrics button:hover {
-  background: #edf6f3;
+  background: var(--tint);
 }
 .sectionLinks button[aria-current],
 .deskPanel header button {
-  background: #dff3eb;
-  color: #145d4c;
+  background: var(--tint);
+  color: var(--brand);
 }
 .deskMetrics {
   display: grid;
@@ -34,15 +34,15 @@
 .deskMetrics button,
 .deskPanel {
   background: white;
-  border: 1px solid #dde6e3;
+  border: 1px solid var(--rule);
   border-radius: 14px;
   text-align: left;
   padding: 20px;
-  color: #526861;
+  color: var(--muted);
 }
 .deskMetrics strong {
   display: block;
-  color: #153e35;
+  color: var(--deep);
   font-size: 28px;
   margin-top: 8px;
 }
@@ -69,8 +69,8 @@
   padding: 14px 4px;
   background: white;
   border: none;
-  border-top: 1px solid #edf1ef;
-  color: #34544a;
+  border-top: 1px solid var(--rule);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .deskRow .late {
@@ -90,7 +90,7 @@
 .prepareFlow {
   background: transparent;
   border: none;
-  color: #12624e;
+  color: var(--brand);
   padding: 6px 0 0;
   font-size: 12px;
 }

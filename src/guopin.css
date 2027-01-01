@@ -13,7 +13,7 @@
   gap: 12px;
 }
 .gp header {
-  background: #123f42;
+  background: var(--deep);
   color: white;
   padding: 26px;
   border-radius: 16px;
@@ -25,7 +25,7 @@
   margin: 5px 0;
 }
 .gp a {
-  color: #086963;
+  color: var(--brand);
   text-decoration: none;
   font-weight: 600;
 }
@@ -34,10 +34,10 @@
 .gp input,
 .gp textarea {
   padding: 10px 14px;
-  border: 1px solid #d6e2df;
+  border: 1px solid var(--rule);
   border-radius: 9px;
   background: white;
-  color: #234142;
+  color: var(--text);
   font: inherit;
 }
 .gp button {
@@ -49,10 +49,10 @@
 }
 .gp button:hover,
 .gp button[aria-pressed="true"] {
-  background: #ddf3ed;
+  background: var(--tint);
 }
 .gp button.gp-main {
-  background: #096b61;
+  background: var(--brand);
   color: white;
 }
 .gp-actions {
@@ -64,7 +64,7 @@
 .gp form,
 .gp article {
   background: white;
-  border: 1px solid #dfe7e6;
+  border: 1px solid var(--rule);
   border-radius: 12px;
   padding: 16px;
   margin-top: 10px;
@@ -112,8 +112,8 @@
   border-radius: 8px;
 }
 .gp-rating[data-kind="推荐"] {
-  color: #07594b;
-  background: #e1f5ee;
+  color: var(--deep);
+  background: var(--tint);
 }
 .gp-rating[data-kind="已排除"] {
   background: #f4f4f5;
@@ -121,7 +121,7 @@
 }
 .gp summary {
   cursor: pointer;
-  color: #13665f;
+  color: var(--brand);
   font-weight: 600;
 }
 .gp-rules {
@@ -130,10 +130,10 @@
 }
 .gp-review select {
   padding: 10px;
-  border: 1px solid #d6e2df;
+  border: 1px solid var(--rule);
   background: white;
   border-radius: 8px;
-  color: #234142;
+  color: var(--text);
 }
 .gp-review input,
 .gp-review select,
@@ -150,16 +150,16 @@
   align-items: center;
   gap: 8px;
   font-weight: 650;
-  color: #07594b;
-  border-color: #8bc9b8;
+  color: var(--deep);
+  border-color: var(--outline);
 }
 .gp button.gp-priority-button[aria-pressed="true"] {
-  background: #096b61;
-  border-color: #096b61;
+  background: var(--brand);
+  border-color: var(--brand);
   color: white;
 }
 .gp-priority {
-  border: 1px solid #cfdfdc;
+  border: 1px solid var(--edge);
   background: white;
   border-radius: 14px;
   overflow: hidden;
@@ -172,12 +172,12 @@
   flex-wrap: wrap;
   gap: 4px 18px;
   padding: 16px 20px;
-  background: #edf8f4;
-  color: #365e55;
+  background: var(--wash);
+  color: var(--text);
   font-size: 13px;
 }
 .gp-priority-top h3 {
-  color: #11483f;
+  color: var(--deep);
   font-size: 18px;
   margin: 0;
 }
@@ -187,20 +187,20 @@
   grid-template-columns: 34px minmax(0, 1fr) minmax(118px, 15%) 146px 80px 50px 128px;
   gap: 14px;
   padding: 14px 20px;
-  border-top: 1px solid #e4eeeb;
+  border-top: 1px solid var(--rule);
   overflow-wrap: anywhere;
 }
 .gp-priority-key {
   font-size: 13px;
-  color: #536a65;
+  color: var(--muted);
   padding-block: 9px;
 }
 .gp-priority-row > b {
   width: 28px;
   line-height: 28px;
   border-radius: 8px;
-  color: #096b61;
-  background: #e3f3ee;
+  color: var(--brand);
+  background: var(--tint);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -209,7 +209,7 @@
   border: 0;
   text-align: left;
   font-weight: 650;
-  color: #07594b;
+  color: var(--deep);
   font-size: 15px;
   background: transparent;
 }
@@ -217,15 +217,15 @@
 .gp-priority-title small {
   display: block;
   font-size: 13px;
-  color: #576863;
+  color: var(--muted);
   margin-top: 4px;
 }
 .gp-priority-stage {
   font-weight: 600;
   justify-self: start;
   padding: 3px 8px;
-  color: #234d47;
-  background: #eef4f2;
+  color: var(--brand);
+  background: var(--rule);
   border-radius: 6px;
   font-size: 13px;
 }
@@ -250,20 +250,20 @@
 
 .gp .gp-filters { gap: 8px; margin-bottom: 14px; }
 .gp-filters button[aria-pressed=true] {
-  background: #096b61;
+  background: var(--brand);
   color: white;
-  border-color: #096b61;
+  border-color: var(--brand);
 }
 .gp-caption, .gp-limit, .gp-decision small {
-  color: #526762;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.65;
 }
 .gp-decision {
   flex-basis: 100%;
-  background: #f6f9f8;
+  background: var(--wash);
   border-radius: 9px;
-  color: #263f3b;
+  color: var(--text);
   line-height: 1.7;
   padding: 10px 14px;
   display: grid;
@@ -271,8 +271,8 @@
   overflow-wrap: anywhere;
 }
 .gp-decision b, .gp-priority-stage[data-kind="能投"] {
-  color: #05604e;
-  background: #dcf2e9;
+  color: var(--deep);
+  background: var(--tint);
 }
 .gp-decision b {
   display: inline-block;
@@ -287,8 +287,8 @@
   color: #8b4b11;
 }
 .gp-decision[data-kind="备选"] b, .gp-priority-stage[data-kind="备选"] {
-  background: #e6edf8;
-  color: #3d5277;
+  background: var(--tint);
+  color: var(--text);
 }
 .gp-decline {
   display: flex;
@@ -303,9 +303,9 @@
   padding: 6px 10px;
   font-size: 13px;
   text-align: center;
-  border: 1px solid #cfddda;
+  border: 1px solid var(--edge);
   border-radius: 7px;
-  color: #434f50;
+  color: var(--text);
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -318,15 +318,15 @@
   border-radius: 5px;
   padding: 1px 5px;
   margin-left: 5px;
-  background: #edf2f1;
+  background: var(--rule);
   font-size: 12px;
 }
 .gp-undo {
   display: flex;
   gap: 10px;
   padding: 8px 14px;
-  color: #165b50;
-  background: #e4f5ef;
+  color: var(--brand);
+  background: var(--tint);
   align-items: center;
   justify-content: space-between;
   border-radius: 9px;
@@ -348,12 +348,12 @@
 }
 
 .gp-exclusions {
-  border: 1px solid #dfe7e6;
+  border: 1px solid var(--rule);
   border-radius: 12px;
   padding: 16px;
-  background: #f6faf9;
+  background: var(--wash);
   line-height: 1.6;
-  color: #214b46;
+  color: var(--brand);
 }
 .gp-exclusions h3 { margin: 0; font-size: 16px; }
 .gp-exclusions p { margin: 5px 0 10px; font-size: 13px; }
@@ -362,7 +362,7 @@
   gap: 8px 14px;
   flex-wrap: wrap;
   align-items: center;
-  border-top: 1px solid #dfe7e6;
+  border-top: 1px solid var(--rule);
   padding: 10px 0;
 }
 .gp-exclusions span { flex: 1 1 220px; overflow-wrap: anywhere; }

@@ -127,11 +127,12 @@ function requirementGroups(text, profile) {
 export function precisionGroups(job) {
   const text = (job.role+" "+(job.r_agent?.description||"").split(/求める能力|応募資格|【必須/)[0]).normalize("NFKC").toLowerCase();
   const ai = /\bai\b|人工知能|機械学習|深層学習|llm|machine learning/.test(text);
-  const groups = new Set(job.r_agent?.precisionGroups || []);
-  if (ai && /品質保証|信頼性|安全性|ロバスト|モデル.{0,6}(検証|評価|監査)|説明可能|不確実性/.test(text)) groups.add(1);
-  if (/金融|銀行|保険|証券|信用リスク|与信|fintech|決済|不正検知|カード/.test(job.company+" "+text) &&
-      (ai || /リスクモデル|モデル検証|スコアリング|予測モデル|データサイエン|信用リスク分析/.test(text))) groups.add(2);
-  if (ai && /研究開発|応用研究|研究員|研究者|先端研究|研究所|アルゴリズム開発|research scientist/.test(text)) groups.add(3);
+  const groups = new Set(job.r_agent?.financeGroups || []);
+  if (/金融|銀行|保険|証券|信用リスク|与信|fintech|決済|不正検知|カード/.test(job.company+" "+text)) {
+    if (/データサイエンティスト|data scientist/.test(text)) groups.add(1);
+    if (ai && /研究開発|応用研究|研究員|研究者|先端研究|研究所|アルゴリズム開発|research scientist/.test(text)) groups.add(2);
+    if (/機械学習|深層学習|machine learning|deep learning/.test(text)) groups.add(3);
+  }
   return [...groups].sort();
 }
 
@@ -558,7 +559,27 @@ export function analyze(job, profile = {}, customWeights = weights, conditions =
     eligibility = "exclude";
     risks.unshift("禁止应募："+blocks.join("、"));
   }
-  const ranked = /リーダー?|マネー?ジャー?|主任|係長|課長|部長|室長|本部長|責任者|管理職|シニア|リードエンジニア|チームリード|\b(?:lead|leader|manager|senior|director|principal|head of|mgr)\b/.test(title);
+  const ranked = /リーダー?|マネー?ジャー?|主任|係長|課長|部長|室長|本部長|責任者|管理職|シニア|リードエンジニア|チームリード|ディレクター|\b(?:ld|lead|leader|manager|senior|director|principal|head of|mgr)\b/.test(title);
+  // Choosing a domain does not waive a minimum shared by every domain.
+  const domainYears = mandatory.match(/(?:いずれか|何れか)の(?:領域|分野|業務)における\s*(\d+)年以上の実務経験/);
+  if (seniorOnly || (domainYears && +domainYears[1] >= 5 && +domainYears[1] > years && !acceptsResearch)) {
+    cap = Math.min(cap,74);
+    risks.unshift("实务年限不足：最高 B");
+  }
+  const onsite = (all+"\n"+norm(job.r_agent?.evidence)).split(/[。\n]/).some(line =>
+    /(?:客先|顧客先|取引先|お客様先)(?:での|に)?常駐/.test(line) &&
+    !/常駐(?:勤務)?(?:は|が|の予定は)?(?:なし|無し|ない|ありません|ございません|一切なし)/.test(line));
+  const prep = /データ(?:の)?(?:整備|抽出|加工)/.test(work) &&
+    /機械学習用|分析用データ|分析・機械学習に活用/.test(work) &&
+    !/モデル(?:の)?(?:構築|開発|設計|学習|実装|評価)/.test(primary);
+  const business = /事業開発|事業戦略|収益モデル設計/.test(work) && /ai|生成ai/.test(work) &&
+    !/モデル(?:の)?(?:構築|開発|学習|実装)/.test(primary);
+  if (onsite || prep || business) {
+    cap = Math.min(cap,64);
+    if (onsite) risks.unshift("客户常驻风险");
+    if (prep) risks.unshift("以数据准备为主，非模型开发");
+    if (business) risks.unshift("AI 商业化，非技术研发");
+  }
   const foreign = /外資(?:系)?(?:企業|会社|メーカー|大手|it|コンサル|金融|銀行|証券|保険|ベンダー|グローバル)|外資系/.test(
     title.replace(/外資[^、。/【】]{0,16}(?:向け|顧客|支援|担当|案件|クライアント)/g,"")
   ) || /(?:当社|弊社|当行)(?:は|が)[^。\n]{0,25}外資系(?:企業|会社|メーカー|ベンダー|銀行|金融機関)(?:です|である|として|であり)/.test(body+"\n"+norm(job.r_agent?.evidence));
@@ -702,7 +723,7 @@ export function importRagent(state, rows, profile, customWeights) {
         observed: row.observed,
         platform_id: row.platform_id,
         searchGroups,
-        precisionGroups: [...new Set([...(old?.precisionGroups||[]), ...(row.precisionGroups||[])])],
+        financeGroups: [...new Set([...(old?.financeGroups||[]), ...(row.precisionGroups||[])])],
         evidence: row.evidence ?? old?.evidence,
         verifiedAt: old?.verifiedAt,
         holidayDays: row.holidayDays ?? old?.holidayDays,
@@ -713,7 +734,7 @@ export function importRagent(state, rows, profile, customWeights) {
       },
     };
     const hash = JSON.stringify([
-      "candidate-fit-v7", source.r_agent.precisionGroups,
+      "candidate-fit-v7", source.r_agent.financeGroups,
       source.r_agent.evidence,
       source.r_agent.holidayDays,
       row.company,

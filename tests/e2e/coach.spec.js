@@ -29,6 +29,7 @@ test("AI workflow with fixture responses", async ({ page }) => {
         },
         prepare: {
           resume: "Analyst CV",
+          citations: [{ quote: "Analyst CV", ids: ["S1"] }],
         },
         interview: { feedback: "Add evidence", question: "Which project?" },
       }[kind],
@@ -48,8 +49,9 @@ test("AI workflow with fixture responses", async ({ page }) => {
     .fill("Analyzed 120 fictional survey responses.");
   await expect(page.getByText("编辑中", { exact: true })).toHaveCount(0);
   await openPage(page, "岗位管理");
-  await page.getByRole("button",{name:"求职全流程",exact:true}).click();
+  await page.getByRole("button", { name: "求职全流程", exact: true }).click();
   await expect(page.getByLabel("公司", { exact: true })).not.toBeVisible();
+  await page.getByLabel("主控目标").selectOption("full");
   await page.getByLabel(/岗位链接 · HTTPS/).evaluate((el) => {
     const clipboardData = new DataTransfer();
     clipboardData.setData("text/plain", "https://example.org/role/123");
@@ -66,7 +68,13 @@ test("AI workflow with fixture responses", async ({ page }) => {
   await page.getByText("提交回答并追问").click();
   await expect(page.getByText("Which project?")).toBeVisible();
   await page.reload();
+  await page.getByLabel("主控目标").selectOption("full");
   await expect(page.getByText("Add evidence")).toBeVisible();
+  for (let i = 0; i < 5; i++) {
+    const stage = page.locator("#step" + i);
+    await expect(stage).not.toHaveAttribute("open", "");
+    await stage.locator(":scope > summary").click();
+  }
   for (const text of [
     "Analyze customer metrics",
     "从相近经验切入",
@@ -77,7 +85,14 @@ test("AI workflow with fixture responses", async ({ page }) => {
   ])
     await expect(page.getByText(text, { exact: true })).toBeVisible();
   await expect(page.locator(".stageBody")).toHaveCount(7);
-  await expect(page.getByText("Analyst CV")).toBeVisible();
+  await expect(page.locator("#step4").getByText("Analyst CV")).toBeVisible();
+  const panel = page.locator(".agentPanel");
+  await expect(panel.locator("summary")).toContainText("6 / 6");
+  await panel.locator("summary").click();
+  await expect(panel.locator(".agentRow")).toHaveCount(6);
+  await expect(panel).toContainText("1 条引用");
+  await expect(panel).toContainText("附件");
+  await expect(panel).toContainText("1 次点评");
   await expect(
     page.getByRole("cell", { name: "Launch" }).locator("strong"),
   ).toHaveText("Launch");

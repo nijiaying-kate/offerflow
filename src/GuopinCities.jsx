@@ -84,7 +84,7 @@ function ImportReviews({ state, mutate, notify }) {
 export default function GuopinCities({
   state,
   mutate,
-  open,
+  open, openJob,
   archiveProps,
   back,
   notify,
@@ -185,10 +185,11 @@ export default function GuopinCities({
               <small>{j.location}</small>
             </time>
             <div>
-              <button className="gm-job" onClick={() => open(j)}>
+              <button className="gm-job" onClick={() => openJob(j)}>
                 <b>{j.role}</b>
                 <small>{j.company}</small>
               </button>
+              <button onClick={() => open("jobs", j)}>编辑岗位</button>
               <div className="gc-reason">{d.reason}</div>
               <small>限投 · {d.quota}</small>
               <small>

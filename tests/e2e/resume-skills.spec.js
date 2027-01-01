@@ -6,6 +6,7 @@ test("skill handoff and independent revision", async ({ page }) => {
   await click("简历工作室");
   await click("新建简历");
   await page.getByLabel("简历正文", { exact: true }).fill("Original evidence");
+  await page.locator(".rs-more > summary").click();
   await page.locator(".rs-skills > summary").click();
   await page.getByLabel("选择技能").selectOption("china-soe-resume");
   await page.getByLabel("岗位说明").fill("Example analyst");

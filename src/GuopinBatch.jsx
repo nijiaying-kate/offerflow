@@ -37,8 +37,11 @@ export default function GuopinBatch({
       skip([]);
       select("全部");
       search("");
-      say("已保存 " + picked.size + " 个岗位。未通过初筛的行没有写入。");
-      notify("已加入今日投递 · " + picked.size + " 个岗位");
+      const summary = "已保存到待评估 " + picked.size + " · 重复 " +
+        preview.filter(x => x.problem === "重复").length + " · 已排除 " +
+        preview.filter(x => x.blocked).length + " · 待核对或未选 " + rest.length;
+      say(summary);
+      notify(summary);
     } catch (e) {
       say(e.message);
     } finally {

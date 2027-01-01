@@ -1,0 +1,229 @@
+.ofMemory {
+  display: grid;
+  gap: 16px;
+  max-width: 960px;
+  margin: 16px auto;
+  overflow-wrap: anywhere;
+}
+.memoryPart {
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  padding: clamp(14px, 2.4vw, 24px);
+  background: var(--side);
+  min-width: 0;
+}
+.memoryPart h2,
+.dispatchGoal,
+.memoryCheck,
+.dispatchSteps,
+.ofController .flowRow {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.memoryPart h2 {
+  font-size: 17px;
+  margin: 0 0 9px;
+  color: var(--text);
+}
+.memoryPart h2 svg,
+.memoryPart summary span,
+.dispatchGoal,
+.ofController a {
+  color: var(--brand);
+}
+.memoryPart small,
+.ofController small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.memoryPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+.memoryPair label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+.memoryPair input,
+.memoryPair select,
+.memoryEntry textarea,
+.dispatchGoal select,
+.ofController select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  color: var(--text);
+  font: inherit;
+  border-radius: 9px;
+  padding: 9px 10px;
+}
+.memoryCheck {
+  margin: 10px 0;
+  flex-wrap: nowrap;
+  font-size: 13px;
+}
+.memoryCheck input {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--brand);
+}
+.memoryPart summary,
+.ofController summary {
+  cursor: pointer;
+  padding: 9px 0;
+  color: var(--deep);
+}
+.memoryPart details,
+.memoryPart article,
+.ofController details {
+  border-top: 1px solid var(--rule);
+  margin: 10px 0 0;
+}
+.memoryPart article,
+.memoryEntry {
+  padding-top: 14px;
+}
+.memoryPart p,
+.ofController pre {
+  white-space: pre-wrap;
+  font: inherit;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  margin: 6px 0;
+}
+.profile-sheet .memoryPrimary {
+  background: var(--brand);
+  color: white;
+  margin: 12px 6px 0 0;
+  padding: 9px 14px;
+  border-radius: 9px;
+}
+.profile-sheet .memoryPrimary:disabled {
+  background: var(--tint);
+  color: var(--muted);
+  cursor: default;
+}
+.ofController {
+  padding: 14px 0 18px;
+  border-block: 1px solid var(--rule);
+  margin: 14px 0;
+}
+.flow .dispatchGoal {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 6px 0;
+}
+.flow .dispatchGoal select {
+  width: auto;
+  font-size: 14px;
+}
+.dispatchSteps {
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.dispatchSteps span {
+  color: var(--deep);
+  background: var(--tint);
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+.ofController a {
+  display: inline-block;
+  font-size: 13px;
+  margin-top: 6px;
+}
+@media (max-width: 660px) {
+  .memoryPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .memoryPair input,
+  .memoryPair select,
+  .memoryEntry textarea {
+    font-size: 16px;
+  }
+  .ofController .flowRow {
+    gap: 4px;
+  }
+}
+.dailyDispatch {
+  color: var(--muted);
+  font-size: 12px;
+  padding-top: 10px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.dailyDispatch summary,
+.dailyDispatch a,
+.dailyDispatch button {
+  color: var(--brand);
+  cursor: pointer;
+  font-size: 13px;
+}
+.dailyDispatch > div {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 8px;
+}
+.dailyDispatch p {
+  margin: 4px 0;
+}
+.dailyDispatch button {
+  font-weight: 600;
+  text-align: left;
+  padding: 2px 0;
+}
+.ofController .agentPanel {
+  margin: 12px 0;
+  padding: 10px 14px;
+  background: var(--side);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.agentPanel summary {
+  color: var(--deep);
+  font-weight: 600;
+  cursor: pointer;
+}
+.agentRow {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.agentRow span,
+.agentRow small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.agentRow small[data-active="true"] {
+  color: var(--deep);
+  font-weight: 600;
+}
+.agentPanel ul {
+  padding-inline-start: 18px;
+}
+@media (max-width: 660px) {
+  .agentRow {
+    grid-template-columns: 1fr auto;
+    gap: 2px 6px;
+  }
+  .agentRow span {
+    grid-area: 2 / 1 / auto / -1;
+  }
+}

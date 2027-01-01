@@ -10,14 +10,14 @@ test("a Japanese website record shares one job with the overview and keeps chann
   await expect(page).toHaveURL(/#jp-direct$/);
   await button("添加企业").click();
   await expect(dialog.getByLabel("官网投递地区")).toHaveValue("JP");
-  await dialog.getByLabel("Company *", { exact: true }).fill("Example");
-  await dialog.getByLabel("Role *", { exact: true }).fill("Analyst");
+  await dialog.getByLabel("公司 *", { exact: true }).fill("Example");
+  await dialog.getByLabel("职位 *", { exact: true }).fill("Analyst");
   await dialog.getByLabel("招聘类型", { exact: true }).selectOption("graduate");
   await dialog.getByLabel("届别或经验要求").fill("2027");
   await dialog.getByLabel("未注明具体截止日期时").selectOption("capacity");
   await dialog.getByLabel("LinkedIn 投递记录").selectOption("applied");
   await dialog.getByLabel(/提交结果待核实/).check();
-  await button("Save changes").click();
+  await button("保存修改").click();
   await expect(button("待审 0")).toBeVisible();
   await expect(page.getByText("提交结果未确认，请勿重投。")).toBeVisible();
   await expect(button("已投递 0")).toBeVisible();
@@ -54,11 +54,11 @@ test("favorites are per role and independent of review and archive", async ({ pa
   const dialog = page.getByRole("dialog");
   for (const role of ["Analyst", "Engineer"]) {
     await button("添加企业").click();
-    await dialog.getByLabel("Company *", { exact: true }).fill("Example");
-    await dialog.getByLabel("Role *", { exact: true }).fill(role);
+    await dialog.getByLabel("公司 *", { exact: true }).fill("Example");
+    await dialog.getByLabel("职位 *", { exact: true }).fill(role);
     await dialog.getByLabel("招聘类型", { exact: true }).selectOption("graduate");
     if (role === "Analyst") await dialog.getByLabel(/待审问题/).fill("Which course?");
-    await button("Save changes").click();
+    await button("保存修改").click();
     await expect(dialog).toBeHidden();
   }
   const star = button("收藏 Example · Analyst");

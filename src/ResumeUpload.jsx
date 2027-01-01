@@ -1,3 +1,5 @@
+import { predecessors, suggestedBase } from "./resumeImpact";
+import { Impact } from "./ImpactPanel";
 import { useRef, useEffect, useState } from "react";
 import { Upload, X, FileText } from "lucide-react";
 import { readResumePair } from "./resumeImport";
@@ -8,10 +10,13 @@ export default function ResumeUpload({
   tabs = [],
   activeTab = "",
   refreshRole,
+  state,
+  observed,
 }) {
   const dialog = useRef(null),
     input = useRef(null),
     version = useRef(0);
+  const [parent, pick] = useState(null);
   const [item, setItem] = useState(null),
     [tab, setTab] = useState(activeTab),
     [error, setError] = useState(""),
@@ -26,6 +31,7 @@ export default function ResumeUpload({
     const id = ++version.current;
     setError("");
     setItem(null);
+    pick(null);
     setLoading(true);
     try {
       const result = await readResumePair(Array.from(files));
@@ -46,6 +52,11 @@ export default function ResumeUpload({
       ? directions.filter((r) => r.original.name === item.record.original.name)
       : [];
   const match = matches.length === 1 ? matches[0] : null;
+  const choices = predecessors(state?.resumes || [], item?.record);
+  const previous =
+    parent === null
+      ? suggestedBase(choices, item?.record)
+      : choices.find((x) => x.id === parent);
   async function replace() {
     if (!match || saving || loading) return;
     setSaving(true);
@@ -59,7 +70,9 @@ export default function ResumeUpload({
     setSaving(true);
     const record = item.record.is_template
       ? { ...item.record, resume_draft: "" }
-      : item.record;
+      : previous
+        ? { ...item.record, previousId: previous.id }
+        : item.record;
     if (
       await create(
         destination ? { ...record, resume_tab: destination } : record,
@@ -194,6 +207,26 @@ export default function ResumeUpload({
             ))}
           </datalist>
         </label>
+      )}
+      {!!choices.length && (
+        <label>
+          同语种对照版本
+          <select
+            aria-label="同语种对照版本"
+            value={previous?.id || ""}
+            onChange={(e) => pick(e.target.value)}
+          >
+            <option value="">独立保存，不关联旧版</option>
+            {choices.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {previous && (
+        <Impact {...{ state, previous, observed }} next={item.record} preview />
       )}
       {item?.record.resume_draft && (
         <div className="rs-extract">

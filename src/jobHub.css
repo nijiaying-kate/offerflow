@@ -1,0 +1,107 @@
+.jobHub,
+.jobPacket,
+.decisionCard,
+.factPanel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.jobHub h2 {
+  flex: 1 1 300px;
+  margin: 0;
+}
+.jobHub summary,
+.jobPacket summary,
+.factPanel summary,
+.flow .stageBody > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.decisionCard,
+.factPanel {
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 14px 0;
+  background: var(--wash);
+  color: var(--deep);
+}
+.decisionCard > strong {
+  font-size: 18px;
+  color: var(--brand);
+}
+.decisionCard dl,
+.jobPacket {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+.decisionCard dt,
+.factPanel small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.decisionCard dd {
+  margin: 4px 0;
+}
+.jobPacket {
+  margin: 16px 0;
+  align-items: start;
+}
+.jobPacket > details {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 12px;
+  color: var(--deep);
+}
+.jobPacket > details[open] {
+  grid-column: 1/-1;
+}
+.jobPacket p,
+.jobPacket pre,
+.factPanel p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24rem;
+  overflow: auto;
+}
+.jobPacket details details {
+  margin: 10px 0;
+}
+.flow .stageBody > summary h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.flow .jobHub .flowRow {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.jobHub button,
+.jobHub select,
+.jobPacket button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.flow .jobPacket > details {
+  margin: 0;
+}
+.jobHub .decisionCard dl div {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .flow section.jobHub {
+    padding: 12px;
+  }
+  .jobHub .decisionCard {
+    padding: 12px;
+  }
+  .jobHub .decisionCard dl,
+  .jobPacket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

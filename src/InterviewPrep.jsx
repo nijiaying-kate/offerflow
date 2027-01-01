@@ -1,3 +1,7 @@
+import {completionLimit} from "./mail";
+import MockPractice,{UnlinkedSessions} from "./MockPractice";
+import {QuestionBank,Countdown,Rehearsal} from "./InterviewTools";
+import { JobPacket } from "./JobHub";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { dateKey } from "./model";
@@ -43,6 +47,7 @@ export default function InterviewPrep({
   notify,
   navigate,
   openJob,
+  observed,
 }) {
   const [draft, set] = useState(() => fromRoute(state));
   const [dirty, mark] = useState(false);
@@ -54,10 +59,10 @@ export default function InterviewPrep({
     job &&
     (state.mail || [])
       .filter((mail) => mail.jobId === job.id)
-      .flatMap((mail) => mail.actions)
+      .flatMap((mail) => mail.actions.filter(a=>!completionLimit(a,mail)))
       .filter(
         (item) =>
-          !item.done &&
+          !item.done && !item.uncertain &&
           item.kind === "interview" &&
           item.at &&
           Date.parse(sortTime(item.at)) >= Date.now(),
@@ -178,7 +183,7 @@ export default function InterviewPrep({
     );
   }
 
-  const hasText = ["intro", "example", "questions", "feedback", "improve"].some(
+  const hasText = !!draft.preparedFor || ["intro", "example", "questions", "feedback", "improve"].some(
     (k) => draft[k].trim(),
   );
   return (
@@ -197,6 +202,8 @@ export default function InterviewPrep({
           新增一轮
         </button>
       </header>
+      <QuestionBank {...{notes,select,canLeave}}/>
+      <UnlinkedSessions state={state}/>
       <div className="prep-layout">
         <section className="prep-history">
           <h2>面试记录</h2>
@@ -222,7 +229,7 @@ export default function InterviewPrep({
                 关联岗位
                 <select
                   value={draft.jobId}
-                  onChange={(e) => change({ jobId: e.target.value })}
+                  onChange={(e) => change({ jobId: e.target.value, preparedFor: undefined, prepDone: undefined })}
                 >
                   <option value="">通用准备或自定义主题</option>
                   {state.jobs
@@ -256,6 +263,10 @@ export default function InterviewPrep({
             )}
             {job && (
               <div className="prep-link">
+                <Countdown {...{invite,draft,change}}/>
+                <MockPractice key={job.id} {...{state,job,observed,mutate,draft}}/>
+                <Rehearsal key={job.id+(draft.id||"")} {...{state,job,draft,change}}/>
+                <JobPacket job={job} state={state} current={draft.id}/>
                 {coach?.question && <p>上次练习题 · {coach.question}</p>}
                 {coach?.prep && (
                   <details>

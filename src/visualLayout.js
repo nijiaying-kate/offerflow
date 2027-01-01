@@ -15,7 +15,7 @@ const local = () =>
   location.protocol === "http:" &&
   ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
 const request = (body) => {
-  if (!local()) throw Error("请在本机 OfferFlow 中编辑。");
+  if (!local()) throw Error("请在本机 OfferBloom 中编辑。");
   return fetch("/_wordLayout", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-OfferFlow-Layout": "1" },

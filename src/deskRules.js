@@ -217,18 +217,30 @@ export const jdOf = (j) =>
 const groupOf = (j) => norm(j.desk?.group?.trim() || j.company);
 const idsOf = (j) =>
   [identity(j.job_link), identity(j.external_url)].filter(Boolean);
+const duplicateKeys = (j) => ({
+  links: idsOf(j),
+  role: norm(j.company) + "|" + norm(j.role),
+});
 export function indexJobs(state) {
   const byLink = new Map(),
     byRole = new Map(),
-    groups = new Map();
+    groups = new Map(),
+    keys = new Map(),
+    limits = new Map();
+  // Parse a posting only when its group is assessed, once per workspace snapshot.
+  function limitOf(job) {
+    if (!limits.has(job)) limits.set(job, job.desk?.limit || quota(jdOf(job)));
+    return limits.get(job);
+  }
   function add(m, k, j) {
     if (!m.has(k)) m.set(k, []);
     m.get(k).push(j);
   }
   for (const j of state.jobs) {
-    idsOf(j).forEach((k) => add(byLink, k, j));
-    if (j.company !== "待补充")
-      add(byRole, norm(j.company) + "|" + norm(j.role), j);
+    const key = duplicateKeys(j);
+    keys.set(j, key);
+    key.links.forEach((k) => add(byLink, k, j));
+    if (j.company !== "待补充") add(byRole, key.role, j);
     if (channel(j) === GP) add(groups, groupOf(j), j);
   }
   const facts = new Map(
@@ -241,7 +253,9 @@ export function indexJobs(state) {
   return {
     byLink,
     byRole,
+    keys,
     groups,
+    limitOf,
     facts,
     plans: loadPlans(),
     cn: dayCN(),
@@ -294,11 +308,10 @@ export function assess(j, index) {
     d = j.desk || {},
     date = gp ? index.cn : index.day;
   const { facts, byLink, byRole, groups, plans } = index;
-  const flags = [],
-    blocks = [],
-    roleKey = norm(j.company) + "|" + norm(j.role);
-  const related = (byRole.get(roleKey) || []).filter((x) => x.id !== j.id);
-  const same = idsOf(j)
+  const flags = [], blocks = [];
+  const { role, links } = index.keys.get(j) ?? duplicateKeys(j);
+  const related = (byRole.get(role) || []).filter((x) => x.id !== j.id);
+  const same = links
     .flatMap((k) => byLink.get(k) || [])
     .filter((x) => x.id !== j.id);
   if (same.some((x) => sent(x) || x.desk?.uncertain))
@@ -351,13 +364,7 @@ export function assess(j, index) {
     if (/专业代码|专业目录|应届|留学|境外|毕业时间|毕业年度/.test(jd))
       flags.push("核实专业、毕业窗口和应届身份");
     peers = (groups.get(groupOf(j)) || []).filter((x) => x.id !== j.id);
-    const limits = [
-      ...new Set(
-        [j, ...peers]
-          .map((x) => x.desk?.limit || quota(jdOf(x)))
-          .filter(Boolean),
-      ),
-    ];
+    const limits = [...new Set([j, ...peers].map(index.limitOf).filter(Boolean))];
     limit = limits.length ? Math.min(...limits) : undefined;
     const occupied = peers.filter((x) => sent(x) || x.desk?.uncertain);
     used = occupied.length;
@@ -461,22 +468,17 @@ export function assess(j, index) {
   };
 }
 export function queueOf(state, platform) {
+  const candidates = state.jobs.filter((j) => {
+    const source = channel(j);
+    if (!source || (platform && platform !== source)) return false;
+    return j.desk?.recorded || j.desk?.uncertain ||
+      (!sent(j) && !j.is_archived &&
+        ["to_apply", "to_review", "resume_in_progress"].includes(j.status) &&
+        !exclusionReason(j, state.guopinExclusions));
+  });
+  if (!candidates.length) return [];
   const index = indexJobs(state);
-  return state.jobs
-    .filter(
-      (j) =>
-        channel(j) &&
-        (!platform || platform === channel(j)) &&
-        (j.desk?.recorded ||
-          j.desk?.uncertain ||
-          (!sent(j) &&
-            !j.is_archived &&
-            !exclusionReason(j, state.guopinExclusions) &&
-            ["to_apply", "to_review", "resume_in_progress"].includes(
-              j.status,
-            ))),
-    )
-    .map((j) => assess(j, index))
+  return candidates.map((j) => assess(j, index))
     .sort(
       (a, b) =>
         (a.j.deadline || "9999").localeCompare(b.j.deadline || "9999") ||

@@ -125,7 +125,7 @@ export function outlookBridge(server) {
       host !== "127.0.0.1:" + req.socket.localPort ||
       origin !== "http://" + host
     )
-      return send(403, { error: "仅可从本机 OfferFlow 访问邮箱。" });
+      return send(403, { error: "仅可从本机 OfferBloom 访问邮箱。" });
     let action;
     try {
       let body = "";
@@ -165,7 +165,7 @@ export function outlookBridge(server) {
     if (action !== "sync") return send(400, { error: "无效的邮箱操作。" });
     if (!email)
       return send(409, {
-        error: "请在本机 .env.local 设置 OFFERFLOW_MAILBOX 后重启 OfferFlow。",
+        error: "请在本机 .env.local 设置 OFFERFLOW_MAILBOX 后重启 OfferBloom。",
       });
     if (busy) return send(409, { error: "正在读取 Outlook，请稍后再试。" });
     const unavailable = (code) =>

@@ -7,7 +7,7 @@ export default function CareerView() {
     [q, query] = useState(""),
     [sort, order] = useState(["due", 1]),
     [verify, filter] = useState(false);
-  const local = location.origin === "http://127.0.0.1:5173";
+  const local = ["http://127.0.0.1:5174", "http://127.0.0.1:5173"].includes(location.origin);
   useEffect(() => {
     if (!local) return;
     let closed = false,
@@ -46,7 +46,7 @@ export default function CareerView() {
   if (!local)
     return (
       <p>
-        请在本机启动 OfferFlow 并使用 127.0.0.1 的 5173
+        请在本机启动 OfferBloom 并使用 127.0.0.1 的 5174 或 5173
         端口查看好好生活求职清单。
       </p>
     );

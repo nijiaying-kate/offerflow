@@ -1,14 +1,16 @@
+import { PlatformActions } from "./PlatformActions";
 import {QueueFocus,useQueueTarget} from "./QueueFocus";
 import JobGrade, {gradeBreakdown} from "./JobGrade";
 import { db } from "./storage";
 import { useShortlist } from "./Shortlist";
-import { canFavorite, ready, inJobView } from "./mypage";
+import { canFavorite, ready as eligible, inJobView } from "./mypage";
 import { searches } from "../extension/search";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { precisionGroups, analyze, importRagent, weights, rescoreJobs, strictConditions, verifyHistory } from "./ragent";
 import { upsert } from "./model";
 import "./ragent.css";
 
+const ready = j => !j.desk?.later && eligible(j);
 const names = searches.map(([term])=>term);
 const applicationsPaused = false;
 const grades = ["S", "A", "B", "C", "D"];
@@ -29,7 +31,7 @@ function initialFilters() {
     time: params.get("view") === "yesterday" ? "yesterday" : ""};
 }
 
-export default function RAgent({ state, mutate, notify }) {
+export default function RAgent({ openJob, state, mutate, notify }) {
   const target=useQueueTarget(state.jobs);
   const list = useShortlist();
   useEffect(()=>{
@@ -53,7 +55,10 @@ export default function RAgent({ state, mutate, notify }) {
       if (detail.pending) setMessage("正在核对官网收藏…");
       if (detail.saved) setMessage("官网已确认收藏");
       setInterest((prev) => ({ ...prev, [detail.id]: detail }));
-      if (detail.saved) localStorage.setItem("ragent-star-" + detail.id, "1");
+      if (detail.saved) {
+        try { localStorage.setItem("ragent-star-" + detail.id, "1"); }
+        catch { setMessage("官网已确认收藏，本地未能保存标记，请核对官网"); }
+      } else if (!detail.pending && !detail.error) setMessage("未收到收藏确认，请先核对官网");
       if (detail.error) setMessage(detail.error);
     }
     window.addEventListener("offerflow-interest", receive);
@@ -69,7 +74,7 @@ export default function RAgent({ state, mutate, notify }) {
       return import.meta.env.EXPERIENCE_DEFAULTS || {};
     }
   });
-  const lastKey = "precision-last-search";
+  const lastKey = "finance-last-search";
   const [last, setLast] = useState(() => localStorage.getItem(lastKey));
   const dateKey = () =>
     new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
@@ -80,6 +85,7 @@ export default function RAgent({ state, mutate, notify }) {
       ),
   );
 
+  const [query, search] = useState("");
   const [filters, setFilters] = useState(()=>target?{...defaults,status:""}:initialFilters());
   const [conditions,setConditions] = useState(() => {
     try { return {...strictConditions,...JSON.parse(localStorage.getItem("ragent-conditions"))}; }
@@ -131,7 +137,7 @@ export default function RAgent({ state, mutate, notify }) {
           if (row?.id===id && row.company) {
             const existing=jobs.find(j=>j.r_agent?.platform_id===id);
             // Older extensions can read the referral badge as the title.
-            if (existing && /^(企業スカウト|アドバイザー紹介)$/.test(row.title) &&
+            if (existing && /^(企業スカウト|アドバイザー紹介|おすすめ企業オファー)$/.test(row.title) &&
                 row.company.normalize("NFKC").trim()===existing.role.normalize("NFKC").trim()) {
               row.title=existing.role;
               row.company=existing.company;
@@ -345,8 +351,14 @@ export default function RAgent({ state, mutate, notify }) {
       importing.current = true;
       try {
         const { rows, groups, errors, time } = data;
+        let added = 0, updated = 0;
         if (groups) {
-          await mutate((s) => rescoreJobs(importRagent(s, rows, profile, weights).state,profile));
+          await mutate(s => {
+            const result = importRagent(s, rows, profile, weights);
+            added = result.added;
+            updated = result.updated;
+            return rescoreJobs(result.state, profile);
+          });
           const ids = rows
             .filter(
               (r) => r.isNew && (!data.started || data.started === data.date),
@@ -383,7 +395,7 @@ export default function RAgent({ state, mutate, notify }) {
           (data.salaryExcluded || 0) +
           " 条，去重筛选后 " +
           rows.length +
-          " 条，停止招聘 " +
+          " 条，新增 " + added + " · 更新 " + updated + " · 停止招聘 " +
           rows.filter((r) => r.observed === "closed").length +
           " 条" +
           (errors.length
@@ -432,7 +444,7 @@ export default function RAgent({ state, mutate, notify }) {
     setConfirm(false);
     setSelected([]);
     let count = 0,
-      review = 0,
+      review = 0, closed = 0, unsaved = 0,
       problem = "",
       chain = Promise.resolve();
     function receive({ detail }) {
@@ -443,53 +455,50 @@ export default function RAgent({ state, mutate, notify }) {
         chain.finally(() => {
           applying.current = false;
           setSyncing(false);
-          setMessage(
-            problem ||
-              (detail.cancel
-                ? "已取消"
-                : "官网显示已应募 " +
-                  count +
-                  " 条，待核实 " +
-                  review +
-                  " 条，未处理 " +
-                  pending.size +
-                  " 条。请核对保留的官网页面。"),
-          );
+          const summary = "官网已确认 " + count + " · 已截止 " + closed + " · 待核实 " + review + " · 未收到结果 " + pending.size;
+          const warning = unsaved ? " · " + unsaved + " 条未能写入本地" : "";
+          const uncertain = !!(problem || review || unsaved || pending.size);
+          const check = uncertain ? "。请先核对官网，避免重复应募。" : "";
+          const message = detail.cancel ? "已取消应募" : [problem, summary + warning + check].filter(Boolean).join(" · ");
+          setMessage(message);
+          notify(message, !detail.cancel && uncertain);
         });
         return;
       }
       if (!pending.delete(detail.id)) return;
       if (detail.observed === "requested") count++;
-      if (detail.observed === "review") review++;
+      if (detail.observed === "closed") closed++;
+      const observed = ["requested", "closed"].includes(detail.observed) ? detail.observed : "review";
+      if (observed === "review") review++;
       setMessage("正在逐一核实，剩余 " + pending.size + " 条");
       chain = chain
         .then(() =>
-          mutate((s) => ({
-            ...s,
-            jobs: s.jobs.map((j) =>
+          mutate((s) => {
+            if (!s.jobs.some(j => j.r_agent?.platform_id === detail.id))
+              throw Error("岗位已移除");
+            return { ...s, jobs: s.jobs.map((j) =>
               j.r_agent?.platform_id === detail.id
                 ? {
                     ...j,
+                    updated_at: new Date().toISOString(),
                     r_agent: {
                       ...j.r_agent,
-                      observed: detail.observed,
+                      observed: j.r_agent.observed === "requested" ? "requested" : observed,
                       analysis_hash: "",
                     },
                   }
                 : j,
-            ),
-          })),
+            ) };
+          }),
         )
-        .catch((e) => {
-          problem = e.message;
-        });
+        .catch(() => { unsaved++; });
     }
     const timeout = setTimeout(
       () =>
         receive({
           detail: {
             done: true,
-            error: "请在 Chrome 扩展管理页重新加载 OfferFlow R-Agent Extension v1.4.6，再刷新本页",
+            error: "请在 Chrome 扩展管理页重新加载 OfferBloom R-Agent Extension v1.4.6，再刷新本页",
           },
         }),
       6000,
@@ -504,6 +513,7 @@ export default function RAgent({ state, mutate, notify }) {
     .filter(j => {
       const id = j.r_agent?.platform_id;
       if (target && j.id!==target.id) return false;
+      if (query && ![j.company, j.role, j.location, id].join(" ").toLowerCase().includes(query.trim().toLowerCase())) return false;
       if (filters.group && !memberships.get(id)?.has(filters.group)) return false;
       if (filters.grade && j.analysis.grade !== filters.grade && j.analysis.gradeType !== filters.grade) return false;
       if (filters.status && !inJobView(j,filters.status,pageIds)) return false;
@@ -519,13 +529,22 @@ export default function RAgent({ state, mutate, notify }) {
     );
   async function update(job, changes) {
     try {
-      await mutate((s) => upsert(s, "jobs", { ...job, ...changes }));
+      await mutate((s) => {
+        const current = s.jobs.find(x => x.id === job.id);
+        if (!current || current.updated_at !== job.updated_at || current.status !== job.status)
+          throw Error("岗位已变化，请重新核对");
+        return upsert(s, "jobs", { ...current, ...changes,
+          r_agent: changes.r_agent ? { ...current.r_agent, observed: changes.r_agent.observed } : current.r_agent });
+      });
+      if (changes.r_agent) notify("已保存手动核实的应募状态");
+      return true;
     } catch (e) {
       notify(e.message, true);
+      return false;
     }
   }
   async function decline(job) {
-    await update(job, { status: "abandoned" });
+    if (!await update(job, { status: "abandoned" })) return;
     setDeclined(job);
     setSelected((ids) => ids.filter((id) => id !== job.id));
   }
@@ -564,35 +583,26 @@ export default function RAgent({ state, mutate, notify }) {
   const applyReady = document.documentElement.dataset.offerflowApply === "confirm-v2";
   function checkCollector() {
     if (document.documentElement.dataset.offerflowInterest !== "3")
-      setMessage("请重载 OfferFlow R-Agent Extension v1.4.6 扩展并刷新页面");
+      setMessage("请重载 OfferBloom R-Agent Extension v1.4.6 扩展并刷新页面");
   }
   async function queueBatch() {
-    const ids = new Set(batch.map((j) => j.id));
+    const ids = new Set(batch.map(j => j.id));
     try {
-      await mutate((s) => ({
-        ...s,
-        jobs: s.jobs.map((j) =>
-          ids.has(j.id) &&
-          ready(j) &&
-          !["applied", "abandoned", "rejected"].includes(j.status) &&
-          j.status !== "to_apply"
-            ? {
-                ...j,
-                status: "to_apply",
-                updated_at: new Date().toISOString(),
-                events: [
-                  ...j.events,
-                  { status: "to_apply", at: new Date().toISOString() },
-                ],
-              }
-            : j,
-        ),
-      }));
+      let added = 0;
+      await mutate(s => {
+        const at = new Date().toISOString();
+        const jobs = s.jobs.map(j => {
+          if (!ids.has(j.id) || !ready(j) || j.status === "to_apply") return j;
+          added++;
+          return { ...j, status: "to_apply", updated_at: at, events: [...j.events, {status:"to_apply", at}] };
+        });
+        return { ...s, jobs };
+      });
       setConfirm(false);
       setSelected([]);
 
       setMessage(
-        "已加入应募队列。请在 R-Agent 官网完成操作，并核实「応募依頼済み」及后续状态。",
+        "已加入本地应募队列 " + added + " 条 · 已在队列或状态变化 " + (ids.size - added) + " 条。请到官网核实应募结果。",
       );
     } catch (e) {
       notify(e.message, true);
@@ -648,7 +658,7 @@ export default function RAgent({ state, mutate, notify }) {
               return rescoreJobs({...merged,jobs:merged.jobs.map(j=>{
               const item=groups.get(j.r_agent?.platform_id);
               if(!item || j.source!=="R-Agent") return j;
-              return {...j,r_agent:{...j.r_agent,precisionGroups:[...new Set([...(j.r_agent.precisionGroups||[]),...item.groups])]}};
+              return {...j,r_agent:{...j.r_agent,financeGroups:[...new Set([...(j.r_agent.financeGroups||[]),...item.groups])]}};
               })},profile,j=>groups.has(j.r_agent.platform_id));
             });
             setMessage("已保存 "+groups.size+" 个岗位，需低频核实 "+scope.size+" 个");
@@ -725,7 +735,7 @@ export default function RAgent({ state, mutate, notify }) {
               .map(row=>row.map(v=>'"'+String(v).replace(/^[=+@-]/,v=>"'"+v).replaceAll('"','""')+'"').join(",")).join("\r\n");
             const a=document.createElement("a");
             a.href=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv"}));
-            a.download="OfferFlow-ratings-"+Date.now()+".csv";
+            a.download="OfferBloom-ratings-"+Date.now()+".csv";
             a.click();
             setTimeout(()=>URL.revokeObjectURL(a.href),10000);
           }}>导出评级对照 CSV</button>
@@ -758,6 +768,10 @@ export default function RAgent({ state, mutate, notify }) {
         )}
       </div>
       <div className="ragent-filters">
+        <label>搜索
+          <input type="search" placeholder="公司、岗位、地点或 ID" value={query}
+            onChange={e => { search(e.target.value); setSelected([]); setConfirm(false); }} />
+        </label>
         {controls.map(([key,label,all,options]) => (
           <label key={key}>{label}
             <select aria-label={label} value={filters[key]}
@@ -771,6 +785,7 @@ export default function RAgent({ state, mutate, notify }) {
         <button onClick={() => {
           localStorage.removeItem("ragent-conditions");
           setConditions(strictConditions);
+          search("");
           changeFilters(defaults);
         }}>重置筛选</button>
       </div>
@@ -780,10 +795,10 @@ export default function RAgent({ state, mutate, notify }) {
       {legacy ? (
         <p>
           当前仍连接旧版扩展，正在显示本地记录。请在 Chrome 扩展管理页重新加载
-          OfferFlow R-Agent Extension v1.4.6，再刷新本页以启用手动搜索。
+          OfferBloom R-Agent Extension v1.4.6，再刷新本页以启用手动搜索。
         </p>
       ) : (
-        message && <p>{message}</p>
+        message && <p role="status">{message}</p>
       )}
       {declined && (
         <div>
@@ -856,6 +871,7 @@ export default function RAgent({ state, mutate, notify }) {
                     {j.analysis.facts.permanent && " 正社員"}
                   </div>
                   <div style={{ color: "#146452", whiteSpace: "normal" }}>
+                    {profile.resume_rules?.precisionNotes?.[j.r_agent?.platform_id] && <strong>人工复核：{profile.resume_rules.precisionNotes[j.r_agent.platform_id]}<br /></strong>}
                     {j.analysis.reasons.join(" · ")}
                   </div>
                   <div style={{ color: "#915214", whiteSpace: "normal" }}>
@@ -877,17 +893,20 @@ export default function RAgent({ state, mutate, notify }) {
                     ? "日语排除"
                     : j.analysis.points.japanese + "/1"}
                 </td>
-                <td>
+                <td className={inJobView(j,"requested",pageIds) ? "status-applied" :
+                  ready(j) ? "status-to_apply" : ""}>
                   {inJobView(j,"requested",pageIds) ? "已应募" :
                     j.status === "abandoned" ? "已跳过" :
                     j.is_archived ? "已归档" :
                     j.r_agent?.observed === "closed" ? "已截止" :
                     j.analysis.eligibility === "exclude" ? "已排除" :
+                    j.desk?.later && eligible(j) ? "已暂缓" :
                     ready(j) ? (j.status === "to_apply" ? "待投递 · 已排队" : "待投递") :
                     inJobView(j,"pending",pageIds) ? "待核实" : j.status}
                 </td>
                 <td>
-                  {ready(j) && j.status === "to_apply" && (
+                  <PlatformActions job={j} disabled={syncing || saving || confirm} {...{openJob, mutate, notify}} />
+                  {eligible(j) && j.status === "to_apply" && (
                     <button
                       onClick={() =>
                         update(j, {
@@ -1086,7 +1105,7 @@ export default function RAgent({ state, mutate, notify }) {
               官网应募会使用 R-Agent
               当前简历，逐个点击「応募する」及最终同意按钮，真实提交申请。遇到追加问题或未确认的结果会保留官网页面，请勿重复提交。仅加入队列不会提交。
             </p>
-            {!applyReady && <p>请重新加载 OfferFlow 扩展 v1.4.8 并刷新本页后再提交。</p>}
+            {!applyReady && <p>请重新加载 OfferBloom 扩展 v1.4.8 并刷新本页后再提交。</p>}
             <button disabled={applicationsPaused || !applyReady || syncing || saving || !!checking || rescoring || !batch.length} onClick={applyBatch}>
               确认在官网应募（{batch.length}）
             </button>

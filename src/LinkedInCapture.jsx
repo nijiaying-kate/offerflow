@@ -28,7 +28,7 @@ export default function LinkedInCapture({
       mode &&
       document.documentElement.dataset.offerflowLinkedin !== "1.6.0"
     ) {
-      setMessage("请重新加载 OfferFlow 插件 v1.6.0 并刷新本页。");
+      setMessage("请重新加载 OfferBloom 插件 v1.6.0 并刷新本页。");
       return;
     }
     const requests = mode
@@ -38,7 +38,7 @@ export default function LinkedInCapture({
     const warnings = new Set();
     if (!document.documentElement.dataset.offerflowLinkedin) {
       setMessage(
-        "请在 chrome://extensions 重新加载 OfferFlow 插件，允许访问 www.linkedin.com，然后刷新本页。",
+        "请在 chrome://extensions 重新加载 OfferBloom 插件，允许访问 www.linkedin.com，然后刷新本页。",
       );
       return;
     }

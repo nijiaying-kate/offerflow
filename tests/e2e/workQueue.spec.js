@@ -53,6 +53,7 @@ test("dashboard filters resolve to the same records across both inboxes and all 
     "Invitation 1",
   );
   await button("求职工作台").click();
+  await button("查看全部投递队列").click();
   const queue = page.getByRole("region", { name: "统一投递队列" });
   await expect(queue).toContainText("Manual");
   await queue.getByLabel("投递来源").selectOption({ label: "日本官网" });

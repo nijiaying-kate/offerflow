@@ -72,16 +72,11 @@ it("uses structured nationwide filters and retains both finance occupations", ()
     expect(q.get("sort")).toBe("newest");
     expect(q.get("inc")).toBe("004");
     expect(q.has("fw")).toBe(true);
-    const i = urls.indexOf(q) + 1;
-    expect(q.getAll("occ_lv1")).toEqual(
-      i !== 2
-        ? ["110"]
-        : ["110", "120"],
-    );
+    expect(q.getAll("occ_lv1")).toEqual(["110", "120"]);
     expect(q.getAll("cc")).toEqual(["0101", "0207", "0301", "0506"]);
     expect(q.has("ind_lv1")).toBe(false);
   }
-  expect(urls.map(q=>q.get("fw"))).toEqual(["AI 品質保証","金融 機械学習","AI 研究開発"]);
+  expect(urls.map(q=>q.get("fw"))).toEqual(["金融 データサイエンティスト","金融 研究開発 AI","金融 機械学習"]);
 });
 
 it("keeps all three conditions and evaluates every unique job above the old limits", () => {

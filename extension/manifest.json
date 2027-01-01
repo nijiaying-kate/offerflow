@@ -1,5 +1,5 @@
 {
- "manifest_version":3,"name":"OfferFlow · R-Agent + LinkedIn + 国聘网","version":"1.7.1",
+ "manifest_version":3,"name":"OfferBloom · 花见 · 花見 · R-Agent + LinkedIn + 国聘网","version":"1.7.1",
  "permissions":["scripting","alarms","storage","unlimitedStorage"],
  "host_permissions":["https://*.iguopin.com/*","https://mypage.r-agent.com/*","https://www.linkedin.com/*"],
  "background":{"service_worker":"worker.js","type":"module"},

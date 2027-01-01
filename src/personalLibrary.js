@@ -196,7 +196,7 @@ export function saveLibrary(state, changes, original) {
         .map((r) => ({
           ...r,
           verified:
-            (isGPFact(r.key) || [...fields, ...extraFields].some(
+            (isGPFact(r.key) || /^fact:[a-z]+:[\w-]+$/.test(r.key) || [...fields, ...extraFields].some(
               (f) => f[0] === r.key && f[3] !== "check",
             )) && r.verified,
           updated: new Date().toISOString(),

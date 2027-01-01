@@ -1,0 +1,254 @@
+.p2 {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  color: var(--brand);
+}
+.p2 small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.p2 button,
+.findTrigger,
+.p2 select,
+.p2 input {
+  background: white;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--brand);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.p2 button,
+.findTrigger,
+.p2 summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.p2 button:hover,
+.findTrigger:hover,
+.p2 button[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--outline);
+}
+.p2 button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.p2 :is(input, select):focus,
+.p2 button:focus-visible,
+.sheet-line:focus,
+.factPanel:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.p2 label {
+  display: block;
+  margin: 10px 0;
+}
+.p2 label select,
+.p2 label input {
+  display: block;
+  margin-top: 5px;
+}
+.p2row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.p2row > div:first-child,
+.p2row > input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.p2row + .p2row,
+.p2.notice article,
+.p2.versions {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+.p2.versions {
+  margin-top: 20px;
+}
+.p2.versions h3 {
+  margin: 4px 0;
+}
+.p2.analysisPanel {
+  margin: 14px 0;
+}
+.p2.analysisPanel details,
+.p2.notice,
+.p2note {
+  border-radius: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--rule);
+  background: white;
+  margin: 10px 0;
+}
+.p2.notice {
+  background: #fffaf0;
+  border-color: #f2dfbd;
+  color: #794509;
+}
+.p2.notice article {
+  margin: 12px 0;
+}
+.p2.notice button {
+  margin: 5px 6px 5px 0;
+}
+.p2.notice strong,
+.p2warn,
+.wqItem small.p2warn {
+  color: #995011;
+}
+.p2note {
+  background: var(--wash);
+  border-color: var(--outline);
+}
+.p2note :is(p, ul) {
+  margin: 6px 0 12px;
+}
+.p2note ul {
+  padding-left: 20px;
+}
+.insightTable {
+  max-width: 100%;
+  overflow: auto;
+}
+.insightTable table {
+  width: 100%;
+  table-layout: auto;
+  min-width: 470px;
+  border-collapse: collapse;
+}
+.insightTable :is(td, th) {
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+}
+.insightTable td:first-child {
+  max-width: 270px;
+}
+.insightTable th {
+  color: var(--muted);
+  background: var(--wash);
+}
+.insightTable button {
+  font-size: 13px;
+  text-align: left;
+}
+.rateTrack,
+.rateTrack > span {
+  display: block;
+  border-radius: 4px;
+  height: 4px;
+  background: var(--rule);
+}
+.rateTrack {
+  margin-top: 5px;
+  max-width: 100px;
+}
+.rateTrack > span {
+  background: var(--brand);
+}
+.p2list {
+  display: grid;
+  gap: 6px;
+  max-height: 48vh;
+  overflow: auto;
+  padding: 5px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.p2list button {
+  text-align: left;
+  padding: 10px;
+}
+.findTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.findPanel {
+  padding: 10px 22px 24px;
+  overflow: auto;
+  max-height: 75vh;
+}
+.lineDiff {
+  white-space: pre-wrap;
+  max-height: 43vh;
+  overflow: auto;
+  font-size: 14px;
+  margin: 12px 0;
+}
+.lineDiff > div {
+  padding: 5px 9px;
+  border-bottom: 1px solid var(--rule);
+}
+.lineDiff .add {
+  background: var(--tint);
+  color: var(--deep);
+}
+.lineDiff .remove {
+  background: #fcebe8;
+  color: #8a392d;
+}
+@media (max-width: 800px) {
+  .findTrigger span {
+    display: none;
+  }
+  .findTrigger {
+    padding: 7px;
+  }
+  .p2.analysisPanel details,
+  .p2.notice,
+  .p2note {
+    padding: 12px;
+  }
+  .findPanel {
+    padding: 10px 14px;
+  }
+  .p2row > div:first-child {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 580px) {
+  .insightTable table {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+  }
+  .insightTable :is(th, td) {
+    padding: 9px 3px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+  .insightTable th:first-child {
+    width: 29%;
+  }
+  .insightTable th:nth-child(2) {
+    width: 12%;
+  }
+  .insightTable button {
+    height: auto;
+    max-width: 100%;
+    font-size: 12px;
+    padding: 5px 3px;
+  }
+  .insightTable small {
+    font-size: 11px;
+  }
+}

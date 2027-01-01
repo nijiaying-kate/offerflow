@@ -34,7 +34,7 @@ function rowFor(job, drafts, observed) {
       offer: 5,
       rejected: 5,
       abandoned: 5,
-    }[job.status] ?? (hasSubmission(job,observed) ? 3 : count === 7 ? 2 : 1);
+    }[job.status] ?? (hasSubmission(job,observed) ? 3 : outputs.slice(0,6).every(Boolean) ? 2 : 1);
   const dates = [];
   if (group < 3 && job.deadline && pendingApplication(job,observed))
     dates.push([job.direct_cutoff_time ? cutoff(job) : job.deadline + "T23:59", "申请截止"]);
@@ -64,8 +64,12 @@ export default function JobList({
 }) {
   const { query, filter, order } = view;
   const change = (patch) => setView({ ...view, ...patch });
-  const drafts = new Map(resumes.map((r) => [r.id, r]));
-  const rows = jobs.map((j) => rowFor(j, drafts, observed?.get(j.r_agent?.platform_id)));
+  const [limit, setLimit] = React.useState(60);
+  React.useEffect(() => setLimit(60), [query, filter, order]);
+  const rows = React.useMemo(() => {
+    const drafts = new Map(resumes.map((r) => [r.id, r]));
+    return jobs.map((j) => rowFor(j, drafts, observed?.get(j.r_agent?.platform_id)));
+  }, [jobs, resumes, observed]);
   const shown = rows
     .filter(
       ({ job, group }) =>
@@ -127,7 +131,7 @@ export default function JobList({
             <span>最近日程</span>
             <span />
           </div>
-          {shown.map(({ job: j, outputs, count, group, date, task, label }) => {
+          {shown.slice(0, limit).map(({ job: j, outputs, count, group, date, task, label }) => {
             const running = active === j.id;
             const step = stages[outputs.findIndex((x) => !x)];
             const overdue = date && new Date(date) < new Date();
@@ -197,6 +201,7 @@ export default function JobList({
               </button>
             );
           })}
+          {shown.length>limit && <button onClick={()=>setLimit(n=>n+60)}>继续显示岗位 · 已显示 {limit} / {shown.length}</button>}
         </div>
       ) : (
         <div className="jobEmpty">

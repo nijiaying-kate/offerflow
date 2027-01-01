@@ -20,7 +20,7 @@
 .flow article {
   padding: 20px;
   background: white;
-  border: 1px solid #dde4e8;
+  border: 1px solid var(--rule);
   border-radius: 14px;
 }
 .flow aside button {
@@ -29,8 +29,8 @@
 }
 .flow article,
 .flow aside button[aria-pressed="true"] {
-  background: #eff8f5;
-  border-color: #a5cec3;
+  background: var(--wash);
+  border-color: var(--outline);
 }
 .flow h3 {
   margin: 20px 0 10px;
@@ -40,19 +40,18 @@
 }
 .flow p,
 .flow small {
-  color: #536579;
+  color: var(--muted);
 }
 .flow p {
   margin: 8px 0 14px;
 }
 .flow input,
 .flow textarea,
-.flow button,
-.flowAlert {
+.flow button {
   font: inherit;
-  border: 1px solid #cbd6de;
+  border: 1px solid var(--edge);
   background: white;
-  color: #234157;
+  color: var(--brand);
   border-radius: 9px;
   padding: 9px 12px;
   margin: 5px 6px 8px 0;
@@ -71,13 +70,12 @@
   min-width: 0;
 }
 .flow button,
-.flow summary,
-.flowAlert {
+.flow summary {
   cursor: pointer;
 }
 .flow button:hover,
 .flow .go {
-  background: #11685d;
+  background: var(--brand);
   color: white;
 }
 .flow button:disabled {
@@ -88,17 +86,8 @@
   margin: 16px 0;
 }
 .flow a {
-  color: #11685d;
+  color: var(--brand);
   margin-right: 12px;
-}
-.flowAlert {
-  position: fixed;
-  bottom: 12px;
-  right: 12px;
-  z-index: 30;
-  background: #fff1cb;
-  max-width: 85vw;
-  overflow-wrap: anywhere;
 }
 @media (max-width: 760px) {
   .flowGrid {
@@ -116,18 +105,18 @@
 .flowHead,
 .stagePreview {
   background: white;
-  border: 1px solid #dce5e4;
+  border: 1px solid var(--rule);
   border-radius: 18px;
   padding: 24px 28px;
   margin-bottom: 18px;
 }
 .flowHead {
-  background: linear-gradient(115deg, #edf8f3, #fafdfb);
+  background: linear-gradient(115deg, var(--wash), #fafdfb);
 }
 .flowHead h1 {
   margin: 4px 0;
   font-size: 28px;
-  color: #143932;
+  color: var(--deep);
 }
 .flowHead .flowRow small,
 .stageBody h3 span,
@@ -135,7 +124,7 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 1.2px;
-  color: #157364;
+  color: var(--brand);
   font-variant-numeric: tabular-nums;
 }
 .flow .flowLink {
@@ -143,7 +132,7 @@
   gap: 8px;
   padding: 6px;
   background: white;
-  border: 1px solid #96bdb1;
+  border: 1px solid var(--outline);
   border-radius: 12px;
 }
 .flow .flowLink input,
@@ -161,16 +150,16 @@
 }
 .flow select {
   max-width: 60%;
-  border: 1px solid #cbdcd7;
+  border: 1px solid var(--edge);
   border-radius: 8px;
   background: white;
   padding: 9px;
-  color: #244638;
+  color: var(--text);
 }
 .flowHead details {
   margin: 12px 0 0;
   font-size: 13px;
-  color: #496560;
+  color: var(--text);
 }
 .stagePreview > div {
   display: grid;
@@ -180,11 +169,11 @@
 }
 .stagePreview > div + div,
 .stageBody {
-  border-top: 1px solid #e1ebe9;
+  border-top: 1px solid var(--rule);
 }
 .flow .stageStatus {
-  color: #174637;
-  background: #f0f7f5;
+  color: var(--deep);
+  background: var(--wash);
   border-radius: 9px;
   padding: 12px 16px;
 }
@@ -204,8 +193,8 @@
 .flow .stages button {
   margin: 0;
   border: 0;
-  background: #f3f5f7;
-  color: #4e5f70;
+  background: var(--wash);
+  color: var(--muted);
   font-size: 13px;
   padding: 10px 2px;
   line-height: 1.5;
@@ -215,12 +204,12 @@
   color: inherit;
 }
 .flow .stages .ready {
-  background: #dff3eb;
-  color: #116352;
+  background: var(--tint);
+  color: var(--brand);
 }
 .flow .stages .working,
 .flow .stages button:hover {
-  background: #166954;
+  background: var(--brand);
   color: white;
 }
 .stageBody {
@@ -242,7 +231,7 @@
 .stageBody p {
   white-space: pre-wrap;
   line-height: 1.85;
-  color: #314651;
+  color: var(--text);
   margin: 12px 0;
 }
 .stageBody p:empty {
@@ -250,7 +239,7 @@
 }
 .stageBody .paper {
   padding: 24px;
-  border: 1px solid #d3dcde;
+  border: 1px solid var(--edge);
   box-shadow: 0 4px 16px #3145540a;
 }
 @media (max-width: 700px) {
@@ -283,14 +272,14 @@
   }
 }
 .flow .reportText {
-  color: #263f49;
+  color: var(--text);
   line-height: 1.8;
   overflow-wrap: anywhere;
   margin: 12px 0 18px;
   min-width: 0;
 }
 .flow .reportText :is(h4, h5, h6) {
-  color: #164e45;
+  color: var(--deep);
   font-weight: 650;
   line-height: 1.5;
   margin: 1.35em 0 0.45em;
@@ -324,7 +313,7 @@
   padding-inline-start: 0.25em;
 }
 .flow .reportText li::marker {
-  color: #136a58;
+  color: var(--brand);
   font-weight: 650;
 }
 .flow .reportText li :is(ul, ol) {
@@ -333,12 +322,12 @@
 .flow .reportText blockquote {
   margin: 1em 0;
   padding: 0.4em 1em;
-  border-left: 3px solid #318174;
-  background: #f5faf9;
+  border-left: 3px solid var(--brand);
+  background: var(--wash);
 }
 .flow .reportText pre {
   white-space: pre-wrap;
-  background: #eff5f4;
+  background: var(--rule);
   padding: 12px;
 }
 .flow .reportText a {
@@ -348,7 +337,7 @@
 .flow .reportTable {
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid #d4e2de;
+  border: 1px solid var(--edge);
   border-radius: 10px;
   margin: 1em 0;
 }
@@ -365,16 +354,16 @@
   min-width: 9em;
   max-width: none;
   font-size: 0.95em;
-  color: #274047;
-  border: 1px solid #dfebe6;
+  color: var(--text);
+  border: 1px solid var(--rule);
 }
 .flow .reportTable th {
-  color: #154f43;
-  background: #e6f3ee;
+  color: var(--deep);
+  background: var(--tint);
   font-weight: 650;
 }
 .flow .reportTable tr:nth-child(even) {
-  background: #f7faf9;
+  background: var(--wash);
 }
 .flow .jobBack {
   margin-bottom: 12px;
@@ -382,7 +371,7 @@
 .flow .jobBack button {
   border: none;
   background: transparent;
-  color: #136a58;
+  color: var(--brand);
   font-weight: 600;
   padding-left: 0;
 }
@@ -409,11 +398,11 @@
 }
 .flow .jobSearch label,
 .flow .jobSearch select {
-  border: 1px solid #d9e5df;
+  border: 1px solid var(--rule);
   background: white;
   border-radius: 9px;
   padding: 0 10px;
-  color: #546862;
+  color: var(--muted);
   height: 37px;
   font-size: 13px;
   max-width: none;
@@ -429,7 +418,7 @@
 .flow .jobFilters button {
   border: none;
   background: transparent;
-  color: #48605b;
+  color: var(--text);
   font-size: 13px;
   padding: 7px 9px;
   margin: 0;
@@ -440,12 +429,12 @@
 }
 .flow .jobFilters button[aria-pressed="true"],
 .flow .jobFilters button:hover {
-  background: #155e52;
+  background: var(--brand);
   color: white;
 }
 .jobRows,
 .jobEmpty {
-  border: 1px solid #dce6e2;
+  border: 1px solid var(--rule);
   background: white;
   border-radius: 15px;
   overflow: hidden;
@@ -453,7 +442,7 @@
 .jobEmpty {
   text-align: center;
   padding: 40px;
-  color: #45786d;
+  color: var(--text);
 }
 .flow .jobLine {
   width: 100%;
@@ -470,17 +459,17 @@
   text-align: left;
   padding: 21px 22px;
   font-size: 14px;
-  color: #203b39;
-  border-top: 1px solid #e7eeeb;
+  color: var(--text);
+  border-top: 1px solid var(--rule);
 }
 .flow button.jobLine:hover,
 .flow button.jobLine:focus-visible {
-  background: #f1faf7;
-  color: #106556;
+  background: var(--wash);
+  color: var(--brand);
 }
 .flow .jobLabels {
-  background: #f5f8f7;
-  color: #637770;
+  background: var(--wash);
+  color: var(--muted);
   font-size: 12px;
   border: 0;
   padding-block: 11px;
@@ -508,9 +497,9 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  background: #e6f3ee;
-  border: 1px solid #d1e6dd;
-  color: #156757;
+  background: var(--tint);
+  border: 1px solid var(--tint);
+  color: var(--brand);
   border-radius: 12px;
   font-weight: 700;
   font-size: 18px;
@@ -531,30 +520,30 @@
 .jobMeter i {
   flex: 1;
   height: 5px;
-  background: #dce7e5;
+  background: var(--rule);
   border-radius: 2px;
 }
 .jobMeter .filled {
-  background: #258674;
+  background: var(--brand);
 }
 .jobMeter .doing {
   background: #e6a343;
 }
 .jobBadge {
   justify-self: start;
-  background: #eef2f3;
+  background: var(--rule);
   border-radius: 20px;
   padding: 4px 10px;
   font-weight: 600;
-  color: #50666b;
+  color: var(--muted);
 }
 .jobBadge.group2 {
-  background: #def4eb;
-  color: #146750;
+  background: var(--tint);
+  color: var(--brand);
 }
 .jobBadge.group3 {
-  background: #e7effe;
-  color: #355d9b;
+  background: var(--tint);
+  color: var(--brand);
 }
 .jobBadge.group4 {
   background: #f4ebfe;
@@ -562,7 +551,7 @@
 }
 .jobTime {
   gap: 7px;
-  color: #536579;
+  color: var(--muted);
 }
 .jobTime svg {
   flex: none;
