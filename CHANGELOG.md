@@ -1,10 +1,39 @@
-# OfferFlow version history
+# OfferBloom version history
 
-## Read-only career view
+## 3.0.0 — Planning and specialist workflows
+
+January 1, 2027 · [Design history](docs/design-history.md) · [Architecture](docs/architecture.md)
+
+OfferFlow becomes **OfferBloom · 花见 · 花見**. The major version marks a change in daily use. The workspace can plan preparation from real deadlines, retrieve selected evidence and coordinate a sequence of specialist tasks for personal review.
+
+### Since 2.2.0
+
+- Bring Today, Platforms, Jobs, Resume Studio and Personal Library into one five-section workspace with pink, green and purple themes.
+- Connect Mynavi, Guopin and direct employer workflows with the existing R-Agent and LinkedIn records. Keep mailbox views separate and show confirmed actions together.
+- Add a local controller and six specialist roles using a shared, optional Codex bridge. Show task inputs, reusable results, request counts and reasons to pause.
+- Retrieve career evidence locally. Support independent Chinese, Japanese and English writing, project stories, form limits, resume comparisons, practice interviews and follow-up review.
+- Work backwards from deadlines. Distinguish daily priorities, longer preparation milestones, assessment duration, appointments and actual completion.
+- Scope holds to specific applications or employers. Check application packages, invalidate outdated reviews and preserve submitted materials.
+- Improve conflict handling, workspace history and recovery. Keep Life in Bloom separate with a read-only local career view.
+
+### Upgrading from OfferFlow
+
+Export a full backup and use the same browser profile and local origin. The database name and backup marker remain compatible. Update the Git remote to `https://github.com/nijiaying-kate/OfferBloom.git`. Run `npm ci` and reload the optional unpacked Chrome extension (1.7.1) and workspace. The extension has its own version sequence. See [local setup](README.md#run-locally).
+
+### Release verification
+
+A fresh checkout of the release files without private configuration passed 372 Vitest tests, 94 Playwright tests in Chrome and the production build on Node.js 24. The suite uses fixtures for external behavior. Real submissions, live model quality and third-party availability are outside these checks.
+
+## Between 2.2.0 and 3.0.0
+
+The following two changes are listed most recent first. Only the read-only career view remains in 3.0.
+
+
+### Read-only career view
 
 - Replace the standalone checklist and two-way planner connection with a filtered local view of Life in Bloom career tasks.
 
-## Optional local planner connection
+### Optional local planner connection
 
 - Add independent tasks and opt-in local scheduling with Life in Bloom. Existing workspaces default to an empty task list. Disconnecting keeps both copies.
 
@@ -47,10 +76,10 @@ The central question now starts before an application exists. Which opportunitie
 
 The ranking is a rule-based estimate. It cannot predict a hiring outcome. For example, a strong technical match with an uncertain language requirement still warrants a review of the original description.
 
-The integration first appeared in [4ea308d](https://github.com/nijiaying-kate/offerflow/commit/4ea308d). The application and browser extension have independent version numbers.
+The integration first appeared in [4ea308d](https://github.com/nijiaying-kate/OfferBloom/commit/4ea308d). The application and browser extension have independent version numbers.
 
 ## 1.0.0
 
 The original local workspace brought manual tracking, spreadsheet imports, inline Overview editing, reusable career materials, resume drafts, weekly reviews, and backup and restore together.
 
-The retrospective 1.0 milestone points to [da32d86](https://github.com/nijiaying-kate/offerflow/commit/da32d86), the last revision before R-Agent. That snapshot retains its original internal package number of 0.1.0.
+The retrospective 1.0 milestone points to [da32d86](https://github.com/nijiaying-kate/OfferBloom/commit/da32d86), the last revision before R-Agent. That snapshot retains its original internal package number of 0.1.0.

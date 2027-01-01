@@ -1,6 +1,8 @@
 # OfferFlow 1.0 MVP Implementation Notes
 
-This document records the original MVP, packaged as 0.1.0 and retrospectively tagged v1.0.0. See [OfferFlow 2.0](../CHANGELOG.md) for the current scope.
+> Historical OfferFlow design document. For OfferBloom 3.0, see the [design history](design-history.md), [architecture](architecture.md) and [user guide](workbench.md).
+
+This document records the original MVP, packaged as 0.1.0 and retrospectively tagged v1.0.0. See [OfferFlow 2.0](../CHANGELOG.md) for the next release.
 
 ## Delivered Scope
 

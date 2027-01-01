@@ -1,6 +1,8 @@
 # OfferFlow Product Requirements
 
-The requirements below describe the 1.0 baseline. [OfferFlow 2.0](../README.md#why-offerflow-20) adds optional, user-initiated R-Agent searches, ranking, shortlists, and explicitly confirmed external actions. See the [version history](../CHANGELOG.md) for the scope change.
+> Historical OfferFlow design document. For OfferBloom 3.0, see the [design history](design-history.md), [architecture](architecture.md) and [user guide](workbench.md).
+
+The requirements below describe the 1.0 baseline. [OfferFlow 2.0](design-history.md#december-20--20-moved-the-first-decision-upstream) adds optional, user-initiated R-Agent searches, ranking, shortlists, and explicitly confirmed external actions. See the [version history](../CHANGELOG.md) for the scope change.
 
 ## 1. Product Summary
 

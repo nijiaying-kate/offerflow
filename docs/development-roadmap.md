@@ -1,8 +1,10 @@
 # Development Roadmap
 
-## Current Implementation
+> Historical OfferFlow design document. For OfferBloom 3.0, see the [design history](design-history.md), [architecture](architecture.md) and [user guide](workbench.md).
 
-OfferFlow 2.0 adds on-demand discovery, duplicate handling, explainable ranking, and review through the optional R-Agent extension. The [design rationale](../README.md#why-offerflow-20) describes how the applicant controls external actions.
+## Implementation at the time
+
+OfferFlow 2.0 adds on-demand discovery, duplicate handling, explainable ranking, and review through the optional R-Agent extension. The [design rationale](design-history.md#december-20--20-moved-the-first-decision-upstream) describes how the applicant controls external actions.
 
 ## Historical 1.0 Plan
 

@@ -1,122 +1,97 @@
-# OfferFlow
+# OfferBloom · 花见 · 花見
 
-A local-first job application tracker with live A4 resume previews, English and Japanese templates, and a shared view of applications across recruiting channels.
+**A local-first workbench for managing a job search across languages, platforms and deadlines.** Save a role, plan the work it needs, draft from your own evidence and keep a record of what you sent.
 
-**[v2.2.0](https://github.com/nijiaying-kate/offerflow/tree/v2.2.0)** · [Release notes](CHANGELOG.md) · [2.1](https://github.com/nijiaying-kate/offerflow/tree/v2.1.0) · [2.0](https://github.com/nijiaying-kate/offerflow/tree/v2.0.0) · [1.0](https://github.com/nijiaying-kate/offerflow/tree/v1.0.0)
+[**v3.0.0**](https://github.com/nijiaying-kate/OfferBloom/tree/v3.0.0) · [Run locally](#run-locally) · [Design history](docs/design-history.md) · [Architecture](docs/architecture.md) · [User guide](docs/workbench.md) · [Changelog](CHANGELOG.md)
 
-## Start from a download
+![OfferBloom Today in the pink theme, with three suggested tasks, a calendar and separate deadlines for a fictional application and assessment](docs/images/today.png)
 
-Download the source ZIP from GitHub, extract it, and open a terminal in the folder containing `package.json`. Follow [Run Locally](#run-locally) below. Use Node.js 24 with npm. Keep the local server running and open the URL it prints.
+*Today in a fictional workspace. The interface is primarily in Chinese. The three writing languages are Chinese, Japanese and English.*
 
-The workspace starts in your own browser. You can manage applications, resumes and interviews without connecting an email account. The [job search workbench](docs/workbench.md) has separate Outlook/Gmail and NetEase/Guopin views, manual email imports and a combined agenda. Mail integrations, scheduled checks and portfolio analytics are optional and require your own setup. The download contains no personal workspace, account credentials or scheduled tasks.
+## Why I built it
 
-## Read-only career tasks
+I could find the same job in a spreadsheet, on a recruiting site and in a confirmation email. Each answered a different question. The spreadsheet had the link, the portal knew the status, and the email contained a deadline for an assessment. None could tell me which resume I had sent or what I needed to start today.
 
-Manage tasks in Life in Bloom. The local OfferFlow career view reads open job-search actions from its desktop JSON backup. It does not send tasks back, migrate old tasks, or change application stages.
+I started **OfferFlow** to keep those answers together. Once the records were reliable, a different problem surfaced. A role could be important, have a perfectly accurate deadline and still be missing from today's list. A date tells me when the portal closes. It says very little about when to start researching the company, writing an entry sheet or setting aside time for a test.
 
-Set `BLOOM_CAREER_FILE` to the absolute path of the backup in an ignored `.env.local` file. Keep the backup outside the repository. Restart `npm run dev` and open [Career tasks](http://127.0.0.1:5173/#plan). The view refreshes on focus and every 30 seconds while visible. Only use a trusted local backup. Static builds do not include the backup reader.
+**OfferBloom 3.0** makes preparation the unit of daily work. A local controller can coordinate six specialists, draw on selected career evidence and stop for review. The original tracker, editor, calendar and backups still work without a model account.
 
-## Why this release
+## Follow one application
 
-A job found on LinkedIn may lead to an application on a company website. Tracking those steps in separate lists makes it easy to count the same application twice. OfferFlow 2.2 keeps the original listing, the application route and the resume together on one record.
+Consider the fictional **Example Labs** role in the screenshot. Its entry sheet and assessment are due in six days.
 
-| Task | Where to start |
+1. **Capture the opportunity.** Save the listing and its application destination. Keep the original channel even when the employer runs the final form. Check possible duplicates before combining records.
+2. **Work backwards.** Link the message to the role. Put the first draft on today's list and check the official test duration. Keep the two deadlines independently actionable even when they coincide.
+3. **Choose evidence.** Search past work for a relevant example. An English resume might lead with ownership and results. A Japanese entry sheet might explain the obstacle, the decision and the outcome. Each can use different evidence.
+4. **Prepare and review.** Start a workflow if useful. Check its cited passages, the target employer, file versions and form limits. Editing the package can invalidate an earlier approval.
+5. **Record the outcome.** After submitting, keep a snapshot of the actual resume. Prepare for an interview against that version, even if the master resume has since changed.
+
+## Five places to work
+
+| Section | The question it answers | What lives here |
+| --- | --- | --- |
+| Today · 今日求职 | What needs my attention first? | Daily priorities, suggested preparation, upcoming deadlines, mail, interviews and weekly reviews |
+| Platforms · 招聘平台 | Where did I find this role? | R-Agent, Mynavi, LinkedIn, Guopin and direct employer workflows, with different import and review capabilities |
+| Jobs · 岗位管理 | What happened with this application? | Status, posting, employer context, related roles, receipts, package checks and next steps |
+| Resume Studio · 简历工作室 | Which version should I use? | Live A4 preview, role-specific copies, revisions, comparisons, DOCX export and print to PDF |
+| Personal Library · 个人资料库 | What can I substantiate and reuse? | Career facts, project stories, reusable answers, preferences and lessons from practice |
+
+Pink, green and purple themes share the same layout. The short daily list is a preview. Open the full agenda to check other commitments. Settings and data tools remain accessible separately.
+
+## What the agents do
+
+The controller reads local state and chooses the next useful step. **Discovery** extracts posting requirements. **Matching** checks evidence and later proposes positioning. **Company research** can look up public information. **Resume tailoring** drafts a new version. **Application management** prepares text and checks. **Interview coaching** asks questions and follows up on answers.
+
+These are six task definitions sharing one Codex connection. They run sequentially when requested. A full plan has seven stages because matching has two distinct jobs. A recorded submission can take the user straight to practice. Previewing the daily plan uses local rules and makes no model call.
+
+The retrieval step ranks passages from local records using multilingual terms and character pairs. It needs no vector service. The system checks references against the selected text, but a matching quote cannot prove that a claim is true. **Review the original evidence and the live form yourself.** The [architecture guide](docs/architecture.md) traces one run, including what leaves the browser and when a result becomes stale.
+
+## How the project evolved
+
+| Milestone | What changed in daily use |
 | --- | --- |
-| Collect listings | Paste links into **LinkedIn** or use the optional Chrome extension to read the current results page. |
-| Track applications | Open **Application Overview** to compare channels and update company applications. |
-| Reuse a project description | Edit it inline in **Personal materials** and copy the paragraph. |
-| Write a resume | In **Resume workspaces**, choose English Resume, 履歴書 or 職務経歴書. Replace every example, including sample dates and contact details. |
-| Tailor a document | Create a role-specific copy, link the opening and save a snapshot when you apply. |
-| Submit through a form | Copy one section or the full text. For attachments, download a DOCX or use **PDF → Save as PDF** in the print dialog. |
-| Review the week | In **Activity & Review**, pick a day to see the roles, their current status and recorded usage. |
+| [1.0](https://github.com/nijiaying-kate/OfferBloom/tree/v1.0.0) | Imported leads became editable records with status, deadlines and next actions. |
+| [2.0](https://github.com/nijiaying-kate/OfferBloom/tree/v2.0.0) | Screening moved upstream into an explainable shortlist with explicit external actions. |
+| [2.1](https://github.com/nijiaying-kate/OfferBloom/tree/v2.1.0) | A live A4 editor separated reusable resumes from the versions sent to employers. |
+| [2.2](https://github.com/nijiaying-kate/OfferBloom/tree/v2.2.0) | One application could be discovered and submitted through different channels without double counting. |
+| [3.0](CHANGELOG.md) | The five-section workspace connects planning, evidence retrieval, specialist tasks and personal review. |
 
-## How activity is counted
+[Read the design history](docs/design-history.md) for the original problem, the two-way sync that lasted a day, the decision to stop adding pages and the deadline that exposed a flaw in the daily plan.
 
-Each job is counted once, on the first recorded application or confirmation in the local time zone. A corrected application date takes precedence. Older confirmations without a reliable date stay in a separate list until you supply one.
+## Run locally
 
-Usage accumulates while the window is visible and focused. The timer pauses after two minutes of inactivity. Daily totals stay in the browser and are included in full backups. The timer cannot reconstruct earlier sessions.
-
-## Run Locally
-
-Requirements: Node.js 22.12+ or 24+, npm, and a modern browser.
+Use **Node.js 24**, npm and a modern browser. Start from a GitHub source ZIP or clone the repository.
 
 ```sh
+git clone https://github.com/nijiaying-kate/OfferBloom.git
+cd OfferBloom
 npm ci
 npm run dev
 ```
 
-Open [OfferFlow](http://127.0.0.1:5173). Keep the terminal running while using the app. Stop the server with Ctrl+C.
+Open [127.0.0.1:5174](http://127.0.0.1:5174/#plan). Keep the terminal running. Stop with Ctrl+C. No mail connection, extension or AI credentials are needed for the core workspace.
 
-The server binds only to `127.0.0.1` and uses a fixed port. If port 5173 is occupied, stop the conflicting service or explicitly select a different port. Browser storage belongs to the exact origin, so changing the hostname, port, or browser creates a separate workspace. Export a backup before moving between origins.
+**Try it safely.** In a fresh browser profile, add a fictional job with a deadline next week. Return to Today, open the suggested task, create a resume copy and reload. The record should persist. Try a JSON backup before entering personal information.
 
-## From a search to a weekly review
+**Upgrading from OfferFlow?** Export a full backup first. Reopen the same browser profile, hostname and port. The database and backup identifiers intentionally retain the old name. For port 5173 use `npm run dev:legacy` and [the legacy address](http://127.0.0.1:5173/). A different origin can look empty. Check the address before restoring, since a restore replaces workspace data. Existing clones can update their remote with `git remote set-url origin https://github.com/nijiaying-kate/OfferBloom.git`.
 
-1. Collect opportunities in **R-Agent** or **LinkedIn**. For LinkedIn, choose a region and paste one job URL per line. For CSV or tab-separated data, use the column order below. Only the first column is required.
-2. Check duplicates before applying. LinkedIn listing IDs identify repeat links across searches. Similar company and role names trigger a warning for review.
-3. Use **Personal materials** and **Resume workspaces** to tailor a copy of a template. Opening a job link leaves its status unchanged. Mark it applied after submission.
-4. Check **Application Overview** for channel totals, direct applications and deadlines. Open **全部岗位** for the full tracker. A LinkedIn listing that leads to an employer portal counts once in the overall total. Manually entered channel totals cannot be deduplicated across channels.
-5. Pick a week in **Activity & Review**. Switch between daily details and the weekly review to compare applications, responses and interviews, then record priorities for the next week.
+## Privacy and optional connections
 
-```csv
-url,company,role,location,method,external,deadline
-https://www.linkedin.com/jobs/view/123456789/,Example Studio,Analyst,Tokyo,Easy Apply,,
-```
+- **Storage.** Dexie stores workspace records in browser IndexedDB. OfferBloom does not encrypt this database or provide cloud sync. Clearing site data or losing a browser profile can erase records. Keep regular backups and exported documents outside Git.
+- **AI.** The development server can invoke an authenticated Codex CLI. Starting a task can send selected text to the model service and consume usage. Public company research can search the web. Review the input before starting. Automatic redaction is incomplete.
+- **Recruiting sites.** The optional Chrome extension uses signed-in pages. External actions can change account state. A separately confirmed R-Agent application can send the resume on that account. The specialist workflow itself cannot apply or send email.
+- **Mail and planning.** Manual imports are available. Connected readers and browser reminders require setup. Life in Bloom remains an independent planner with an optional read-only career view.
 
-Use YYYY-MM-DD for deadlines. The LinkedIn page also accepts External Apply and a company application URL. **Settings & data** provides JSON backup and restore, CSV export and optional demo data.
+See [setup and usage](docs/workbench.md), [Gmail](docs/gmail.md) and [optional website analytics](docs/website-analytics.md). Use fictional data for demos, tests and issue reports. Never publish a personal workspace.
 
-## Technology
+## Engineering and verification
 
-- React and Vite for the local web interface
-- IndexedDB through Dexie for browser-local persistence
-- Zod for data and backup validation
-- Papa Parse for CSV and TSV
-- Lucide for icons
-- Vitest and Playwright for verification
-
-No runtime CDN, remote font, analytics, login, cloud storage, crawling, or AI service is required. The local server must be running; this version is not an installed offline PWA.
-
-## Backup and Storage
-
-Data is stored in this browser's IndexedDB, not in this repository. It is not encrypted by OfferFlow. Clearing site data, deleting the browser profile, or using private browsing can remove it. Request persistent storage in Settings where supported, and keep regular backups.
-
-Backup JSON and exported CSV or resume files may contain private information. Store them outside Git. Restoring a backup replaces the workspace only after validation and confirmation. Deleting a job or material preserves resume drafts and removes the corresponding links.
-
-## Verification
+React and Vite serve the interface. Dexie and Zod handle local records and validation. A Manifest V3 extension and optional development-server bridges connect external tools. [Architecture and source map](docs/architecture.md) explains the boundaries and links to the relevant tests.
 
 ```sh
 npm test
-npm run test:e2e
 npm run build
+npm run test:e2e
 ```
 
-Browser tests use an isolated Chrome profile and a separate local server on port 5178. Google Chrome must be installed. Test data is fictional; test output is excluded from Git. Unit tests cover parsing, screening, duplicate detection, dates, history, linked-record cleanup, and backup validation. Browser tests cover editing, imports, reload persistence, resume preparation, reviews, backup restoration, and desktop/mobile layouts.
-
-## Practical limits
-
-- The editor formats plain text using section headings and spacing. Keep the template title and use four spaces before a date range. Word pagination can vary with fonts. Check the print preview before sharing.
-- Weekly metrics reflect events recorded in OfferFlow, not externally verified application dates. Counts can be corrected manually.
-- Website layouts can change. Check captured descriptions and fill missing fields in the job editor.
-- Backup and restore are manual. There is no cross-device synchronization.
-
-## Documentation
-
-- [Product Requirements](docs/product-requirements.md)
-- [Information Architecture](docs/information-architecture.md)
-- [Data Model](docs/data-model.md)
-- [Development Roadmap](docs/development-roadmap.md)
-- [MVP Implementation Notes](docs/mvp-implementation.md)
-
-## Privacy
-
-OfferFlow stores sensitive job search information, including real applications, resumes, essays, interview notes, and personal reflections. Real user data must remain local and must not be committed to GitHub.
-
-Only code, documentation, project structure, and fictional or anonymized demo data should be stored in this repository.
-
-### Chrome extension (local development)
-Run `npm run dev -- --port 5174` and load the unpacked `extension/` directory in Chrome developer mode. Open http://127.0.0.1:5174/ in the same profile. This port has separate browser storage. Reload the extension and page after updates.
-
-For LinkedIn, open a signed-in job search in the same Chrome profile, select the matching region in OfferFlow and click **抓取当前搜索页**. The extension reads the most recently viewed search page and opens a background tab to retrieve descriptions. Keep the workspace open until the scan finishes. Repeat for subsequent pages. This workflow never submits a LinkedIn application.
-
-The optional extension (v1.5.1) runs only on request and uses illustrative search terms. Review them in `extension/search.js` before use. Searches can change site history. Saving a favorite signals interest to the external service. Confirming an application can send the resume associated with the signed-in account. Check the external site before retrying an interrupted action.
-
-The public ranking uses keyword overlap and listing completeness. It cannot determine eligibility or predict hiring outcomes. To set your own criteria during development, copy `config/candidate_profile.example.json` to the ignored `config/candidate_profile.json` and edit the local copy. Keep individual searches, private rules, shortlist files and exports out of version control.
+The browser suite needs Google Chrome and a free port 5178. It uses isolated browser contexts and fictional records. These checks exercise local behavior and simulated integrations. Live site layouts, provider access and the accuracy of generated writing still need human verification. A static build omits development-only bridges.

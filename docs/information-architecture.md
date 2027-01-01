@@ -1,5 +1,7 @@
 # OfferFlow Information Architecture
 
+> Historical OfferFlow design document. For OfferBloom 3.0, see the [design history](design-history.md), [architecture](architecture.md) and [user guide](workbench.md).
+
 ## 1. Purpose
 
 This document defines the first product structure for OfferFlow as a local-first personal job search web app.
